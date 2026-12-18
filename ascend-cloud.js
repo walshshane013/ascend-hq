@@ -10,7 +10,7 @@
   "use strict";
   if (window.claude && window.claude.use) return; // running inside Claude: leave the real runtime alone
 
-  const ADAPTER = "8";
+  const ADAPTER = "9";
   const CFG = {
     url: "https://sydpdrhkvwrztadrvirp.supabase.co",
     key: "sb_publishable_l-GkeoKCHpkqoQ1dTjQ00Q_ZJrM3J88",
@@ -63,7 +63,8 @@ html.asc-gated,html.asc-gated body{background:#000!important}
       g = document.createElement("dialog"); // a modal dialog sits in the top layer, above anything the app draws
       g.id = "asc-gate";
       g.addEventListener("cancel", (e) => e.preventDefault());
-      (document.body || document.documentElement).appendChild(g);
+      // Mount on <html>, not <body>: one of the app's looks hides every unknown child of <body>.
+      document.documentElement.appendChild(g);
       try { g.showModal(); } catch (e) { g.setAttribute("open", ""); }
       document.documentElement.classList.add("asc-gated");
       setTimeout(() => {
@@ -128,7 +129,7 @@ html.asc-gated,html.asc-gated body{background:#000!important}
     if (!gateGuard) gateGuard = setInterval(() => {
       const el = document.getElementById("asc-gate");
       if (!el) { clearInterval(gateGuard); gateGuard = null; return; }
-      if (!el.isConnected || el.parentNode !== document.body) { document.body.appendChild(el); crumb("gate-reattached"); }
+      if (!el.isConnected) { document.documentElement.appendChild(el); try { el.showModal(); } catch (e) {} crumb("gate-reattached"); }
     }, 1000);
   }
   let gateGuard = null;
