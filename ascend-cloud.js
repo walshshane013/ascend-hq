@@ -1,9 +1,9 @@
 /* Ascend HQ cloud adapter.
    The app was written for Claude's artifact runtime, which exposes window.claude.use(name).
    Off Claude, this file provides the same window.claude.use() on top of Supabase:
-   db (Firestore-style docs), sample (Claude via a Supabase edge function), dictation
-   (browser speech recognition), downloads, user. mcp and tts resolve null, so the app
-   falls back the way it already does when those are missing.
+   db (Firestore-style docs), sample (Claude via a Supabase edge function), mcp (athletedata
+   via a Supabase edge function), dictation (browser speech recognition), downloads, user.
+   tts resolves null, so the app uses the phone's own voice.
    Nothing here is secret: the publishable key only works with Row Level Security,
    which lets the approved owner account alone read or write. */
 (function () {
@@ -15,6 +15,7 @@
     key: "sb_publishable_l-GkeoKCHpkqoQ1dTjQ00Q_ZJrM3J88",
     table: "ascend_docs",
     ai: "https://sydpdrhkvwrztadrvirp.supabase.co/functions/v1/ascend-ai",
+    mcp: "https://sydpdrhkvwrztadrvirp.supabase.co/functions/v1/ascend-mcp",
   };
 
   const sb = window.supabase.createClient(CFG.url, CFG.key, {
@@ -424,6 +425,60 @@
     modelTiers: ["default", "complex", "quick"],
   });
 
+  /* ---------------- mcp: athletedata through the ascend-mcp edge function ---------------- */
+  const mcpCache = new Map(); // key -> { at, value } or { at, pending }
+  const LS = "asc.mcp.";
+  const mcpKey = (server, tool, args) => server + "|" + tool + "|" + canon(args || {});
+  function lsGet(k) { try { const v = localStorage.getItem(LS + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function lsPut(k, v) { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { /* storage full: memory cache still works */ } }
+  async function mcpFetch(server, tool, args, signal) {
+    const { data: s } = await sb.auth.getSession();
+    if (!s.session) throw { code: "needs_reauth", message: "signed out" };
+    let res;
+    try {
+      res = await fetch(CFG.mcp, {
+        method: "POST", signal,
+        headers: { "content-type": "application/json", apikey: CFG.key, authorization: "Bearer " + s.session.access_token },
+        body: JSON.stringify({ server, tool, args: args || {} }),
+      });
+    } catch (e) { throw { code: "unavailable", message: String(e) }; }
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) throw { code: out.code || "unavailable", message: out.message || "HTTP " + res.status };
+    return Object.freeze({ payload: deepFreeze(out.payload), text: out.text || "" });
+  }
+  const mcp = Object.freeze({
+    callTool: async (server, tool, args, opts) => {
+      const k = mcpKey(server, tool, args);
+      const c = opts && opts.cache;
+      if (c === false) return mcpFetch(server, tool, args, opts && opts.signal);
+      const stale = (c && typeof c === "object" && typeof c.staleTime === "number") ? c.staleTime : 15 * 60e3;
+      const keep = (c && typeof c === "object" && c.gcTime) || 864e5;
+      if (!(c && c.refresh)) {
+        const m = mcpCache.get(k) || (() => { const v = lsGet(k); if (v) mcpCache.set(k, v); return v; })();
+        if (m && m.pending) return m.pending;
+        if (m && m.value && Date.now() - m.at < stale) return m.value;
+      }
+      const pending = mcpFetch(server, tool, args, opts && opts.signal).then((value) => {
+        const e = { at: Date.now(), value };
+        mcpCache.set(k, e);
+        if (keep > stale) lsPut(k, e);
+        return value;
+      }, (err) => {
+        mcpCache.delete(k);
+        const old = lsGet(k); // offline or Garmin down: fall back to the last good answer
+        if (old && old.value && Date.now() - old.at < keep && err.code === "unavailable") return Object.freeze({ ...old.value });
+        throw err;
+      });
+      mcpCache.set(k, { pending });
+      return pending;
+    },
+    invalidate: async (server, tool) => {
+      const pre = server + "|" + (tool ? tool + "|" : "");
+      for (const k of [...mcpCache.keys()]) if (k.startsWith(pre)) mcpCache.delete(k);
+      try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith(LS + pre)) localStorage.removeItem(k); } } catch (e) {}
+    },
+  });
+
   /* ---------------- dictation: the browser's own speech recognition ---------------- */
   function makeDictation() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -489,6 +544,7 @@
     dictation: () => Promise.resolve(dictation),
     downloads: () => Promise.resolve(downloads),
     user: () => ready.then(() => user),
+    mcp: () => ready.then(() => mcp),
   };
   window.claude = Object.freeze({ use: (name) => (caps[name] ? caps[name]() : Promise.resolve(null)) });
 
