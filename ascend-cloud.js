@@ -10,7 +10,7 @@
   "use strict";
   if (window.claude && window.claude.use) return; // running inside Claude: leave the real runtime alone
 
-  const ADAPTER = "6";
+  const ADAPTER = "7";
   const CFG = {
     url: "https://sydpdrhkvwrztadrvirp.supabase.co",
     key: "sb_publishable_l-GkeoKCHpkqoQ1dTjQ00Q_ZJrM3J88",
@@ -24,8 +24,8 @@
   const T0 = Date.now();
   const crumb = (stage, extra) => {
     try {
-      fetch(CFG.url + "/functions/v1/ascend-diag", { method: "POST", keepalive: true, headers: { "content-type": "text/plain" },
-        body: JSON.stringify({ a: ADAPTER, sa: SA, t: Date.now() - T0, stage, ...(extra || {}) }) }).catch(() => {});
+      const q = new URLSearchParams({ a: ADAPTER, sa: SA ? "1" : "0", t: String(Date.now() - T0), s: stage, ...(extra || {}) });
+      fetch(CFG.url + "/functions/v1/ascend-diag?" + q, { method: "POST", keepalive: true, headers: { "content-type": "text/plain" }, body: "" }).catch(() => {});
     } catch (e) {}
   };
   window.addEventListener("error", (e) => crumb("error", { m: String(e.message).slice(0, 200), f: String(e.filename || "").split("/").pop(), l: e.lineno }));
