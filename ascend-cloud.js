@@ -10,7 +10,7 @@
   "use strict";
   if (window.claude && window.claude.use) return; // running inside Claude: leave the real runtime alone
 
-  const ADAPTER = "7";
+  const ADAPTER = "8";
   const CFG = {
     url: "https://sydpdrhkvwrztadrvirp.supabase.co",
     key: "sb_publishable_l-GkeoKCHpkqoQ1dTjQ00Q_ZJrM3J88",
@@ -42,7 +42,10 @@
   let readyResolve;
   const ready = new Promise((r) => (readyResolve = r)); // resolves once signed in, approved and loaded
 
-  const CSS = `#asc-gate{position:fixed;inset:0;z-index:2147483647;background:#000;color:#f5f5f7;display:flex;align-items:center;justify-content:center;font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:24px}
+  const CSS = `html.asc-gated body>*:not(#asc-gate){display:none!important}
+html.asc-gated,html.asc-gated body{background:#000!important}
+#asc-gate::backdrop{background:#000}
+#asc-gate{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;box-sizing:border-box;z-index:2147483647;background:#000;color:#f5f5f7;display:flex;align-items:center;justify-content:center;font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:24px}
 #asc-gate .box{width:100%;max-width:360px}
 #asc-gate h1{font-size:28px;margin:0 0 4px;letter-spacing:-.02em}
 #asc-gate p{color:#8b8b93;margin:0 0 20px}
@@ -57,9 +60,18 @@
       const st = document.createElement("style");
       st.textContent = CSS;
       document.head.appendChild(st);
-      g = document.createElement("div");
+      g = document.createElement("dialog"); // a modal dialog sits in the top layer, above anything the app draws
       g.id = "asc-gate";
+      g.addEventListener("cancel", (e) => e.preventDefault());
       (document.body || document.documentElement).appendChild(g);
+      try { g.showModal(); } catch (e) { g.setAttribute("open", ""); }
+      document.documentElement.classList.add("asc-gated");
+      setTimeout(() => {
+        try {
+          const hit = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+          crumb("gate-check", { top: hit && hit.closest && hit.closest("#asc-gate") ? "1" : "0", tag: hit ? hit.tagName + "#" + (hit.id || "") : "none" });
+        } catch (e) {}
+      }, 1500);
     }
     const box = document.createElement("div");
     box.className = "box";
@@ -123,7 +135,8 @@
   function ungate() {
     const g = document.getElementById("asc-gate");
     if (gateGuard) { clearInterval(gateGuard); gateGuard = null; }
-    if (g) g.remove();
+    document.documentElement.classList.remove("asc-gated");
+    if (g) { try { g.close(); } catch (e) {} g.remove(); }
   }
   const whenBody = (f) => (document.body ? f() : document.addEventListener("DOMContentLoaded", f, { once: true }));
 
