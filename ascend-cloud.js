@@ -10,7 +10,7 @@
   "use strict";
   if (window.claude && window.claude.use) return; // running inside Claude: leave the real runtime alone
 
-  const ADAPTER = "4";
+  const ADAPTER = "5";
   const CFG = {
     url: "https://sydpdrhkvwrztadrvirp.supabase.co",
     key: "sb_publishable_l-GkeoKCHpkqoQ1dTjQ00Q_ZJrM3J88",
@@ -625,6 +625,20 @@
       } }).then(() => {}, () => {});
     } catch (e) {}
   }
+  // Stay current: a home-screen app can sit in memory for days, so check for a newer build
+  // on launch and whenever it comes back to the foreground, and reload once if there is one.
+  async function checkUpdate() {
+    try {
+      const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+      const v = (await r.json()).v;
+      if (v && String(v) !== ADAPTER && sessionStorage.getItem("asc.upd") !== String(v)) {
+        sessionStorage.setItem("asc.upd", String(v));
+        location.replace(location.pathname + "?v=" + v + location.hash);
+      }
+    } catch (e) { /* offline: try again next time */ }
+  }
+  checkUpdate();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
   if (new URLSearchParams(location.search).has("signout")) sb.auth.signOut().then(() => location.replace(location.pathname));
   sb.auth.onAuthStateChange((event, s) => {
     if (event === "SIGNED_OUT") { session = null; if (booted) location.reload(); else whenBody(() => gate("signin")); }
