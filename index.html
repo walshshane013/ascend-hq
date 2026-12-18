@@ -5322,7 +5322,7 @@ html.d2 #brf{background:#0f0f11!important;border-color:#232327!important}
 <button type="button" class="opt" data-look="b" role="radio">B · Ring and tiles <small>big Today button</small></button>
 <button type="button" class="opt" data-look="classic" role="radio">Classic <small>old look with photos</small></button></div></div>
 <div id="fullbar"><button type="button" id="fbHome">‹ Home</button><span>Dashboard</span></div>
-<div id="bld">v Dec 15 · 8:40 AM</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
+<div id="bld">v Dec 17 · 10:55 PM</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
 <div id="qlt" role="status" aria-live="polite"><span id="qltx"></span><button type="button" id="qlu" hidden>Undo</button></div>
 <script>(window.__asc=window.__asc||{}).training=function(document,window,location,history,localStorage,claude,addEventListener,removeEventListener){{
 {
@@ -6638,7 +6638,7 @@ const QLH={cal:"A meeting to add, move or cancel. For example: JD review Thu 2pm
   fundraising:"A gift, an ask or a thank-you. For example: $50 from Mike, thanked.",health:"How you feel, a meal, a workout or a weigh-in."};
 const LBL=Object.fromEntries(LABELS),ql=document.getElementById("ql"),qlx=document.getElementById("qlx"),qls=document.getElementById("qls"),qlm=document.getElementById("qlm"),qlt=document.getElementById("qlt");
 let qlFor="",qlLast=null,qlT=0,qlBase="",rdb=null;
-const BUILD="2026-12-15T08:40",upd=document.getElementById("upd");
+const BUILD="2026-12-18T03:55",upd=document.getElementById("upd");
 upd.addEventListener("click",()=>{upd.textContent="Reloading…";try{realLoc.reload()}catch(e){location.reload()}});
 Promise.resolve(realWin.claude&&realWin.claude.use?realWin.claude.use("db"):null).then(d=>{rdb=d;
   if(d&&d.collection)try{d.collection("inbox").onSnapshot(x=>{inboxAll=x.docs.map(y=>({id:y.id,...y.data()}));if(ql.classList.contains("on"))qlRecent()},()=>{})}catch(e){}
