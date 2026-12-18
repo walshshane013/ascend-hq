@@ -10,6 +10,7 @@
   "use strict";
   if (window.claude && window.claude.use) return; // running inside Claude: leave the real runtime alone
 
+  const ADAPTER = "4";
   const CFG = {
     url: "https://sydpdrhkvwrztadrvirp.supabase.co",
     key: "sb_publishable_l-GkeoKCHpkqoQ1dTjQ00Q_ZJrM3J88",
@@ -615,6 +616,14 @@
     listen();
     whenBody(ungate);
     readyResolve();
+    // A small heartbeat so problems on a device can be diagnosed from Supabase.
+    try {
+      const dev = (localStorage.getItem("asc.dev") || (() => { const d = newId().slice(0, 8); localStorage.setItem("asc.dev", d); return d; })());
+      sb.from(CFG.table).upsert({ path: "diag/" + dev, parent: "diag", id: dev, data: {
+        adapter: ADAPTER, at: new Date().toISOString(), ua: navigator.userAgent.slice(0, 160),
+        standalone: !!(window.navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)),
+      } }).then(() => {}, () => {});
+    } catch (e) {}
   }
   if (new URLSearchParams(location.search).has("signout")) sb.auth.signOut().then(() => location.replace(location.pathname));
   sb.auth.onAuthStateChange((event, s) => {
