@@ -10,7 +10,7 @@
   "use strict";
   if (window.claude && window.claude.use) return; // running inside Claude: leave the real runtime alone
 
-  const ADAPTER = "5";
+  const ADAPTER = "6";
   const CFG = {
     url: "https://sydpdrhkvwrztadrvirp.supabase.co",
     key: "sb_publishable_l-GkeoKCHpkqoQ1dTjQ00Q_ZJrM3J88",
@@ -18,6 +18,19 @@
     ai: "https://sydpdrhkvwrztadrvirp.supabase.co/functions/v1/ascend-ai",
     mcp: "https://sydpdrhkvwrztadrvirp.supabase.co/functions/v1/ascend-mcp",
   };
+
+  // Breadcrumbs for launches that go wrong before sign-in. No personal data: stage names only.
+  const SA = !!(window.navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches));
+  const T0 = Date.now();
+  const crumb = (stage, extra) => {
+    try {
+      fetch(CFG.url + "/functions/v1/ascend-diag", { method: "POST", keepalive: true, headers: { "content-type": "text/plain" },
+        body: JSON.stringify({ a: ADAPTER, sa: SA, t: Date.now() - T0, stage, ...(extra || {}) }) }).catch(() => {});
+    } catch (e) {}
+  };
+  window.addEventListener("error", (e) => crumb("error", { m: String(e.message).slice(0, 200), f: String(e.filename || "").split("/").pop(), l: e.lineno }));
+  window.addEventListener("unhandledrejection", (e) => crumb("rejection", { m: String((e.reason && (e.reason.message || e.reason.code)) || e.reason).slice(0, 200) }));
+  crumb("start");
 
   const sb = window.supabase.createClient(CFG.url, CFG.key, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -99,9 +112,17 @@
       box.append(em, pw, go, make, msg);
     }
     g.replaceChildren(box);
+    crumb("gate", { mode });
+    if (!gateGuard) gateGuard = setInterval(() => {
+      const el = document.getElementById("asc-gate");
+      if (!el) { clearInterval(gateGuard); gateGuard = null; return; }
+      if (!el.isConnected || el.parentNode !== document.body) { document.body.appendChild(el); crumb("gate-reattached"); }
+    }, 1000);
   }
+  let gateGuard = null;
   function ungate() {
     const g = document.getElementById("asc-gate");
+    if (gateGuard) { clearInterval(gateGuard); gateGuard = null; }
     if (g) g.remove();
   }
   const whenBody = (f) => (document.body ? f() : document.addEventListener("DOMContentLoaded", f, { once: true }));
@@ -444,7 +465,7 @@
       });
     } catch (e) { throw { code: "unavailable", message: String(e) }; }
     const out = await res.json().catch(() => ({}));
-    if (!res.ok) throw { code: out.code || "unavailable", message: out.message || "HTTP " + res.status };
+    if (!res.ok) { crumb("mcp-fail", { tool, code: out.code, st: res.status }); throw { code: out.code || "unavailable", message: out.message || "HTTP " + res.status }; }
     return Object.freeze({ payload: deepFreeze(out.payload), text: out.text || "" });
   }
   const mcp = Object.freeze({
@@ -547,7 +568,7 @@
     user: () => ready.then(() => user),
     mcp: () => ready.then(() => mcp),
   };
-  window.claude = Object.freeze({ use: (name) => (caps[name] ? caps[name]() : Promise.resolve(null)) });
+  window.claude = Object.freeze({ use: (name) => { if (name === "mcp") crumb("use-mcp"); return caps[name] ? caps[name]() : Promise.resolve(null); } });
 
   /* ---------------- first run: import the backup taken from Claude ---------------- */
   function importGate() {
@@ -616,6 +637,7 @@
     listen();
     whenBody(ungate);
     readyResolve();
+    crumb("ready");
     // A small heartbeat so problems on a device can be diagnosed from Supabase.
     try {
       const dev = (localStorage.getItem("asc.dev") || (() => { const d = newId().slice(0, 8); localStorage.setItem("asc.dev", d); return d; })());
@@ -641,6 +663,7 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
   if (new URLSearchParams(location.search).has("signout")) sb.auth.signOut().then(() => location.replace(location.pathname));
   sb.auth.onAuthStateChange((event, s) => {
+    crumb("auth", { ev: event, has: !!s });
     if (event === "SIGNED_OUT") { session = null; if (booted) location.reload(); else whenBody(() => gate("signin")); }
     else if (s && (event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED")) { session = s; setTimeout(() => boot(s), 0); }
     else if (event === "INITIAL_SESSION" && !s) boot(null);
