@@ -1832,6 +1832,11 @@ input,select,textarea{background:var(--bg2);border:1px solid var(--line);border-
 .chip.on{background:var(--ink);color:var(--bg)}
 a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
 .tag{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--card2);color:var(--am);margin-left:6px;vertical-align:middle;font-family:Manrope;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.coach .call{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:var(--bg2);border:1px solid var(--line)}
+.coach .call.red{border-color:rgba(255,61,139,.55)}.coach .call.yellow{border-color:rgba(255,181,71,.55)}.coach .call.green{border-color:rgba(52,224,200,.5)}
+.coach .call small{color:var(--mute);font-size:13px}.coach .why{margin:10px 0 0;font-size:15px}
+.tgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tgs span{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}
+.lg{padding:8px 2px;border-bottom:1px solid var(--line)}.lg small{display:block;color:var(--mute);font-size:13px}
 .guard{border-radius:14px;padding:10px 12px;margin-top:10px;font-size:15px;background:linear-gradient(90deg,rgba(255,61,139,.18),transparent);border:1px solid rgba(255,61,139,.4)}
 .guard.ok{background:linear-gradient(90deg,rgba(52,224,200,.14),transparent);border-color:rgba(52,224,200,.35)}
 .ex{border-top:1px solid var(--line);padding:12px 0}
@@ -4072,6 +4077,127 @@ if(bg){const hd=bg.parentElement,lab=bg.querySelector("b"),gr=bg.querySelector("
   (globalThis.__ascPhotoGate||(f=>f()))(()=>fetch("apps/fundraising/bg/photos.json",{cache:"no-cache"}).then(r=>r.ok?r.json():Promise.reject()).then(start,()=>start(FALLBACK)).catch(()=>start(FALLBACK)))}}
 
 }};</script>
+<script id="asc-program">/* Coach program: Hyrox San Diego (May 14 2027) with Boston pacing (Apr 19).
+   The defaults below are the coach's plan. The live copy lives in the database at
+   apps/training/program/main and overrides these defaults when it exists, so the weekly
+   coach review can rewrite weeks without touching code. Training and Health both read from here. */
+(function(){
+const START="2026-12-14",BOSTON="2027-04-19",HYROX="2027-05-14";
+const pad=n=>String(n).padStart(2,"0"),ds=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const P_=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const dd=(a,b)=>Math.round((P_(b)-P_(a))/864e5),dow=s=>(P_(s).getDay()+6)%7,wkIdx=s=>Math.floor(dd(START,s)/7);
+const r5=v=>Math.round(v*2)/2;
+/* week fields: ph phase, r run miles [Mon,Wed,Fri,Sat,Sun], lite lighter week, wed erg set, sat Hyrox-day text,
+   sun long-run text, test checkpoint text, focus one-line focus, days per-day overrides {0..6: {...}} */
+const WEEKS=[
+ {ph:"Foundation",r:[2,0,2.2,0,0],focus:"Back to running. Done.",sat:"Stations at moderate load: technique only."},
+ {ph:"Foundation",r:[2,2,0,0,2.5],focus:"Easy, continuous running three times. Foot pain 0–2 or it doesn't progress.",wed:"Ski or row 30 min, zone 2",sat:"Stations at moderate load: sled push, sled pull, farmers, wall balls. Technique only, no running."},
+ {ph:"Foundation",r:[2.5,2.5,0,0,3],focus:"First threshold work, on the ergs.",wed:"5 × 4 min ski/row at threshold, 90 s easy",sat:"Stations circuit, 3 rounds: 500 m ski, 25 m sled push, 25 m sled pull, 20 wall balls. Moderate."},
+ {ph:"Foundation",r:[3,3,0,0,3.5],focus:"Sled technique and a first 3.5 mi long run.",wed:"5 × 4 min ski/row at threshold, 90 s easy",sat:"Sled technique day: push and pull at 70% race weight, 4 × 25 m each, plus farmers 4 × 50 m."},
+ {ph:"Base",r:[3,3,0,0,4],focus:"Heavy legs start. Easy running stays easy.",wed:"4 × 8 min ski/row at threshold, 2 min easy",sat:"Stations circuit, 3 rounds at 80% race weight: 500 m row, 25 m sled push, 25 m sled pull, 50 m farmers, 25 wall balls."},
+ {ph:"Base",r:[3.5,3.5,0,1.5,5],focus:"First Hyrox day with running between stations.",wed:"4 × 8 min ski/row at threshold, 2 min easy",sat:"First Hyrox day: 4 × (500 m run, easy-steady + 1 station at race weight). Stations: sled push, sled pull, lunges, wall balls."},
+ {ph:"Base",r:[4,4,0,2,6],focus:"Biggest Base week. Sleep is the session.",wed:"3 × 12 min ski/row at threshold, 2 min easy",sat:"4 × (500 m run at 4:15/km + 1 station at race weight). Practise the tag-off."},
+ {ph:"Base",lite:true,r:[3,2.5,0,2,5],focus:"Lighter week and your first benchmark on Saturday.",wed:"3 × 8 min ski/row at threshold",sat:"BENCHMARK: 1 km run time trial, rest 5 min, sled pull 50 m at race weight, rest 5 min, 100 wall balls for time.",test:"km1"},
+ {ph:"Build",r:[3,3,2,3,8],focus:"Race-pace kilometres arrive. Friday easy run starts.",wed:"4 × 6 min ski/row at threshold",sat:"5 × (1 km at 4:05 + 1 station at race weight)."},
+ {ph:"Build",r:[3.5,3.5,2.5,3.5,9],focus:"More race-pace kilometres.",wed:"5 × 5 min ski/row at threshold",sat:"6 × (1 km at 4:00 + 1 station at race weight)."},
+ {ph:"Build",r:[4,4,3,3,11],focus:"Strength-endurance peak for the Build.",wed:"3 × 10 min ski/row at threshold",sat:"4 stations + 4 × 1 km at 4:00, race order from sled push."},
+ {ph:"Build",lite:true,r:[3,3,2,4,8],focus:"Lighter week. 5k time trial on Saturday.",wed:"3 × 6 min ski/row at threshold",sat:"5K TIME TRIAL. 15 min warm-up with 4 strides, then all-out 5k. Target under 20:00.",test:"5k"},
+ {ph:"Boston block",r:[4,4,3,3.5,12],focus:"Long runs carry the base now. Lifting holds.",wed:"4 × 6 min ski/row at threshold",sat:"3 stations + 3 × 1 km at 4:00. Practise roxzone lines and tag-offs."},
+ {ph:"Boston block",r:[4.5,4.5,3,4,14],focus:"First half-sim.",wed:"4 × 6 min ski/row at threshold",sat:"HALF-SIM: runs 1–4 + stations 1–4 (ski, sled push, sled pull, burpee broad jumps) at race pace."},
+ {ph:"Boston block",r:[5,5,3,3,16],focus:"First taste of 8:20/mi on tired legs.",wed:"4 × 6 min ski/row at threshold",sat:"4 × (1 km at 4:00 + station), second half of the race order.",sun:"Long run 16 mi, last 4 mi at 8:20/mi."},
+ {ph:"Boston block",r:[5,5,3,0,18],focus:"Peak long run on Sunday. Saturday stays light.",wed:"4 × 6 min ski/row at threshold",sat:"Light stations only, 25 min, no running. Long run tomorrow.",sun:"PEAK LONG RUN: 18 mi with race fueling (60–90 g carbs/h). Last 4 mi at 8:20/mi.",test:"long"},
+ {ph:"Boston block",r:[4.5,4.5,3,3,12],focus:"Absorb the peak. Second half-sim.",wed:"3 × 6 min ski/row at threshold",sat:"HALF-SIM: runs 5–8 + stations 5–8 (row, farmers, lunges, wall balls).",sun:"Long run 12 mi, last 6 mi at 8:20/mi."},
+ {ph:"Boston taper",r:[4,3,3,0,2],focus:"Boston taper: sleep, carbs, nothing new.",wed:"2 × 6 min ski/row at threshold",days:{1:{note:"Taper: hold weights, half the sets."},5:{title:"Light Hyrox day",lifts:["Sled push","Wall balls","Farmers carry"],note:"20 min, nothing heavy. Boston on Monday."},6:{title:"Shakeout",kind:"run",hard:false}},sun:"Shakeout 2 mi, easy, with 4 strides."},
+ {ph:"Boston",r:[26.2,0,0,3,0],focus:"Pace your friend to 3:40, then recover.",days:{
+   0:{title:"BOSTON · pace your friend to 3:40",kind:"long",hard:true,lifts:[],extra:[],bike:0,why:"It's his day. Hold 8:20/mi, keep it chatty, and fuel every 30 min.",run:{mi:26.2,text:"Hold 8:20/mi. 60–90 g carbs per hour.",long:true},tg:["8:20/mi","60–90 g carbs per hour"]},
+   1:{title:"Walk 20 min + mobility",kind:"rest",hard:false,lifts:[],bike:0,extra:[],why:"No running until Saturday. Your tendons need longer than your lungs."},
+   2:{title:"Easy bike 30 min",kind:"rest",hard:false,lifts:[],bike:30,extra:[],run:null},
+   3:{title:"Easy bike 30 min + light upper",kind:"upper",lifts:["Flat bench","Pull-ups","Lateral raises"],bike:30,extra:[],note:"2 sets each, nothing near failure."},
+   4:{title:"Rest",kind:"rest"},
+   5:{title:"Easy 3 mi if the legs are fine",kind:"run",hard:false,lifts:[],run:{mi:3,text:"Very easy. Foot pain over 2 means stop and walk."}},
+   6:{title:"Easy bike or walk 45 min",kind:"rest",hard:false,run:null,bike:45}}},
+ {ph:"Hyrox · recover",r:[3,3,3,1,5],focus:"Recover from Boston. Easy runs return, no sim.",wed:"20 min ski/row, zone 2 only",sat:"Light stations, technique: 2 rounds at 70% race weight, 1 mi easy.",days:{1:{note:"First leg day back: 2 sets each, light."}}},
+ {ph:"Hyrox peak",r:[3,0,3,3,5],focus:"The full doubles sim with Jake on Tuesday. Then sharpen.",sat:"Sharpen: 4 × 1 km at 3:55 + 2 light stations.",days:{
+   1:{title:"FULL DOUBLES SIM with Jake",kind:"hyrox",hard:true,bike:0,extra:[],lifts:["SkiErg","Sled push","Sled pull","Burpee broad jumps","Row erg","Farmers carry","Sandbag lunges","Wall balls"],run:{mi:6,text:"8 × 1 km at 4:00, race order, race weights. Practise tag-offs and roxzone."},test:"sim",tg:["Runs 4:00/km","Roxzone under 4:00","59:00 or faster"],why:"Your dress rehearsal, 15 days after Boston and 10 before the race."},
+   2:{title:"Recovery: easy bike 30 + mobility",kind:"rest",hard:false,lifts:[],extra:[],run:null,bike:30}}},
+ {ph:"Race week",r:[3,0,0,0,0],focus:"Race week. Sharp, rested, nothing new.",days:{
+   0:{title:"Easy 3 mi + light stations",kind:"run",lifts:["Sled push","Wall balls"],note:"Touch race weight, 2 short efforts each."},
+   1:{title:"Mobility + easy bike 20",kind:"rest",lifts:[],bike:20,extra:[]},
+   2:{title:"Sharpen: 4 × 1 km at race pace",kind:"run",hard:false,lifts:[],extra:[],run:{mi:3.5,text:"4 × 1 km at 3:55–4:00 with full recovery."},tg:["3:55–4:00/km"]},
+   3:{title:"Rest + travel",kind:"rest",lifts:[],extra:[]},
+   4:{title:"HYROX SAN DIEGO",kind:"hyrox",hard:true,lifts:[],extra:[],run:{mi:5,text:"8 × 1 km at 3:55–4:05. Roxzone under 4:00. Go get 57."},why:"Everything was built for today.",tg:["Runs 3:55–4:05/km","Roxzone under 4:00","57:00"]},
+   5:{title:"Off. Celebrate.",kind:"rest",lifts:[],run:null},6:{title:"Off",kind:"rest",lifts:[],run:null}}}
+];
+const TARGETS={easy:"9:15–10:15/mi",z2:139,thr:"4:05",race:"4:00",mp:"8:20/mi",erg:"8/10 effort, HR 157–176"};
+const CHECKS=[
+ {id:"weigh",date:"2026-12-27",test:"Weigh-in and progress photos",target:"Sets the physique baseline",kind:"weigh"},
+ {id:"km1",date:"2027-02-06",test:"1 km run TT, sled pull, 100 wall balls",target:"1 km under 3:35 · sled pull under 3:15 · wall balls under 4:15",kind:"km1"},
+ {id:"5k",date:"2027-03-06",test:"5k time trial",target:"Under 20:00",kind:"5k"},
+ {id:"long",date:"2027-04-04",test:"18 mi, last 4 at 8:20/mi",target:"Last miles feel 6/10 or easier",kind:"long"},
+ {id:"sim",date:"2027-05-04",test:"Full doubles sim with Jake",target:"59:00 or faster",kind:"sim"}];
+const clone=x=>JSON.parse(JSON.stringify(x));
+const DEF={rev:0,weeks:WEEKS,targets:TARGETS,checkpoints:CHECKS,notes:{},log:[]};
+let P=clone(DEF);const Wlive=[],subs=new Set();
+function rebuild(){Wlive.length=0;P.weeks.forEach(k=>Wlive.push([k.ph,wkMiles_(k),(k.r||[])[4]||0,k.focus||""]))}
+const wkMiles_=k=>Math.round((k.r||[]).reduce((a,b)=>a+(+b||0),0)*10)/10;
+function apply(doc){const d=doc||{};const n=clone(DEF);
+  if(Array.isArray(d.weeks)&&d.weeks.length===WEEKS.length)n.weeks=d.weeks;
+  n.targets={...TARGETS,...(d.targets||{})};
+  if(Array.isArray(d.checkpoints)&&d.checkpoints.length)n.checkpoints=CHECKS.map(c=>({...c,...(d.checkpoints.find(x=>x.id===c.id)||{})}));
+  n.notes=d.notes||{};n.log=Array.isArray(d.log)?d.log:[];n.rev=d.rev||0;n.reviewed=d.reviewed||null;n.prev=d.prev||null;n.updatedAt=d.updatedAt||null;
+  P=n;rebuild();subs.forEach(f=>{try{f(P)}catch(e){}})}
+/* lifts */
+const UA=["Flat bench","DB incline","Pull-ups","Supported rows","Pullovers","Push-ups"];
+const UB=["Shoulder press","Lateral raises","Reverse flys","EZ curls","Hammer curls","Overhead triceps","Pushdowns"];
+const LOW={Foundation:["Goblet squats","Bulgarian split squat","Unilateral RDL","Sled push","Calf raises","Tibialis raises","Copenhagen Plank"],
+ Base:["Squat","Romanian deadlift","Bulgarian split squat","Sled push","Calf raises","Tibialis raises"],
+ Build:["Squat","Deadlift","Sled push","Walking lunges","Wall balls","Calf raises"],
+ Hold:["Squat","Romanian deadlift","Sled push","Calf raises"]};
+const STN={Foundation:["Sled push","Sled pull","Farmers carry","Wall balls","SkiErg","Row erg"],Full:["Sled push","Sled pull","Burpee broad jumps","Farmers carry","Sandbag lunges","Wall balls"],
+ km1:["Sled pull","Wall balls"],"5k":[],long:["Sled push","Wall balls","Farmers carry"]};
+const fam=ph=>ph==="Foundation"?"Foundation":ph==="Base"?"Base":ph==="Build"?"Build":"Hold";
+function scheme(kind,K){if(K.lite)return"Lighter week: about 60% of your sets, same weights.";const f=fam(K.ph);
+  if(kind==="lower")return f==="Foundation"?"3 × 8–12, leave 2 reps in the tank. Sled at 70% race weight.":f==="Base"?"Squat and RDL 4 × 5 heavy, the rest 3 × 8–10.":f==="Build"?"Squat and deadlift 3 × 5, then strength-endurance: sled 4 × 25 m, lunges 4 × 25 m, wall balls 2 × 50.":"Maintenance: 2–3 heavy sets per lift, stop at RPE 8.";
+  if(kind==="upper")return f==="Hold"?"Maintenance: 2–3 sets, heavy first, stop at RPE 8.":"Bench and incline 4 × 5–8, the rest 3 × 8–12.";
+  if(kind==="upperB")return f==="Hold"?"2–3 sets of 10–15. Keep the pump, skip the grind.":"3 × 10–15, last set close to failure.";return""}
+function plan(s){const w=wkIdx(s),d=dow(s),T=P.targets;
+  if(w<0)return{phase:"Pre-program",title:"Free day",lifts:[],run:null,bike:0,extra:[],tg:[],kind:"rest",note:"The program starts Mon Dec 14."};
+  if(w>=P.weeks.length)return{phase:"Off-season",title:"Recover and enjoy it",lifts:[],run:null,bike:0,extra:[],tg:[],kind:"rest"};
+  const K=P.weeks[w],r=K.r||[0,0,0,0,0],ph=K.ph,f=fam(ph),rr=i=>+r[i]||0;
+  const easyTg=`Easy ${T.easy}, HR under ${T.z2}`;
+  let o={phase:ph+(K.lite?" · lighter":""),wk:w,title:"",lifts:[],run:null,bike:0,extra:[],tg:[],note:"",why:"",kind:"rest",hard:false,test:null};
+  const runTxt=t=>w<=1&&ph==="Foundation"?"Easy and continuous. Rate the foot after.":t;
+  if(d===0){o.title="Upper A · chest & back";o.kind="upper";o.lifts=[...UA];o.note=scheme("upper",K);
+    if(rr(0))o.run={mi:rr(0),text:runTxt("Easy, conversational")};o.tg=rr(0)?[easyTg]:[];o.why="Heavy press and pull keeps the strength and the physique. The run is easy volume, nothing more."}
+  else if(d===1){o.title="Lower · legs for the stations";o.kind="lower";o.hard=true;o.lifts=[...LOW[f]];o.bike=30;o.note=scheme("lower",K);o.tg=["Bike zone 2, HR under "+T.z2];
+    o.why="Sled push, farmers, lunges and wall balls are your share of the race. This is where they get built."}
+  else if(d===2){o.title="Engine · easy run + erg threshold";o.kind="engine";o.hard=true;o.lifts=["Ab Rollout","Hanging Leg Raises"];
+    if(rr(1))o.run={mi:rr(1),text:runTxt("Easy first, then the erg set")};o.extra=[K.wed||"4 × 6 min ski/row at threshold"];o.tg=[...(rr(1)?[easyTg]:[]),"Erg: "+T.erg];
+    o.why="Threshold on the ergs builds the engine without pounding the foot. Ergs are your best stations, so keep them sharp."}
+  else if(d===3){o.title="Upper B · shoulders & arms";o.kind="upper";o.lifts=[...UB];o.note=scheme("upperB",K);
+    const st=Math.min(40,25+Math.max(0,w-1)*2);o.extra=[`Stair stepper ${st} min, zone 2, hands off the rails${w>=7?", light vest optional":""}`];o.tg=["Stepper HR under "+T.z2];
+    o.why="Volume for the physique, plus steady climbing for the hiking legs and easy aerobic time."}
+  else if(d===4){if(rr(2)){o.title="Easy run + mobility";o.kind="run";o.run={mi:rr(2),text:"Easy. First thing to drop if recovery dips"};o.tg=[easyTg]}else{o.title="Rest + foot prehab";o.kind="rest"}
+    o.why=rr(2)?"Extra easy miles for the aerobic base, at the lowest cost.":"Absorb the week. 15 min mobility and the foot list."}
+  else if(d===5){o.kind="hyrox";o.hard=true;const light=!rr(3)&&f!=="Foundation"&&!(K.test==="5k");o.title=K.test==="km1"||K.test==="5k"?"Benchmark day":light?"Light stations":"Hyrox day";if(light)o.hard=false;o.lifts=[...(K.test&&STN[K.test]?STN[K.test]:STN[f==="Foundation"?"Foundation":"Full"])];
+    if(rr(3))o.run={mi:rr(3),text:K.test==="5k"?"5k time trial + warm-up":"Runs between stations"};o.extra=K.sat?[K.sat]:[];
+    o.tg=f==="Foundation"?["Moderate load, perfect reps"]:light?["Light, nothing hard"]:K.test==="5k"?["Under 20:00 (3:59/km)"]:[`Runs ${T.race}–${T.thr}/km`,"Stations at race weight"];
+    o.why=K.test?"Checkpoint day. Your numbers set the next block's targets.":"The race is runs plus stations. This is the only day you run hard."}
+  else if(d===6){if(rr(4)){o.title=K.test==="long"?"Peak long run":"Long run";o.kind="long";o.hard=rr(4)>=8;o.run={mi:rr(4),text:K.sun||"Easy, conversational (9:00–10:00/mi)",long:rr(4)>=8};
+      o.tg=[`Easy ${T.easy}, HR under ${T.z2}`,...(/8:20/.test(K.sun||"")?["Finish at "+T.mp]:[]),...(rr(4)>=10?["60–90 g carbs per hour"]:[])];o.extra=w>=2&&rr(4)<14?["Optional: 15 min stepper after"]:[]}
+    else{o.title="Rest";o.kind="rest"}o.why=rr(4)?"Aerobic base for both races, and the miles that make 3:40 feel easy in April.":"A full day off. Sleep, eat, walk."}
+  if(K.test&&((K.test==="long"&&d===6)||(K.test!=="long"&&K.test!=="sim"&&d===5)))o.test=(P.checkpoints.find(c=>c.id===K.test)||{}).test||K.test;
+  const ov=(K.days||{})[d];if(ov){const c=clone(ov);if(c.title){o.why="";o.note="";o.extra=[];o.tg=[]}o={...o,...c};if(c.title&&!c.tg)o.tg=o.run&&+o.run.mi?(o.hard?[]:[easyTg]):o.bike?["Zone 2, HR under "+T.z2]:[];if(ov.test)o.test=(P.checkpoints.find(c=>c.id===ov.test)||{}).test||ov.test}
+  o.lifts=o.lifts||[];o.extra=o.extra||[];o.tg=o.tg||[];return o}
+const wkMiles=i=>i<0||i>=P.weeks.length?0:wkMiles_(P.weeks[i]);
+rebuild();
+window.ascProgram={START,BOSTON,HYROX,DEF,get P(){return P},Wlive,apply,plan,wkMiles,wkIdx,clone,on:f=>{subs.add(f);return()=>subs.delete(f)}};
+/* live copy from the database, for every app on the page */
+(function load(n){try{const c=window.claude;if(!c||!c.use){if(n<40)setTimeout(()=>load(n+1),500);return}
+  Promise.resolve(c.use("db")).then(db=>{if(!db){if(n<40)setTimeout(()=>load(n+1),1500);return}
+    db.doc("apps/training/program/main").onSnapshot(s=>{if(s&&s.exists)apply(s.data())},()=>{})}).catch(()=>{if(n<40)setTimeout(()=>load(n+1),1500)})}catch(e){}})(0);
+})();
+</script>
 <script>(window.__asc=window.__asc||{}).health=function(document,window,location,history,localStorage,claude,addEventListener,removeEventListener){{
 
 {
@@ -4092,30 +4218,9 @@ const KG=2.20462;
 const SERVER="athletedata",TRAIN_URL="https://claude.ai/artifact/URWYVs45RLaYRM9ejEhgV9";
 const M0=monOf(TODAY),WEEKS=[add(M0,-21),add(M0,-14),add(M0,-7),M0],RANGE0=WEEKS[0];
 
-/* ---- plan logic, copied read-only from the Training app (EB&WSDH) ---- */
-const START="2026-12-14";
-const W=[["Return to run",0,0,"0.5 mi walk · 1 mi of 1:1 run/walk · 0.5 mi walk"],["Return to run",0,0,"0.5 mi walk · 1.5 mi of 2:1 run/walk · 0.5 mi walk"],["Return to run",0,0,"0.5 mi walk · 2 mi of 4:1 run/walk · 0.5 mi walk"],["Return to run",0,0,"0.5 mi walk · 2 mi easy continuous · 0.5 mi walk"],
- ["Base",9,4],["Base",12,5],["Base",15,6],["Deload",12,5],["Base",18,8],["Base",21,10],["Build",24,12,"Last 2 mi of the long run at 8:00/mi"],["Deload",19,9],["Build",28,14],["Build",31,16,"Last 3 mi of the long run at 8:00/mi"],["Build",34,20,"Peak long run: practice race fueling"],["Taper",26,13],["Taper",20,8],["Race week",10,0],["Boston",0,0],["Hyrox",14,6],["Hyrox",16,7],["Hyrox race",6,0]];
-const SPLIT=[{t:"Chest & back",l:["Flat bench","DB incline","Flys","Push-ups","Pull-ups","Supported rows","Pullovers","Lat pulldown","Lower back"]},
- {t:"Legs & abs + bike",l:["Squat","Deadlift","Walking lunges","Hips","Lower back","Abs"],bike:30},
- {t:"Shoulders & arms",l:["Shoulder press","Lateral raises","Reverse flys","Hammer curls","EZ curls","Overhead triceps","Pushdowns","Dips","Forearms"]},
- {t:"Medium run",l:[]},{t:"Upper & abs + bike",l:["Unsupported rows","Push-ups","Ground-to-overheads","Wall balls","Lateral raises","Forearms","Abs"],bike:30},
- {t:"Hyrox day",l:["Sled push","Sled pull","Wall balls","Burpee broad jumps","Farmers carry","Sandbag lunges"]},{t:"Long run",l:[]}];
-const wkIdx=s=>Math.floor(dd(START,s)/7);
-function basePlan(s){const w=wkIdx(s),d=dow(s),base={t:SPLIT[d].t,l:SPLIT[d].l,bike:SPLIT[d].bike};
-  if(w<0)return{phase:"Pre-tour",title:base.t,lifts:[...base.l],bike:base.bike,run:null,note:"Return to run starts Mon Dec 14. No running yet."};
-  if(w>=W.length)return{phase:"Off-season",title:"Recover and enjoy it",lifts:[],run:null};
-  const[ph,tot,lg,nt]=W[w],o={phase:ph,title:base.t,lifts:[...base.l],bike:base.bike,run:null,note:""};
-  if(ph==="Return to run"){if(d===0||d===3||d===6)o.run={mi:0,text:nt};if(d===5){o.note="Stations only, no impact running yet.";o.lifts=["Sled push","Sled pull","Wall balls","Farmers carry"]}if(d===6)o.title="Run/walk + mobility";if(d===3)o.title="Run/walk"}
-  else if(ph==="Boston"){const t=["BOSTON MARATHON","Walk 20 min + mobility","Easy bike 20 min","Walk or easy bike","Light upper","Easy bike 30 min","Easy 3 mi if it feels good"];o.title=t[d];o.lifts=d===4?["Flat bench","Pull-ups","Lateral raises"]:[];o.bike=0;if(d===0)o.run={mi:26.2,text:"Fun first. 3:30 (8:00/mi) if the day is there.",long:true};if(d===6)o.run={mi:3,text:"Only if no foot pain"}}
-  else if(ph==="Race week"){const r=[3,0,0,4,0,2,0];o.lifts=d===0||d===2?o.lifts.slice(0,3):[];o.bike=d===1||d===4?20:0;if(r[d])o.run={mi:r[d],text:d===3?"Easy, with 2 mi at 8:00/mi":"Shakeout, easy"};o.note="Race week: sleep, carbs, nothing new."}
-  else if(ph==="Hyrox race"){const t=["Easy 3 mi + light stations","Mobility + easy bike","Sharpen: 4 × 1 km","Rest","HYROX SAN DIEGO","Off","Off"];o.title=t[d];o.lifts=d===0?["Sled push","Wall balls"]:[];o.bike=0;if(d===0)o.run={mi:3,text:"Easy"};if(d===2)o.run={mi:4,text:"4 × 1 km at race pace, full recovery"}}
-  else{const rest=tot-lg,mo=Math.round(rest*.3),th=Math.round(rest*.4),sa=Math.max(0,rest-mo-th);
-    if(d===0)o.run={mi:mo,text:"Easy, conversational (9:45–11:00/mi)"};if(d===3)o.run={mi:th,text:ph==="Build"||ph==="Taper"?"Medium, with 2–3 mi at 8:00/mi":"Medium, easy effort"};
-    if(d===5)o.run={mi:sa,text:ph.startsWith("Hyrox")?"Compromised: 1 km run between stations":"Includes tempo / fast work"};if(d===6)o.run={mi:lg,text:nt||"Long run, easy",long:lg>=8};
-    if(ph.startsWith("Hyrox")&&d===5)o.title="Hyrox simulation";if(ph==="Deload")o.note="Deload: about 60% of your sets, same weights.";if(ph==="Taper")o.note="Taper: hold weights, half the sets."}
-  return o}
-const wkMiles=w=>{if(w<0||w>=W.length)return 0;const[ph,t]=W[w];return ph==="Return to run"?3*(w<2?1+.5*w:2):ph==="Boston"?29.2:ph==="Race week"?9:ph==="Hyrox race"?7:t};
+/* ---- plan logic: the coach program shared with the Training app (window.ascProgram) ---- */
+const AP=window.ascProgram,START=AP.START,W=AP.Wlive,wkIdx=AP.wkIdx,wkMiles=AP.wkMiles;
+function basePlan(s){return AP.plan(s)}
 
 /* ---- state ---- */
 let db=null,mcp=null,sample=null,dict=null,view="status";
@@ -5322,7 +5427,7 @@ html.d2 #brf{background:#0f0f11!important;border-color:#232327!important}
 <button type="button" class="opt" data-look="b" role="radio">B · Ring and tiles <small>big Today button</small></button>
 <button type="button" class="opt" data-look="classic" role="radio">Classic <small>old look with photos</small></button></div></div>
 <div id="fullbar"><button type="button" id="fbHome">‹ Home</button><span>Dashboard</span></div>
-<div id="bld">v Dec 17 · 10:55 PM</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
+<div id="bld">v Dec 20 · coach program</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
 <div id="qlt" role="status" aria-live="polite"><span id="qltx"></span><button type="button" id="qlu" hidden>Undo</button></div>
 <script>(window.__asc=window.__asc||{}).training=function(document,window,location,history,localStorage,claude,addEventListener,removeEventListener){{
 {
@@ -5340,9 +5445,7 @@ const add=(s,n)=>{const d=P(s);d.setDate(d.getDate()+n);return ds(d)};
 const TODAY=ds(new Date()),monOf=s=>add(s,-((P(s).getDay()+6)%7)),dd=(a,b)=>Math.round((P(b)-P(a))/864e5),dow=s=>(P(s).getDay()+6)%7;
 const fd=s=>P(s).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
 const DN=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-const START="2026-12-14",BOSTON="2027-04-19",HYROX="2027-05-14";
-const W=[["Return to run",0,0,"0.5 mi walk · 1 mi of 1:1 run/walk · 0.5 mi walk"],["Return to run",0,0,"0.5 mi walk · 1.5 mi of 2:1 run/walk · 0.5 mi walk"],["Return to run",0,0,"0.5 mi walk · 2 mi of 4:1 run/walk · 0.5 mi walk"],["Return to run",0,0,"0.5 mi walk · 2 mi easy continuous · 0.5 mi walk"],
- ["Base",9,4],["Base",12,5],["Base",15,6],["Deload",12,5],["Base",18,8],["Base",21,10],["Build",24,12,"Last 2 mi of the long run at 8:00/mi"],["Deload",19,9],["Build",28,14],["Build",31,16,"Last 3 mi of the long run at 8:00/mi"],["Build",34,20,"Peak long run: practice race fueling"],["Taper",26,13],["Taper",20,8],["Race week",10,0],["Boston",0,0],["Hyrox",14,6],["Hyrox",16,7],["Hyrox race",6,0]];
+const AP=window.ascProgram,START=AP.START,BOSTON=AP.BOSTON,HYROX=AP.HYROX,W=AP.Wlive;
 const STOPS=[["Huacachina","dunes","Opening night"],["Arequipa","volcano"],["Machu Picchu","peaks"],["Banff","peaks"],["Stockholm","water"],["Botswana","savanna"],["Queenstown","lake"],["Whitsundays","water"],["Dolomites","peaks"],["Huacachina","dunes","Second leg"],["Arequipa","volcano"],["Machu Picchu","peaks"],["Banff","peaks"],["Stockholm","water"],["Dolomites","peaks","Main stage"],["Queenstown","lake","Come-down"],["Whitsundays","water"],["Botswana","savanna","Soundcheck"],["Boston","city","Headline show"],["Banff","peaks","After-party"],["Huacachina","dunes"],["San Diego","coast","Closing set"]];
 const SPLIT=[{t:"Chest & back",l:["Flat bench","DB incline","Flys","Push-ups","Pull-ups","Supported rows","Pullovers","Lat pulldown","Lower back"]},
  {t:"Legs & abs + bike",l:["Squat","Deadlift","Walking lunges","Hips","Lower back","Abs"],bike:30},
@@ -5390,23 +5493,99 @@ const wkIdx=s=>Math.floor(dd(START,s)/7);
 const stopOf=w=>w<0?["Home","peaks","Pre-tour"]:STOPS[Math.min(w,STOPS.length-1)];
 
 /* ---------- plan ---------- */
-function basePlan(s){const w=wkIdx(s),d=dow(s),t=tpl[d],base={t:t&&t.title||SPLIT[d].t,l:t&&t.lifts||SPLIT[d].l,bike:SPLIT[d].bike};
-  if(w<0)return{phase:"Pre-tour",title:base.t,lifts:[...base.l],bike:base.bike,run:null,note:"Return to run starts Mon Dec 14. No running yet."};
-  if(w>=W.length)return{phase:"Off-season",title:"Recover and enjoy it",lifts:[],run:null};
-  const[ph,tot,lg,nt]=W[w],o={phase:ph,title:base.t,lifts:[...base.l],bike:base.bike,run:null,note:""};
-  if(ph==="Return to run"){if(d===0||d===3||d===6)o.run={mi:0,text:nt};if(d===5){o.note="Stations only, no impact running yet.";o.lifts=["Sled push","Sled pull","Wall balls","Farmers carry"]}if(d===6)o.title="Run/walk + mobility";if(d===3)o.title="Run/walk"}
-  else if(ph==="Boston"){const t=["BOSTON MARATHON","Walk 20 min + mobility","Easy bike 20 min","Walk or easy bike","Light upper","Easy bike 30 min","Easy 3 mi if it feels good"];o.title=t[d];o.lifts=d===4?["Flat bench","Pull-ups","Lateral raises"]:[];o.bike=0;if(d===0)o.run={mi:26.2,text:"Fun first. 3:30 (8:00/mi) if the day is there.",long:true};if(d===6)o.run={mi:3,text:"Only if no foot pain"}}
-  else if(ph==="Race week"){const r=[3,0,0,4,0,2,0];o.lifts=d===0||d===2?o.lifts.slice(0,3):[];o.bike=d===1||d===4?20:0;if(r[d])o.run={mi:r[d],text:d===3?"Easy, with 2 mi at 8:00/mi":"Shakeout, easy"};o.note="Race week: sleep, carbs, nothing new."}
-  else if(ph==="Hyrox race"){const t=["Easy 3 mi + light stations","Mobility + easy bike","Sharpen: 4 × 1 km","Rest","HYROX SAN DIEGO","Off","Off"];o.title=t[d];o.lifts=d===0?["Sled push","Wall balls"]:[];o.bike=0;if(d===0)o.run={mi:3,text:"Easy"};if(d===2)o.run={mi:4,text:"4 × 1 km at race pace, full recovery"}}
-  else{const rest=tot-lg,mo=Math.round(rest*.3),th=Math.round(rest*.4),sa=Math.max(0,rest-mo-th);
-    if(d===0)o.run={mi:mo,text:"Easy, conversational (9:45–11:00/mi)"};if(d===3)o.run={mi:th,text:ph==="Build"||ph==="Taper"?"Medium, with 2–3 mi at 8:00/mi":"Medium, easy effort"};
-    if(d===5)o.run={mi:sa,text:ph.startsWith("Hyrox")?"Compromised: 1 km run between stations":"Includes tempo / fast work"};if(d===6)o.run={mi:lg,text:nt||"Long run, easy",long:lg>=8};
-    if(ph.startsWith("Hyrox")&&d===5)o.title="Hyrox simulation";if(ph==="Deload")o.note="Deload: about 60% of your sets, same weights.";if(ph==="Taper")o.note="Taper: hold weights, half the sets."}
-  return o}
+function basePlan(s){const o=AP.plan(s),t=tpl[dow(s)];if(t&&o.kind!=="rest"&&!(o.kind==="hyrox"||o.test)){if(t.title)o.title=t.title;if(t.lifts)o.lifts=[...t.lifts]}return o}
 function plan(s){const o=basePlan(s),v=ovr[s];if(!v)return o;if(v.rest)return{...o,title:"Rest day",lifts:[],run:null,bike:0,note:"You took this one off.",custom:true};
-  return{...o,title:v.title||o.title,lifts:v.lifts||o.lifts,run:v.run===undefined?o.run:v.run,bike:v.bike===undefined?o.bike:v.bike,custom:true}}
-const wkMiles=w=>{if(w<0||w>=W.length)return 0;const[ph,t]=W[w];return ph==="Return to run"?3*(w<2?1+.5*w:2):ph==="Boston"?29.2:ph==="Race week"?9:ph==="Hyrox race"?7:t};
-const sKind=o=>o.run&&o.run.long?"long":o.title.startsWith("Hyrox")?"hyrox":o.run&&!o.lifts.length?"run":o.lifts.length?"lift":o.bike?"bike":"run";
+  return{...o,title:v.title||o.title,lifts:v.lifts||o.lifts,run:v.run===undefined?o.run:v.run,bike:v.bike===undefined?o.bike:v.bike,extra:v.extra===undefined?o.extra:v.extra,note:v.note||o.note,why:v.why||o.why,swap:v.swap||null,custom:true}}
+const wkMiles=AP.wkMiles;
+const sKind=o=>o.run&&o.run.long?"long":o.kind==="hyrox"?"hyrox":o.run&&!o.lifts.length?"run":o.lifts.length?"lift":o.bike?"bike":"run";
+
+
+/* ---------- coach: daily call, program writes, weekly review ---------- */
+let rdy=null,rdyAt=0,rdyBusy=false,rvBusy=false;
+const PG=()=>AP.P;
+async function pullReady(force){if(!mcp||rdyBusy)return;if(!force&&Date.now()-rdyAt<30*60e3)return;rdyBusy=true;rdyAt=Date.now();
+  try{const r=await mcp.callTool("athletedata","get_readiness_today",{},{cache:force?false:{staleTime:20*60e3,gcTime:864e5}});const p=r&&r.payload;
+    if(p&&typeof p==="object"){const c=p.context||{},rc=p.readiness_call||{};rdy={asOf:p.as_of||null,call:rc.call||p.readiness_verdict||p.verdict||null,why:rc.why||"",hrv:c.hrv??null,hrvB:c.hrv_baseline_60d??null,rhr:c.resting_hr??null,rhrB:c.rhr_baseline_60d??null,debt:c.sleep_debt_min??null};if(view==="tonight"&&!fx)render()}}
+  catch(e){}rdyBusy=false}
+function recCall(){/* fallback when the live read isn't available: last saved Garmin night vs the 30 before it */
+  const R=[...rec].filter(x=>x&&x.date).sort((a,b)=>b.date.localeCompare(a.date));const t=R[0];if(!t||t.date<add(TODAY,-1))return null;
+  const base=R.slice(1,31),avg=k=>{const v=base.map(x=>+x[k]).filter(Boolean);return v.length>=4?v.reduce((a,b)=>a+b,0)/v.length:null};
+  const hb=avg("hrv"),rb=avg("restingHr"),lowH=hb&&+t.hrv&&t.hrv<hb*.82,hiR=rb&&+t.restingHr&&t.restingHr>rb+3,shortS=+t.sleepHours&&t.sleepHours<6;
+  const n=[lowH,hiR,shortS].filter(Boolean).length;return{asOf:t.date,call:n>=2?"rest":n===1?"easy":"steady",why:"",hrv:+t.hrv||null,hrvB:hb,rhr:+t.restingHr||null,rhrB:rb,sleep:+t.sleepHours||null}}
+function dayCall(s,o){if(s!==TODAY)return null;const R=rdy&&rdy.asOf&&rdy.asOf>=add(TODAY,-1)?rdy:recCall(),lp=lastPain(add(TODAY,-1));
+  const lvl=!R||!R.call?"none":R.call==="rest"?"red":R.call==="easy"?"yellow":"green";
+  const bits=[];if(R){if(R.hrv!=null)bits.push(`HRV ${Math.round(R.hrv)}${R.hrvB?` (normal ${Math.round(R.hrvB)})`:""}`);if(R.rhr!=null)bits.push(`resting HR ${Math.round(R.rhr)}${R.rhrB?` (normal ${Math.round(R.rhrB)})`:""}`);if(R.sleep)bits.push(`${R.sleep} h sleep`);else if(R.debt>=90)bits.push(`${Math.round(R.debt/60*10)/10} h sleep debt`)}
+  let c={lvl,data:bits.join(" · "),head:"",act:"",swap:null};const run=!!o.run&&+o.run.mi>0;if(o.kind==="rest"&&(o.lifts.length||run))o={...o,kind:run?"run":"upper"};const hard=!!o.hard;
+  if(o.custom&&o.swap){c.head="Swap in place";c.act="You took today's adjusted session.";return c}
+  if(lvl==="red"){if(o.kind==="rest"){c.head="Red day, and it's a rest day";c.act="Perfect timing. Sleep early, eat well, walk if you want."}
+    else if(o.kind==="upper"){c.head=run?"Red day: lift light, skip the run":"Red day: lift light";c.act="Do the lifts at 2 sets each, nothing near failure."+(run?" No running today.":"");c.swap={title:o.title+" (light)",run:null,extra:[],note:"Red recovery: 2 sets per lift, stop at RPE 7. No run."}}
+    else{c.head="Red day: swap it";c.act="Your body is asking for rest. Swap to 30 min easy bike or walk plus 15 min mobility. The session moves, it doesn't stack.";c.swap={title:"Recovery swap: easy bike + mobility",lifts:[],run:null,bike:30,extra:["15 min mobility + foot prehab"],note:"Red recovery. Today's planned session was swapped, not stacked."}}}
+  else if(lvl==="yellow"){if(hard){c.head="Yellow day: keep it, cap it";c.act=o.kind==="hyrox"?"Do the stations at moderate load and run the kilometres easy. No race pace today.":o.kind==="engine"?"Run easy, then do two thirds of the erg set at zone 3, not threshold.":o.kind==="long"?"Run it easy and cut the last 20%. No fast finish today.":"Lift it, but hold weights and skip top sets.";
+      c.swap={title:o.title+" (capped)",note:"Yellow recovery: "+c.act}}
+    else{c.head="Yellow day: run it as written";c.act="It's an easy day already. Keep it truly easy."}}
+  else if(lvl==="green"){c.head=R.call==="go_hard"?"Green light: you're primed":"Green light";c.act=hard?"Run it as written. Hit the targets.":"Run it as written."}
+  else{c.head="No recovery reading yet";c.act=mcp?"Garmin hasn't synced last night yet. Go by feel until it does.":"Open the app on your phone so it can read Garmin."}
+  if(run&&lp&&lp.p>=5){c.lvl="red";c.head="Foot says no running";c.act=`Foot was ${lp.p}/10 on ${fd(lp.d)}. Swap the run for ${Math.round(o.run.mi*10)} min easy bike. Still 5+ in 2 days, get it checked.`;c.swap={title:o.title.replace(/run/i,"bike"),run:null,bike:Math.max(20,Math.round(o.run.mi*10)),note:"Foot pain 5+: run swapped to bike."}}
+  else if(run&&lp&&lp.p>=3&&c.lvl!=="red"){c.act+=` Foot was ${lp.p}/10 on ${fd(lp.d)}, so repeat last week's distance instead of progressing.`}
+  return c}
+async function useSwap(s){const o=plan(s),c=dayCall(s,o);if(!c||!c.swap)return;const sw={...c.swap,swap:c.lvl};await saveOvr(s,sw);
+  await logChange({by:"daily",what:`${fd(s)}: ${o.title} → ${sw.title}`,why:c.head+(c.data?" ("+c.data+")":"")});toast("Swapped. The plan moves, it doesn't stack.")}
+async function savePG(mut,entries){const cur=AP.clone(PG());const nx=AP.clone(cur);mut(nx);nx.rev=(cur.rev||0)+1;nx.updatedAt=new Date().toISOString();
+  nx.log=[...(entries||[]).map(e=>({at:new Date().toISOString(),...e})),...(cur.log||[])].slice(0,60);AP.apply(nx);render(true);if(db)try{await db.doc("program/main").set(nx)}catch(e){toast("Couldn't save the program.")}}
+const logChange=e=>savePG(()=>{},[e]);
+const mss=t=>{const m=String(t||"").trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);return m?(m[3]?(+m[1]*3600+ +m[2]*60+ +m[3]):(+m[1]*60+ +m[2])):null},fmss=x=>Math.floor(x/60)+":"+pad(Math.round(x%60));
+async function saveCheck(id,result){const c=PG().checkpoints.find(x=>x.id===id);if(!c)return;const T=PG().targets,ent=[{by:"you",what:`Checkpoint logged: ${c.test}`,why:result}];let tg=null;
+  if(id==="km1"){const t=mss((result.match(/\d{1,2}:\d{2}/)||[])[0]);if(t&&t>150&&t<330){const race=Math.round(t*1.11/5)*5;tg={race:fmss(race),thr:fmss(race+5)};}}
+  if(id==="5k"){const t=mss((result.match(/\d{1,2}:\d{2}(:\d{2})?/)||[])[0]);if(t&&t>900&&t<1800){const race=Math.round(t/5*1.045/5)*5;tg={race:fmss(race),thr:fmss(race+5)}}}
+  if(tg&&(tg.race!==T.race))ent.push({by:"coach",what:`Race-pace target ${T.race} → ${tg.race}/km, threshold ${T.thr} → ${tg.thr}/km`,why:`Recalculated from your ${id==="5k"?"5k":"1 km"} result`});
+  await savePG(n=>{n.checkpoints=n.checkpoints.map(x=>x.id===id?{...x,result,resultAt:TODAY}:x);if(tg)n.targets={...n.targets,...tg}},ent)}
+function coachCard(o){const w=wkIdx(sel),K=PG().weeks[w],c=dayCall(sel,o),nt=PG().notes[w];
+  const col={green:"var(--tl)",yellow:"var(--am)",red:"var(--mg)",none:"var(--mute)"};
+  return`<div class="card coach">${c?`<div class="call ${c.lvl}"><b style="color:${col[c.lvl]}">${esc(c.head)}</b><span>${esc(c.act)}</span>${c.data?`<small>${esc(c.data)}</small>`:""}${c.swap&&!o.custom?`<button class="sec" id="useSwap" style="margin-top:8px">Use the adjusted session</button>`:""}</div>`:""}
+   ${o.why&&!(o.custom&&o.kind==="rest")?`<p class="why"><b>Why today:</b> ${esc(o.why)}</p>`:""}${o.test?`<p class="why" style="color:var(--am)"><b>Checkpoint:</b> ${esc(o.test)}. Log the result under Tour.</p>`:""}
+   ${o.tg&&o.tg.length?`<div class="tgs">${o.tg.map(t=>`<span>${esc(t)}</span>`).join("")}</div>`:""}
+   ${K&&(nt||K.focus)?`<p class="hint" style="margin-top:10px"><b>Coach, this week:</b> ${esc(nt?nt.text:K.focus)}</p>`:""}</div>`}
+/* weekly review: reads the last two weeks and rewrites the next weeks inside safe bounds */
+const nextWk=()=>{const d=dow(TODAY);return wkIdx(d>=5?add(monOf(TODAY),7):monOf(TODAY))};
+async function review(auto){if(rvBusy)return;const sample_=sample;const out=$("cal");if(!sample_){if(out)out.textContent="The coach review needs the app open on your phone or laptop.";return}
+  rvBusy=true;clearTimeout(calNT);await saveCalN();const myN=(calN.text||"").trim(),nw=nextWk(),G=PG();if(nw<0||nw>=G.weeks.length){rvBusy=false;return}
+  if(out)out.textContent=auto?"Your coach is reviewing the week…":"Reviewing…";const b=$("calBtn");if(b)b.disabled=true;
+  const recent=sorted().filter(d=>d>=add(TODAY,-14)).map(d=>{const l=logs[d];return{date:d,title:l.title,miles:l.miles,time:l.time,cardio:l.cardio,feel:l.feel,pain:l.pain,notes:l.notes,sets:Object.fromEntries(Object.entries(l.sets||{}).map(([k,v])=>[k,v.filter(isDone).map(x=>[x.w,x.r,x.rpe].filter(y=>y!==""&&y!=null).join("/"))]))}});
+  const wk=i=>({week:i,monday:add(START,i*7),...G.weeks[i]});const ahead=[nw,nw+1,nw+2].filter(i=>i<G.weeks.length).map(wk);
+  const prompt=`You are Shane's Hyrox coach: you podiumed Hyrox, qualified for Boston, and keep a strong, lean physique. You are reviewing his last two weeks and adjusting the next weeks of his program.
+Goal: Hyrox San Diego May 14 2027, men's open doubles with Jake, target 57:00 (runs 8 x 4:00/km, stations ~21:00, roxzone 4:00). Boston Apr 19 2027: pacing a friend to 3:40 (8:20/mi); it should feel easy. Shane is returning from plantar fascia and peroneal tendon trouble: foot pain 0-2 progress, 3-4 repeat, 5+ swap running for bike. He prefers easy running Mon/Wed/Fri, hard running only on Saturday's Hyrox day. Ergs are his best stations; legs (sleds, lunges, wall balls) and run speed are the limiters. Keep two upper days for physique.
+Current targets: ${JSON.stringify(G.targets)}. Checkpoints: ${JSON.stringify(G.checkpoints)}.
+Weeks you may change (r = run miles [Mon,Wed,Fri,Sat,Sun]; wed = Wednesday erg set; sat = Saturday Hyrox session; sun = long-run note; focus = one-line week focus): ${JSON.stringify(ahead)}.
+Logs, last 14 days (sets as weight/reps/rpe): ${JSON.stringify(recent)}.
+Garmin recovery, last 14 nights: ${JSON.stringify([...rec].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,14))}.
+${myN?`Shane's own notes for next week: """${myN}""". Follow them unless one risks the foot; say so if you don't.\n`:""}Rules: change only what the data justifies; it is fine to change nothing. Weekly run total may rise at most 10% over the previous week's planned total; any decrease is allowed. Never change race dates or phases. Keep text short and concrete.
+Reply with ONLY this JSON, no prose around it:
+{"note":"<=70 words to Shane for week ${nw}: what you saw, what changes, the one focus. Second person, warm, direct.","changes":[{"week":${nw},"field":"r|wed|sat|sun|focus","value":"<array of 5 numbers for r, else a string>","why":"<=20 words"}],"targets":{},"flag":"<one-line risk, or empty>"}`;
+  try{const r=await sample_(prompt,{modelTier:"default"});const m=String(r&&r.text||"").match(/\{[\s\S]*\}/);if(!m)throw new Error("no json");const J=JSON.parse(m[0]);
+    const ok=[],ent=[];for(const ch of Array.isArray(J.changes)?J.changes.slice(0,8):[]){const i=+ch.week,f=ch.field;if(!(i>=nw&&i<=nw+2&&i<G.weeks.length))continue;
+      if(f==="r"){const v=Array.isArray(ch.value)?ch.value.map(Number):null;if(!v||v.length!==5||v.some(x=>!isFinite(x)||x<0||x>30))continue;const prevW=i>0?AP.wkMiles(i-1):0,tot=v.reduce((a,b)=>a+b,0),cur=AP.wkMiles(i);if(tot>cur&&prevW&&tot>prevW*1.1+.5)continue;ok.push([i,f,v.map(x=>Math.round(x*2)/2)])}
+      else if(["wed","sat","sun","focus"].includes(f)&&typeof ch.value==="string"&&ch.value.length<=220)ok.push([i,f,ch.value.trim()]);else continue;
+      ent.push({by:"coach",what:`Week ${i+1} ${({r:"run miles",wed:"Wednesday erg set",sat:"Saturday session",sun:"long run",focus:"focus"})[f]}: ${f==="r"?AP.wkMiles(i)+" → "+Math.round(ok[ok.length-1][2].reduce((a,b)=>a+b,0)*10)/10+" mi":ok[ok.length-1][2]}`,why:String(ch.why||"").slice(0,160)})}
+    const tg={};for(const k of["race","thr"])if(J.targets&&/^\d:\d\d$/.test(J.targets[k]||"")&&J.targets[k]!==G.targets[k])tg[k]=J.targets[k];
+    if(Object.keys(tg).length)ent.push({by:"coach",what:"Targets: "+Object.entries(tg).map(([k,v])=>`${k} ${G.targets[k]} → ${v}/km`).join(", "),why:"From the week's data"});
+    const note={text:String(J.note||"").slice(0,600),flag:String(J.flag||"").slice(0,200),date:TODAY};
+    ent.push({by:"coach",what:`Week ${nw+1} review${ok.length?`: ${ok.length} change${ok.length>1?"s":""}`:": no changes"}`,why:note.flag||"On track"});
+    await savePG(n=>{n.prev={weeks:AP.clone(G.weeks),targets:Object.fromEntries(Object.keys(tg).map(k=>[k,G.targets[k]])),notes:AP.clone(G.notes||{}),rev:G.rev||0};for(const[i,f,v] of ok)n.weeks[i]={...n.weeks[i],[f]:v};n.targets={...n.targets,...tg};n.notes={...(n.notes||{}),[nw]:note};n.reviewed=nw},ent.reverse());
+    cal={text:note.text+(note.flag?"\n\nWatch: "+note.flag:""),date:TODAY,notes:myN};if(db)try{await db.doc("meta/calibration").set(cal)}catch(e){}if(out)out.textContent=cal.text}
+  catch(e){if(out)out.textContent=e&&e.code==="not_granted"?"The coach review is off for this page.":"Couldn't finish the review right now. Your plan is unchanged."}
+  rvBusy=false;if(b)b.disabled=false;render()}
+async function undoReview(){const G=PG();if(!G.prev)return;await savePG(n=>{n.weeks=G.prev.weeks;n.targets={...n.targets,...(G.prev.targets||{})};n.notes=G.prev.notes;n.reviewed=null;delete n.prev},[{by:"you",what:"Undid the last coach review",why:"Your call"}]);toast("Review undone")}
+function autoReview(){const nw=nextWk(),d=dow(TODAY),h=new Date().getHours();if(!sample||!logsReady||nw<0||nw>=PG().weeks.length)return;if(PG().reviewed===nw)return;
+  if(!((d===6&&h>=17)||d<=1))return;const k="rv"+nw+TODAY;try{if(localStorage.getItem(k))return;localStorage.setItem(k,"1")}catch(e){}review(true)}
+function tourHead(){const G=PG(),w0=wkIdx(TODAY),w=dow(TODAY)===6&&G.notes[w0+1]?w0+1:w0,K=G.weeks[w],nt=G.notes[w],T=G.targets;
+  const ck=G.checkpoints.map(c=>{const past=c.date<=TODAY;return`<div class="pr"><div><b>${esc(c.test)}</b><small>${esc(fd(c.date))} · ${esc(c.target)}</small>${c.result?`<small style="color:var(--tl)">Result: ${esc(c.result)}</small>`:""}</div>${c.result?`<b class="n" style="font-size:14px;color:var(--tl)">✓</b>`:`<button class="chip" data-ckr="${esc(c.id)}" style="min-height:34px">${past?"Log result":"Log"}</button>`}</div>`}).join("");
+  const lg=(G.log||[]).slice(0,6).map(e=>`<div class="lg"><b>${esc(e.what)}</b><small>${esc(e.by==="coach"?"Coach":e.by==="daily"?"Daily call":"You")} · ${esc(String(e.at||"").slice(0,10))}${e.why?" · "+esc(e.why):""}</small></div>`).join("");
+  return`<h2 class="sh">From your coach <span>${K?esc(K.ph)+" · week "+(w+1)+" of "+G.weeks.length:""}</span></h2>
+  <div class="card coach">${K?`<p style="margin:0"><b>${esc(nt?nt.text:K.focus||"")}</b></p>${nt&&nt.flag?`<p class="hint" style="color:var(--am)">Watch: ${esc(nt.flag)}</p>`:""}`:`<p style="margin:0">Off-plan week.</p>`}
+   <div class="tgs" style="margin-top:10px"><span>Race pace ${esc(T.race)}/km</span><span>Threshold ${esc(T.thr)}/km</span><span>Easy ${esc(T.easy)}</span><span>Boston ${esc(T.mp)}</span></div>
+   <p class="hint">Targets update when you log a checkpoint. The coach reviews your week every Sunday evening and rewrites the next weeks.</p></div>
+  <h2 class="sh">Checkpoints <span>on track for 57:00?</span></h2>${ck}
+  <h2 class="sh">What changed <span>and why</span></h2>${lg||`<p class="hint">Every change to your plan shows here with the reason.</p>`}${G.prev?`<div class="row"><button class="sec" id="undoRv">Undo the last coach review</button></div>`:""}`}
 
 /* ---------- lifting logic ---------- */
 const sorted=()=>Object.keys(logs).sort();
@@ -5468,11 +5647,11 @@ function tonight(){if(!form||form.date!==sel)loadForm(sel);const o=plan(sel),f=f
   const longDay=(o.run&&o.run.long)||(+f.miles>=8);
   $("v-tonight").innerHTML=`${daysBar(mon)}${f.done?doneBar(f):""}
   <div class="card set"><small class="hint" style="margin:0">${esc(fd(sel))} · ${esc(o.phase)}${o.custom?" · edited":""}</small><h2>${esc(o.title)}</h2>
-   ${o.run?`<p class="lead"><b>Run${o.run.mi?" "+o.run.mi+" mi":""}</b> · ${esc(o.run.text)}</p>`:""}${o.bike?`<p class="lead"><b>Bike</b> · ${o.bike} min, very easy</p>`:""}${o.note?`<p class="hint">${esc(o.note)}</p>`:""}
+   ${o.run?`<p class="lead"><b>Run${o.run.mi?" "+o.run.mi+" mi":""}</b> · ${esc(o.run.text)}</p>`:""}${o.bike?`<p class="lead"><b>Bike</b> · ${o.bike} min, zone 2</p>`:""}${(o.extra||[]).map(x=>`<p class="lead"><b>+</b> ${esc(x)}</p>`).join("")}${o.note?`<p class="hint">${esc(o.note)}</p>`:""}
    <div class="chips">${f.order.length?`<button class="chip pri" id="focusBtn">Focus mode</button>`:""}<button class="chip${edit?" on":""}" id="editBtn">${edit?"Done editing":"Edit set list"}</button>${pl&&/^https:\/\//.test(pl)?`<a class="chip" href="${esc(pl)}" target="_blank" rel="noopener">♫ Play ${esc(PLK.find(p=>p[0]===kind)[1].toLowerCase())}</a>`:""}</div>
    ${edit?`<div class="row"><button class="sec" id="restDay">Make it a rest day</button><button class="sec" id="resetDay">Reset to plan</button><button class="sec" id="saveTpl">Save lineup as my ${DN[dow(sel)]} default</button></div>
    <div class="f2" style="margin-top:10px"><label class="fl">Session name<input id="oTitle" value="${esc(o.title)}"></label><label class="fl">Run miles (0 = none)<input id="oRun" type="number" inputmode="decimal" step="0.5" value="${esc(UI(o.run?o.run.mi:0))}"></label><label class="fl">Bike minutes<input id="oBike" type="number" inputmode="numeric" value="${esc(o.bike||0)}"></label><label class="fl">Run notes<input id="oRunT" value="${esc(o.run?o.run.text:"")}"></label></div>`:""}</div>
-  ${guard(o)}
+  ${coachCard(o)}${guard(o)}
   <div class="card"><h3>Set list <span class="hint" id="svd"></span></h3>${vBox()}${f.order.length?f.order.map(exCard).join(""):`<p class="hint">No lifts tonight. Add one below if you want.</p>`}
    <div class="row"><input id="newEx" list="lib" placeholder="Add an exercise" style="flex:1"><button class="sec" id="addEx">Add</button></div><datalist id="lib">${[...LIB,...(S.customEx||[])].map(n=>`<option value="${esc(n)}">`).join("")}</datalist></div>
   ${o.run?`<div class="card"><h3>Foot prehab <span class="hint">before the run</span></h3>${(S.prehab||PREHAB0).map((p,i)=>`<button class="ck${f.prehab[i]?" on":""}" data-ph="${i}"><i>${f.prehab[i]?"✓":""}</i>${esc(p)}</button>`).join("")}<p class="hint">If your PT gave you a routine, swap these in under Me.</p></div>`:""}
@@ -5501,7 +5680,7 @@ function renderFocus(){const ex=form.order[fx.i];if(!ex){focusClose();return}con
 
 /* ---------- tour ---------- */
 function tour(){const cw=wkIdx(TODAY);
-  $("v-tour").innerHTML=`<h2 class="sh">The tour <span>22 stops · Dec 14 → May 14</span></h2>${W.map((w,i)=>{const mon=add(START,i*7),st=stopOf(i),pm=wkMiles(i);let lm=0;for(let k=0;k<7;k++){const l=logs[add(mon,k)];if(l)lm+=+l.miles||0}const open=openWk===i;
+  $("v-tour").innerHTML=tourHead()+`<h2 class="sh">The tour <span>22 stops · Dec 14 → May 14</span></h2>${W.map((w,i)=>{const mon=add(START,i*7),st=stopOf(i),pm=wkMiles(i);let lm=0;for(let k=0;k<7;k++){const l=logs[add(mon,k)];if(l)lm+=+l.miles||0}const open=openWk===i;
    return`<button class="wkr${i===cw?" cur":""}" data-pw="${i}"><span class="thumb"><svg data-th="${i}"></svg></span><span><b>${i+1}. ${esc(st[0])}${st[2]?" · "+esc(st[2]):""}</b><small>${esc(P(mon).toLocaleDateString(undefined,{month:"short",day:"numeric"}))} · ${esc(w[0])}${w[2]?" · long "+w[2]+" mi":""}</small>${mon<=TODAY?`<div class="mbar"><i style="width:${Math.min(100,pm?lm/pm*100:0)}%"></i></div>`:""}</span><span class="n" style="font-size:14px">${mon<=TODAY?Math.round(lm)+"/":""}${Math.round(pm)} mi</span></button>
    ${open?`<div class="card" style="margin-top:4px">${DN.map((n,k)=>{const s=add(mon,k),o=plan(s);return`<div class="dl"><span><b>${n} ${P(s).getDate()}</b> · ${esc(o.title)}${o.run?` · ${o.run.mi?o.run.mi+" mi":"run/walk"}`:""}${o.bike?` · bike ${o.bike}′`:""}</span><button class="chip" data-go="${s}" style="min-height:32px">Open</button></div>`}).join("")}${mon<=TODAY?`<div class="row"><button class="sec" data-wcard="${i}">Week card</button></div>`:""}</div>`:""}`}).join("")}<div class="pad"></div>`;
   document.querySelectorAll("[data-th]").forEach(s=>{const st=stopOf(+s.dataset.th);drawScene(s,st[1],st[0],{noLaser:true})})}
@@ -5543,7 +5722,7 @@ function drawRec(){const s=$("rc");if(!s)return;const W_=s.clientWidth,H_=s.clie
 /* ---------- me ---------- */
 function me(){const L=[...body].sort((a,b)=>b.date.localeCompare(a.date));
   $("v-me").innerHTML=`<h2 class="sh">Motion</h2><div class="chips"><button class="chip${S.motion==="chill"?" on":""}" data-mo="chill">Chill · slow glow</button><button class="chip${S.motion==="stage"?" on":""}" data-mo="stage">Main stage · lasers + drops</button></div>
-  <h2 class="sh">Next week's calibration</h2><div class="card"><pre class="cal" id="cal">${esc(cal?cal.text:"Runs every Sunday night, or tap below.")}</pre><p class="hint">${cal?"Updated "+esc(cal.date):""}</p><label class="hint" for="calN" style="display:block;margin-top:10px">Your notes and suggestions for next week. Calibrate follows these, and they stay here until you change them.</label><textarea id="calN" rows="3" placeholder="e.g. foot felt fine, add lunges. Keep Tuesday light." style="width:100%;font-size:16px;margin-top:6px">${esc(calN.text||"")}</textarea><p class="hint" id="calNs">${calN.updatedAt?"Saved "+esc(fd(calN.updatedAt.slice(0,10))):""}</p><div class="row"><button class="pri" id="calBtn">Calibrate now</button></div></div>
+  <h2 class="sh">Weekly coach review <span>Sunday evenings</span></h2><div class="card"><pre class="cal" id="cal">${esc(cal?cal.text:"Your coach reviews the week every Sunday evening and rewrites the next weeks. Changes show under Tour.")}</pre><p class="hint">${cal?"Updated "+esc(cal.date):""}</p><label class="hint" for="calN" style="display:block;margin-top:10px">Your notes and suggestions for next week. The coach follows these, and they stay here until you change them.</label><textarea id="calN" rows="3" placeholder="e.g. foot felt fine, add lunges. Keep Tuesday light." style="width:100%;font-size:16px;margin-top:6px">${esc(calN.text||"")}</textarea><p class="hint" id="calNs">${calN.updatedAt?"Saved "+esc(fd(calN.updatedAt.slice(0,10))):""}</p><div class="row"><button class="pri" id="calBtn">Run the review now</button></div></div>
   <h2 class="sh">Playlists <span>paste Spotify or Apple Music links</span></h2><div class="card">${PLK.map(([k,l])=>`<label class="fl" style="margin-top:6px">${l}<input data-pl="${k}" inputmode="url" placeholder="https://open.spotify.com/playlist/…" value="${esc((S.playlists||{})[k]||"")}"></label>`).join("")}</div>
   <h2 class="sh">Foot prehab list <span>one per line</span></h2><div class="card"><textarea id="phList" rows="6">${esc((S.prehab||PREHAB0).join("\n"))}</textarea><div class="row"><button class="sec" id="phSave">Save list</button></div></div>
   <h2 class="sh">Weekly check-in</h2><div class="card"><div class="f2"><label class="fl">Weight (lb)<input id="wW" type="number" inputmode="decimal" step="0.1"></label><label class="fl">Waist (in)<input id="wZ" type="number" inputmode="decimal" step="0.1"></label></div><div class="row"><button class="pri" id="wAdd">Save check-in</button></div><p class="hint">Same day each week, ideally Sunday morning. Progress photos stay in your camera roll.</p></div>
@@ -5570,16 +5749,6 @@ async function saveOvr(s,patch){const cur=ovr[s]||{},v={...cur,...patch};ovr[s]=
 async function saveS(p){S={...S,...p};render();if(db)try{await db.doc("settings/main").set(S)}catch(e){toast("Couldn't save.")}}
 
 async function saveCalN(){const el=$("calN");if(!el)return;const t=el.value.trim();if(t===(calN.text||""))return;calN={text:t,updatedAt:new Date().toISOString()};const st=$("calNs");if(db)try{await db.doc("meta/calNotes").set(calN);if(st)st.textContent="Saved"}catch(e){toast("Couldn't save your notes.")}}
-async function calibrate(){const sample_=sample;clearTimeout(calNT);await saveCalN();const myN=(calN.text||"").trim();if(!sample_){$("cal").textContent="Calibrating needs the Claude app.";return}$("cal").textContent="Calibrating…";$("calBtn").disabled=true;
-  const recent=sorted().filter(d=>d>=add(TODAY,-14)).map(d=>logs[d]),nw=add(monOf(TODAY),7),wi=wkIdx(nw);
-  try{const r=await sample_(`You are a careful hybrid-athlete coach. Athlete: Shane. "Enjoy Boston & Win San Diego Hyrox": Boston Apr 19, 2027 (fun, goal 3:30, PR 3:38), then Hyrox San Diego May 14 (men's doubles with Jake, sub-60, podium). Returning from peroneal tendon and plantar fascia aggravation: 0–2 progress, 3–4 repeat, 5+ bike. Push Hyrox lifts, hold the rest. Lifting ~1:15 max, deload every 4th week.
-Next week (week ${wi+1}, ${W[wi]?W[wi][0]:"off-plan"}): ${DN.map((n,k)=>{const o=plan(add(nw,k));return n+": "+o.title+(o.run?" run "+(o.run.mi||"")+" "+o.run.text:"")}).join("; ")}.
-Last 2 weeks of logs (JSON): ${JSON.stringify(recent)}. Garmin recovery last 7 nights: ${JSON.stringify([...rec].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,7))}.
-How to read the logs: sets[exercise] is a list of {w weight, r reps, rpe 1-10 effort, ps true = reps per side, n = note on that set, d true = set done with no weight or reps needed (band, bodyweight and mobility work), d false = not done}; exNotes[exercise] is his note on the whole exercise; pain is foot pain 0-10; feel is 1-5; notes is the day note. Weigh effort against load: RPE 8.5+ at light or rehab weights means hold or back off that lift; RPE 6 or under with clean notes means room to add. Any note about pain, a tweak, or the foot, ankle or leg means swap or skip that movement next week, and name it.
-${myN?`Shane's own notes and suggestions for next week, in his words: """${myN}""". Follow them when building next week unless one would risk the foot or tendon rehab; if you change or skip one, say which and why in one line.
-`:""}Under ${myN?230:200} words, plain short lines: 1) run keep/trim/progress and why, 2) 2–3 lift changes from logged sets, RPE and notes, 3) one recovery flag, 4) honest read on 3:30 and sub-60 if enough data, 5) one focus${myN?", 6) how you used his notes":""}.`,{modelTier:"default",onText:({text})=>{$("cal").textContent=text}});
-    cal={text:r.text,date:TODAY,notes:myN};if(db)try{await db.doc("meta/calibration").set(cal)}catch(e){}}catch(e){$("cal").textContent=e&&e.code==="not_granted"?"Calibration is off for this page.":"Couldn't calibrate right now."}
-  $("calBtn").disabled=false}
 
 
 /* ---------- finish + summary ---------- */
@@ -5896,7 +6065,10 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   else if(b.id==="phSave"){saveS({prehab:$("phList").value.split("\n").map(x=>x.trim()).filter(Boolean)});toast("Prehab list saved")}
   else if(b.id==="bAdd"){const v=tsec($("bT").value.trim());if(!v){toast("Enter a time like 4:35");return}const x={date:$("bD").value||TODAY,station:$("bS").value,value:v,note:$("bN").value.trim()},id="b"+Date.now();bench.push({id,...x});render();if(db)try{await db.doc("bench/"+id).set(x)}catch(err){toast("Couldn't save.")}}
   else if(b.id==="wAdd"){const w=+$("wW").value,z=+$("wZ").value;if(!w&&!z)return;const x={date:TODAY,weight:w||null,waist:z||null};body=body.filter(y=>y.date!==TODAY);body.push({id:TODAY,...x});render();if(db)try{await db.doc("body/"+TODAY).set(x)}catch(err){toast("Couldn't save.")}}
-  else if(b.id==="calBtn")calibrate();
+  else if(b.id==="calBtn")review(false);
+  else if(b.id==="useSwap")useSwap(sel);
+  else if(b.id==="undoRv")undoReview();
+  else if(b.dataset.ckr){const id=b.dataset.ckr,inp=document.querySelector(`[data-cki="${id}"]`);if(!inp){b.dataset.open="1";const r=document.createElement("div");r.className="row";r.innerHTML=`<input data-cki="${esc(id)}" placeholder="${id==="km1"?"1 km 3:32 · sled pull 3:05 · wall balls 4:10":id==="5k"?"19:45":id==="weigh"?"176 lb":id==="sim"?"58:40":"Felt 5/10, last 4 at 8:18"}" style="flex:1"><button class="pri" data-ckr="${esc(id)}">Save</button>`;b.closest(".pr").after(r);b.remove();r.querySelector("input").focus();return}const v=inp.value.trim();if(!v)return;await saveCheck(id,v);toast("Checkpoint saved")}
   else if(b.id==="fxPs"){fx.ps=!fx.ps;b.classList.toggle("on",fx.ps);b.setAttribute("aria-pressed",fx.ps?"true":"false")}
   else if(b.id==="fxX")focusClose();
   else if(b.id==="fxLog"){const ex=form.order[fx.i];const fw=$("fxW"),fr=$("fxR");(form.sets[ex]=form.sets[ex]||[]).push({w:!fw||fw.value===""?"":+fw.value,r:!fr||fr.value===""?"":+fr.value,...(fw?{}:{d:true}),...(fx.ps?{ps:true}:{}),...(fx.rpe?{rpe:fx.rpe}:{})});fx.rpe=null;fx.rest=Date.now();renderFocus();saveLog(true)}
@@ -5934,7 +6106,7 @@ if(UU())UU().on(()=>{try{syncForm()}catch(e){}},()=>{if(!fx)render()});
 (async()=>{try{db=await claude.use("db")}catch(e){}
   if(!db){$("v-tonight").insertAdjacentHTML("afterbegin",`<p class="hint">Open this page in the Claude app to load and save your training.</p>`)}
   else{const tm=setTimeout(()=>toast("Still connecting…"),10000);
-    db.collection("logs").onSnapshot(s=>{clearTimeout(tm);logs={};s.docs.forEach(d=>{const x=d.data();if(x&&x.date)logs[x.date]=x});if(!dirty&&!fx)form=null;const first=!logsReady;logsReady=true;if(!fx)render();if(first)gPull()},()=>{});
+    db.collection("logs").onSnapshot(s=>{clearTimeout(tm);logs={};s.docs.forEach(d=>{const x=d.data();if(x&&x.date)logs[x.date]=x});if(!dirty&&!fx)form=null;const first=!logsReady;logsReady=true;if(!fx)render();if(first){gPull();setTimeout(autoReview,4000)}},()=>{});
     const sub=(c,f)=>db.collection(c).onSnapshot(s=>{f(s.docs);if(!fx)render()},()=>{});
     sub("bench",d=>bench=d.map(x=>({id:x.id,...x.data()})));sub("body",d=>body=d.map(x=>({id:x.id,...x.data()})));sub("recovery",d=>rec=d.map(x=>({id:x.id,...x.data()})));
     sub("overrides",d=>{ovr={};d.forEach(x=>ovr[x.id]=x.data());if(!dirty&&!fx)form=null});sub("templates",d=>{tpl={};d.forEach(x=>tpl[+x.id]=x.data());if(!dirty&&!fx)form=null});
@@ -5942,7 +6114,8 @@ if(UU())UU().on(()=>{try{syncForm()}catch(e){}},()=>{if(!fx)render()});
     db.doc("meta/calNotes").onSnapshot(s=>{if(s.exists){calN={text:"",...s.data()};const el=$("calN");if(el&&document.activeElement!==el)el.value=calN.text||""}},()=>{});
     db.doc("meta/calibration").onSnapshot(s=>{if(s.exists){cal=s.data();if(view==="me")render()}},()=>{})}
   try{sample=await claude.use("sample")}catch(e){}
-  try{mcp=await claude.use("mcp")}catch(e){}if(mcp){gPull();if(view==="tonight"&&!fx)gDraw()}
+  AP.on(()=>{if(!fx&&!(document.activeElement&&document.activeElement.matches&&document.activeElement.matches("input,textarea")))render()});
+  try{mcp=await claude.use("mcp")}catch(e){}if(mcp){gPull();pullReady();if(view==="tonight"&&!fx)gDraw()}
   try{const d=await claude.use("dictation");if(d)vWire(d)}catch(e){}
 })();
 }
@@ -6638,7 +6811,7 @@ const QLH={cal:"A meeting to add, move or cancel. For example: JD review Thu 2pm
   fundraising:"A gift, an ask or a thank-you. For example: $50 from Mike, thanked.",health:"How you feel, a meal, a workout or a weigh-in."};
 const LBL=Object.fromEntries(LABELS),ql=document.getElementById("ql"),qlx=document.getElementById("qlx"),qls=document.getElementById("qls"),qlm=document.getElementById("qlm"),qlt=document.getElementById("qlt");
 let qlFor="",qlLast=null,qlT=0,qlBase="",rdb=null;
-const BUILD="2026-12-18T03:55",upd=document.getElementById("upd");
+const BUILD="2026-12-20T22:00",upd=document.getElementById("upd");
 upd.addEventListener("click",()=>{upd.textContent="Reloading…";try{realLoc.reload()}catch(e){location.reload()}});
 Promise.resolve(realWin.claude&&realWin.claude.use?realWin.claude.use("db"):null).then(d=>{rdb=d;
   if(d&&d.collection)try{d.collection("inbox").onSnapshot(x=>{inboxAll=x.docs.map(y=>({id:y.id,...y.data()}));if(ql.classList.contains("on"))qlRecent()},()=>{})}catch(e){}
