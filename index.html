@@ -11,7 +11,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=11"></script>
+<script src="ascend-cloud.js?v=12"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -1927,7 +1927,7 @@ pre.cal{white-space:pre-wrap;font:15px/1.5 Manrope,sans-serif;margin:0}
 <header class="hero" id="hero"><div class="scene"><svg id="scn" aria-hidden="true"></svg></div>
   <div class="over"><div class="wrap"><div class="kick" id="kick">EB&amp;WSDH · World Tour</div><h1 id="stop">Loading…</h1></div>
   <div class="wrap"><div class="counts" id="counts"></div></div></div></header>
-<nav class="wrap tabs" id="tabs"><a href="#tonight" id="t-tonight">Tonight</a><a href="#tour" id="t-tour">Tour</a><a href="#lifts" id="t-lifts">Lifts</a><a href="#hyrox" id="t-hyrox">Hyrox</a><a href="#stats" id="t-stats">Stats</a><a href="#me" id="t-me">Me</a></nav>
+<nav class="wrap tabs" id="tabs"><a href="#tonight" id="t-tonight">Tonight</a><a href="#tour" id="t-tour">Tour</a><a href="#lifts" id="t-lifts">Records</a><a href="#hyrox" id="t-hyrox">Hyrox</a><a href="#stats" id="t-stats">Stats</a><a href="#me" id="t-me">Me</a></nav>
 
 
 <main class="wrap" id="v-tonight"></main>
@@ -5593,6 +5593,73 @@ function tourHead(){const G=PG(),w0=wkIdx(TODAY),w=dow(TODAY)===6&&G.notes[w0+1]
   <h2 class="sh">Checkpoints <span>on track for 57:00?</span></h2>${ck}
   <h2 class="sh">What changed <span>and why</span></h2>${lg||`<p class="hint">Every change to your plan shows here with the reason.</p>`}${G.prev?`<div class="row"><button class="sec" id="undoRv">Undo the last coach review</button></div>`:""}`}
 
+
+/* ---------- swaps: alternatives by movement pattern ---------- */
+const ALTG=[["Flat bench","DB bench","Incline bench","DB incline","Machine chest press","Push-ups","Dips","Flys"],
+ ["Pull-ups","Chin-ups","Lat pulldown","Pullovers","Rope Pullovers"],
+ ["Supported rows","Plate Loaded Supported Rows","Unsupported rows","Cable row","Face pulls","Reverse flys","Cable Reverse Flys"],
+ ["Shoulder press","DB Shoulder Press","BB Shoulder Press","Landmine press","Arnold press"],
+ ["Lateral raises","Cable lateral raises","Reverse flys"],
+ ["EZ curls","Hammer curls","DB curls","Cable curls","Preacher curls"],
+ ["Overhead triceps","Pushdowns","Cable Pushdown","Skull crushers","Dips"],
+ ["Squat","Front squat","Goblet squats","Hack squat","Leg press","Bulgarian split squat","Bulgarian split squats"],
+ ["Deadlift","Trap-bar deadlift","Romanian deadlift","Unilateral RDL","Hip thrust","Back extensions","Kettlebell swings"],
+ ["Walking lunges","Sandbag lunges","Reverse lunges","Bulgarian split squat","Step-ups"],
+ ["Calf raises","Tibialis raises","Single-leg balance"],
+ ["Abs","Ab Rollout","Hanging Leg Raises","Plank","Side plank","Copenhagen Plank","Dead bug"],
+ ["Sled push","Sled pull","Prowler push","Farmers carry"],
+ ["Farmers carry","Sandbag carry","Suitcase carry"],
+ ["Wall balls","Thrusters","Ground-to-overheads","Kettlebell swings"],
+ ["SkiErg","Row erg","Bike erg","Assault bike"],
+ ["Burpee broad jumps","Burpees","Box jumps","Broad jumps"]];
+function altsFor(ex){const o=[];ALTG.forEach(g=>{if(g.some(n=>n.toLowerCase()===String(ex).toLowerCase()))g.forEach(n=>{if(n.toLowerCase()!==String(ex).toLowerCase()&&!o.includes(n))o.push(n)})});return o}
+function recentEx(){const seen=[];for(const d of sorted().filter(d=>d>=add(TODAY,-28)).reverse())for(const k of Object.keys((logs[d]||{}).sets||{}))if(!seen.includes(k))seen.push(k);return seen}
+
+/* ---------- record book ---------- */
+let runRec=null,runRecAt=0,manRec=[],trSt="Wall balls 100 reps";
+async function pullRunRec(){if(!mcp||Date.now()-runRecAt<6*3600e3)return;runRecAt=Date.now();
+  try{const r=await mcp.callTool("athletedata","get_pace_curve",{window_days:9999},{cache:{staleTime:6*3600e3,gcTime:7*864e5}});const p=r&&r.payload,rr=p&&p.distance_records&&p.distance_records.records;
+    if(Array.isArray(rr)){runRec={at:TODAY,list:rr.map(x=>({d:x.distance,t:x.time,date:x.achieved_on,prev:x.previous?x.previous.time:null}))};if(db)try{await db.doc("meta/runRecords").set(runRec)}catch(e){}if(view==="lifts")render()}}catch(e){}}
+const DIST=["1k","mile","5k","10k","half marathon","marathon"];
+function records(){const P_=prs(),L=Object.entries(P_).sort((a,b)=>b[1].e-a[1].e);
+  const heavy={};for(const d of sorted()){for(const[k,v] of Object.entries((logs[d]||{}).sets||{})){if(unitOf(k)[0]!=="lb")continue;for(const x of v){const w=+x.w,r=+x.r;if(w&&r&&(!heavy[k]||w>heavy[k].w||(w===heavy[k].w&&r>heavy[k].r)))heavy[k]={w,r,d,ps:!!x.ps}}}}
+  const runs=sorted().filter(d=>+(logs[d]||{}).miles>0).map(d=>({d,mi:+logs[d].miles,sec:tsec(logs[d].time)}));const longest=runs.reduce((a,b)=>!a||b.mi>a.mi?b:a,null);
+  const wk={};runs.forEach(r=>{const m=monOf(r.d);wk[m]=(wk[m]||0)+r.mi});const bestWk=Object.entries(wk).sort((a,b)=>b[1]-a[1])[0];
+  const fm=s=>{s=+s;return Math.floor(s/60)+":"+pad(Math.round(s%60))};const stB={};bench.forEach(b=>{if(!stB[b.station]||+b.value<+stB[b.station].value)stB[b.station]=b});
+  const man=d=>manRec.filter(m=>(m.kind||"").toLowerCase()===d.toLowerCase());
+  const rrow=(name,val,sub,extra)=>`<div class="pr"><div><b>${esc(name)}</b><small>${sub}</small></div><div class="row" style="margin:0"><b class="n">${esc(val)}</b>${extra||""}</div></div>`;
+  const runRows=DIST.map(d=>{const g=runRec&&runRec.list.find(x=>x.d===d),m=man(d).sort((a,b)=>mss(a.value)-mss(b.value))[0],best=m&&(!g||mss(m.value)<mss(g.t))?{t:m.value,date:m.date,src:m.note||"logged by you"}:g?{t:g.t,date:g.date,src:"Garmin"+(g.prev?" · was "+g.prev:"")}:null;
+    return best?rrow(d==="half marathon"?"Half marathon":d[0].toUpperCase()+d.slice(1),best.t,`${esc(fd(best.date))} · ${esc(best.src)}`):""}).join("");
+  $("v-lifts").innerHTML=`<h2 class="sh">Running <span>fastest times</span></h2>${runRows||`<p class="hint">${mcp?"Loading your Garmin records…":"Open in the app to load Garmin records."}</p>`}
+  ${longest?rrow("Longest run",UN(longest.mi)+(UU()&&UU().u==="km"?" km":" mi"),esc(fd(longest.d))):""}${bestWk?rrow("Biggest run week",UN(bestWk[1])+(UU()&&UU().u==="km"?" km":" mi"),"Week of "+esc(fd(bestWk[0]))):""}
+  <h2 class="sh">Hyrox stations <span>best times</span></h2>${STATIONS.map(([n])=>stB[n]?rrow(n,fm(stB[n].value),esc(fd(stB[n].date))+(stB[n].note?" · "+esc(stB[n].note):"")):"").join("")||`<p class="hint">Log station times under Hyrox and your bests land here.</p>`}
+  ${PG().checkpoints.filter(c=>c.result).map(c=>rrow(c.test,"✓",esc(fd(c.resultAt||c.date))+" · "+esc(c.result))).join("")}
+  <h2 class="sh">Lifts <span>best est. 1-rep max · heaviest set</span></h2>${L.length?L.map(([k,p])=>{const h=heavy[k];return`<div class="pr"><div><b>${esc(k)}${p.d>=add(TODAY,-7)?'<span class="tag">new</span>':""}</b><small>e1RM from ${p.w} lb × ${p.r} · ${esc(fd(p.d))}</small>${h?`<small>Heaviest: ${h.w} lb × ${h.r}${h.ps?" /side":""} · ${esc(fd(h.d))}</small>`:""}</div><div class="row" style="margin:0"><b class="n">${Math.round(p.e)}</b><button class="chip" data-prc="${esc(k)}" style="min-height:34px">Card</button></div></div>`}).join(""):`<p class="hint">Log sets with weight and reps and your PRs drop in here.</p>`}
+  ${manRec.filter(m=>!DIST.includes((m.kind||"").toLowerCase())).length?`<h2 class="sh">Other records</h2>${manRec.filter(m=>!DIST.includes((m.kind||"").toLowerCase())).map(m=>rrow(m.kind,m.value,esc(fd(m.date))+(m.note?" · "+esc(m.note):""),`<button class="chip" data-mrdel="${esc(m.id)}" style="min-height:34px" aria-label="Delete">✕</button>`)).join("")}`:""}
+  <h2 class="sh">Add a record</h2><div class="card"><div class="f2"><label class="fl">What<input id="mrK" list="mrL" placeholder="5k, Sprint tri, Max pull-ups…"><datalist id="mrL">${["1k","Mile","5k","10k","Half marathon","Marathon","Max pull-ups","Sprint triathlon","Hyrox doubles"].map(x=>`<option value="${x}">`).join("")}</datalist></label><label class="fl">Result<input id="mrV" placeholder="20:30"></label><label class="fl">Date<input id="mrD" type="date" value="${TODAY}"></label><label class="fl">Note<input id="mrN" placeholder="Sprint tri run leg"></label></div><div class="row"><button class="pri" id="mrAdd">Save record</button></div><p class="hint">Times you log here count in the running list when they beat Garmin's.</p></div><div class="pad"></div>`;pullRunRec()}
+
+/* ---------- trends ---------- */
+function trendData(){const wks=[];for(let i=11;i>=0;i--)wks.push(add(monOf(TODAY),-7*i));
+  const vol=wks.map(m=>{let t=0;for(let k=0;k<7;k++){const l=logs[add(m,k)];if(!l||!l.sets)continue;for(const[ex,v] of Object.entries(l.sets)){if(unitOf(ex)[0]!=="lb")continue;v.forEach(x=>{const w=+x.w,r=+x.r;if(w&&r)t+=w*r*(x.ps?2:1)})}}return t});
+  const sess=wks.map(m=>{let n=0;for(let k=0;k<7;k++){const l=logs[add(m,k)];if(l&&(l.done||+l.miles||Object.keys(l.sets||{}).length))n++}return n});
+  const pace=sorted().filter(d=>+(logs[d]||{}).miles>=1&&tsec(logs[d].time)).slice(-20).map(d=>({d,v:tsec(logs[d].time)/+logs[d].miles}));
+  const bw=[...body].filter(x=>+x.weight).sort((a,b)=>a.date.localeCompare(b.date)).slice(-20).map(x=>({d:x.date,v:+x.weight}));
+  const st=bench.filter(b=>b.station===trSt).sort((a,b)=>a.date.localeCompare(b.date)).map(b=>({d:b.date,v:+b.value}));return{wks,vol,sess,pace,bw,st}}
+function drawBars(id,vals,col,lab){const s=$(id);if(!s)return;const W_=s.clientWidth,H_=s.clientHeight;if(!W_)return;const mx=Math.max(1,...vals),bw=W_/vals.length;let g="";
+  vals.forEach((v,i)=>{const h=v/mx*(H_-34),x=i*bw+bw*.2,w=bw*.6;g+=`<rect x="${x}" y="${H_-18-h}" width="${w}" height="${Math.max(0,h)}" rx="3" fill="${col}" opacity="${i===vals.length-1?.55:1}"/>`});
+  s.innerHTML=g+`<text x="10" y="16" fill="#a99cc4" font-size="11">${esc(lab)}</text>`}
+function drawLine(id,pts,col,fmt,down){const s=$(id);if(!s)return;const W_=s.clientWidth,H_=s.clientHeight;if(!W_)return;if(pts.length<2){s.innerHTML=`<text x="12" y="24" fill="#a99cc4" font-size="12">Needs 2+ entries</text>`;return}
+  const v=pts.map(p=>p.v),mn=Math.min(...v),mx=Math.max(...v),pd=(mx-mn)*.12||1;
+  s.innerHTML=line(v,W_,H_,col,mn-pd,mx+pd)+`<text x="16" y="16" fill="#a99cc4" font-size="11">${esc(fmt(v[0]))} → ${esc(fmt(v[v.length-1]))}${(down?v[v.length-1]<v[0]:v[v.length-1]>v[0])?" ▲ better":""}</text>`}
+function drawTrends(){const T=trendData(),fm=s=>Math.floor(s/60)+":"+pad(Math.round(s%60));
+  drawBars("tvol",T.vol,"#8b5cff",`${Math.round(T.vol[T.vol.length-2]||0).toLocaleString()} lb last full week`);drawBars("tses",T.sess,"#34e0c8",`${T.sess[T.sess.length-2]||0} sessions last full week`);
+  drawLine("tpace",T.pace,"#ff3d8b",v=>fm(v)+"/mi",true);drawLine("tbw",T.bw,"#ffb547",v=>Math.round(v*10)/10+" lb");drawLine("tst",T.st,"#34e0c8",fm,true)}
+function trendsHtml(){return`<h2 class="sh">Lifting volume <span>lb lifted per week · 12 weeks</span></h2><div class="fig"><svg id="tvol"></svg></div>
+  <h2 class="sh">Sessions <span>per week · 12 weeks</span></h2><div class="fig"><svg id="tses"></svg></div>
+  <h2 class="sh">Run pace <span>average pace, last 20 runs</span></h2><div class="fig"><svg id="tpace"></svg></div><p class="hint">Easy runs and hard runs mix here. Watch the trend, not a single dot.</p>
+  <h2 class="sh">Bodyweight <span>from your weekly check-in</span></h2><div class="fig"><svg id="tbw"></svg></div>
+  <h2 class="sh">Station times</h2><div class="chips">${STATIONS.map(([n])=>`<button class="chip${n===trSt?" on":""}" data-trs="${esc(n)}">${esc(n.replace(/ \d.*$/,""))}</button>`).join("")}</div><div class="fig" style="margin-top:8px"><svg id="tst"></svg></div>`}
+
 /* ---------- lifting logic ---------- */
 const sorted=()=>Object.keys(logs).sort();
 function prevSets(ex,before){for(const d of sorted().filter(d=>d<before).reverse()){const s=logs[d].sets&&logs[d].sets[ex];if(s&&s.some(x=>+x.w||+x.r))return{d,s}}return null}
@@ -5642,7 +5709,7 @@ function qRemove(i){syncForm();const ex=form.order[i];if(!ex)return;const ss=for
 function undoBar(m){let b=$("undoBar");if(b)b.remove();b=document.createElement("div");b.id="undoBar";b.setAttribute("role","status");b.innerHTML=`<span>${esc(m)}</span><button id="undoBtn">Undo</button>`;document.body.append(b);clearTimeout(rmT);rmT=setTimeout(()=>{b.remove();rmUndo=null},6000)}
 function qUndo(){const u=rmUndo;rmUndo=null;const b=$("undoBar");if(b)b.remove();if(!u)return;if(!form||form.date!==u.date)loadForm(u.date);syncForm();if(!form.order.includes(u.ex)){const o=[...form.order];o.splice(Math.min(u.i,o.length),0,u.ex);form.order=o}if(u.sets)form.sets[u.ex]=[...(form.sets[u.ex]||[]),...u.sets];if(u.note&&!form.exNotes[u.ex])form.exNotes[u.ex]=u.note;render(true);autosave();toast(u.ex+" is back")}
 function exCard(ex,i){const f=form,ss=f.sets[ex]||[],ck=ckMode(ex),sg=ck?{txt:ckTip(ex)}:suggest(ex,sel),[u1,u2]=unitOf(ex);
-  const nm=`<button class="exn" data-pick="${i}" aria-label="Change ${esc(ex)} to another exercise"><b>${esc(ex)}${PUSH.has(ex)?'<span class="tag">push</span>':""}</b><span class="dd" aria-hidden="true">▾ swap</span></button>`;
+  const nm=`<button class="exn" data-pick="${i}" aria-label="Change ${esc(ex)} to another exercise"><b>${esc(ex)}${PUSH.has(ex)?'<span class="tag">push</span>':""}</b><span class="dd" aria-hidden="true">⇄ swap</span></button>`;
   return`<div class="ex"><div class="hd"><div style="flex:1;min-width:0">${nm}<span class="sg">${esc(sg.txt)}</span></div>
   ${edit?`<div class="tools"><button data-mv="-1" data-i="${i}" aria-label="Move up">↑</button><button data-mv="1" data-i="${i}" aria-label="Move down">↓</button><button data-rm="${i}" aria-label="Remove ${esc(ex)}">✕</button></div>`:`<button class="xq${rmAsk===ex?" ask":""}" data-qrm="${i}" aria-label="Remove ${esc(ex)} from today">${rmAsk===ex?"Remove "+nLogged(ss)+" logged?":"✕"}</button>`}</div>
   ${ss.map((x,k)=>(ck?ckRow(ex,x,k):`<div class="setrow"><span>${k+1}</span><input type="number" inputmode="decimal" placeholder="${u1}" aria-label="${esc(ex)} set ${k+1} ${u1}" data-ex="${esc(ex)}" data-k="${k}" data-f="w" value="${esc(x.w)}"><input type="number" inputmode="numeric" placeholder="${u2}" aria-label="${esc(ex)} set ${k+1} ${u2}" data-ex="${esc(ex)}" data-k="${k}" data-f="r" value="${esc(x.r)}"><select class="rpe${x.rpe?" on":""}" data-rpe="${esc(ex)}" data-k="${k}" aria-label="RPE for ${esc(ex)} set ${k+1}"><option value="">RPE</option>${RPES.map(v=>`<option value="${v}"${+x.rpe===v?" selected":""}>${v}</option>`).join("")}</select><button class="ps${x.ps?" on":""}" data-ps="${esc(ex)}" data-k="${k}" aria-pressed="${x.ps?"true":"false"}" aria-label="${esc(ex)} set ${k+1} per side">Per side</button><button class="nb${x.n?" on":""}" data-nt="${esc(ex)}" data-k="${k}" aria-label="Note for ${esc(ex)} set ${k+1}">✎</button><button data-del="${esc(ex)}" data-k="${k}" aria-label="Delete set">✕</button></div>`)+`${x.n||openN.has(ex+"|"+k)?`<input class="setnote" data-ex="${esc(ex)}" data-k="${k}" data-f="n" placeholder="Note for set ${k+1}" aria-label="Note for ${esc(ex)} set ${k+1}" value="${esc(x.n||"")}">`:""}`).join("")}
@@ -5659,6 +5726,7 @@ function tonight(){if(!form||form.date!==sel)loadForm(sel);const o=plan(sel),f=f
    <div class="f2" style="margin-top:10px"><label class="fl">Session name<input id="oTitle" value="${esc(o.title)}"></label><label class="fl">Run miles (0 = none)<input id="oRun" type="number" inputmode="decimal" step="0.5" value="${esc(UI(o.run?o.run.mi:0))}"></label><label class="fl">Bike minutes<input id="oBike" type="number" inputmode="numeric" value="${esc(o.bike||0)}"></label><label class="fl">Run notes<input id="oRunT" value="${esc(o.run?o.run.text:"")}"></label></div>`:""}</div>
   ${coachCard(o)}${guard(o)}
   <div class="card"><h3>Set list <span class="hint" id="svd"></span></h3>${vBox()}${f.order.length?f.order.map(exCard).join(""):`<p class="hint">No lifts tonight. Add one below if you want.</p>`}
+   ${(()=>{const miss=((o.lifts||[]).map(x=>typeof x==="string"?x:(x&&x.n)||"")).filter(n=>n&&!f.order.includes(n)),rec=recentEx().filter(n=>!f.order.includes(n)&&!miss.includes(n)).slice(0,4);return miss.length||rec.length?`<div class="chips" style="margin-top:6px">${miss.map(n=>`<button class="chip" data-qadd="${esc(n)}">+ ${esc(n)}</button>`).join("")}${rec.map(n=>`<button class="chip" data-qadd="${esc(n)}" style="opacity:.8">+ ${esc(n)}</button>`).join("")}</div>`:""})()}
    <div class="row"><input id="newEx" list="lib" placeholder="Add an exercise" style="flex:1"><button class="sec" id="addEx">Add</button></div><datalist id="lib">${[...LIB,...(S.customEx||[])].map(n=>`<option value="${esc(n)}">`).join("")}</datalist></div>
   ${o.run?`<div class="card"><h3>Foot prehab <span class="hint">before the run</span></h3>${(S.prehab||PREHAB0).map((p,i)=>`<button class="ck${f.prehab[i]?" on":""}" data-ph="${i}"><i>${f.prehab[i]?"✓":""}</i>${esc(p)}</button>`).join("")}<p class="hint">If your PT gave you a routine, swap these in under Me.</p></div>`:""}
   ${longDay?`<div class="card"><h3>Fuel <span class="hint">practice race-day fueling</span></h3><div class="f2" style="margin-top:8px"><label class="fl">Carbs (g total)<input id="fuC" type="number" inputmode="numeric" value="${esc(f.fuel.carbs||"")}"></label><label class="fl">Fluids (oz)<input id="fuF" type="number" inputmode="numeric" value="${esc(f.fuel.fluids||"")}"></label><label class="fl">What you took<input id="fuP" value="${esc(f.fuel.product||"")}" placeholder="3 gels + drink mix"></label><label class="fl">Stomach (1 bad – 5 great)<input id="fuG" type="number" min="1" max="5" value="${esc(f.fuel.gi||"")}"></label></div><p class="hint">Most marathoners practice 60–90 g of carbs per hour on long runs. ${f.fuel.carbs&&f.time?"You did about "+Math.round(f.fuel.carbs/Math.max(.25,(tsec(f.time)/3600)))+" g/hour.":""}</p></div>`:""}
@@ -5709,10 +5777,10 @@ function hyrox(){const by={};bench.forEach(b=>(by[b.station]=by[b.station]||[]).
 function stats(){const lifts_=Object.keys(prs());if(!lifts_.includes(liftSel)&&lifts_.length)liftSel=lifts_[0];
   const fuel=sorted().filter(d=>logs[d].fuel&&logs[d].fuel.carbs).reverse().slice(0,6);
   $("v-stats").innerHTML=`<h2 class="sh">Tour equalizer <span>weekly miles · planned vs done</span></h2><div class="fig"><svg id="eq"></svg></div>
-  <h2 class="sh">Lift progress <span>est. 1-rep max</span></h2>${lifts_.length?`<div class="chips">${lifts_.map(n=>`<button class="chip${n===liftSel?" on":""}" data-ls="${esc(n)}">${esc(n)}</button>`).join("")}</div><div class="fig" style="margin-top:8px"><svg id="lc"></svg></div>`:`<p class="hint">Log a few lifting sessions and the lines show up.</p>`}
+  ${trendsHtml()}<h2 class="sh">Lift progress <span>est. 1-rep max</span></h2>${lifts_.length?`<div class="chips">${lifts_.map(n=>`<button class="chip${n===liftSel?" on":""}" data-ls="${esc(n)}">${esc(n)}</button>`).join("")}</div><div class="fig" style="margin-top:8px"><svg id="lc"></svg></div>`:`<p class="hint">Log a few lifting sessions and the lines show up.</p>`}
   <h2 class="sh">Recovery <span>from Garmin</span></h2>${rec.length?`<div class="fig"><svg id="rc"></svg></div><p class="hint"><span style="color:var(--tl)">●</span> HRV (ms) &nbsp; <span style="color:var(--am)">●</span> Sleep (h) &nbsp; <span style="color:var(--mg)">●</span> Resting HR</p>`:`<p class="hint">Sleep, HRV and resting HR land here nightly once Garmin syncs.</p>`}
   <h2 class="sh">Fuel log</h2>${fuel.length?fuel.map(d=>{const f=logs[d].fuel,h=tsec(logs[d].time)/3600;return`<div class="pr"><div><b>${esc(fd(d))} · ${esc(logs[d].miles||"")} mi</b><small>${esc(f.product||"")}${f.gi?" · stomach "+esc(f.gi)+"/5":""}</small></div><b class="n">${h?Math.round(f.carbs/h)+" g/h":esc(f.carbs)+" g"}</b></div>`}).join(""):`<p class="hint">Log fuel on long runs and it shows here.</p>`}<div class="pad"></div>`;
-  if(window.__ro)window.__ro.disconnect();window.__ro=new ResizeObserver(()=>{drawEq();drawLift();drawRec()});window.__ro.observe($("eq"))}
+  if(window.__ro)window.__ro.disconnect();window.__ro=new ResizeObserver(()=>{drawEq();drawLift();drawRec();drawTrends()});window.__ro.observe($("eq"))}
 function drawEq(){const s=$("eq");if(!s)return;const W_=s.clientWidth,H_=s.clientHeight;if(!W_)return;const n=W.length,bw=W_/n,mx=36,cw=wkIdx(TODAY);let g="";
   for(let i=0;i<n;i++){const mon=add(START,i*7);let lm=0;for(let k=0;k<7;k++){const l=logs[add(mon,k)];if(l)lm+=+l.miles||0}const ph=wkMiles(i)/mx*(H_-30),dh=Math.min(lm/mx*(H_-30),H_-30),x=i*bw+bw*.18,w=bw*.64;
     g+=`<rect x="${x}" y="${H_-18-ph}" width="${w}" height="${ph}" rx="3" fill="#2e2447"/>${dh?`<rect x="${x}" y="${H_-18-dh}" width="${w}" height="${dh}" rx="3" fill="url(#eqg)"/>`:""}${i===cw?`<rect x="${x-2}" y="4" width="${w+4}" height="${H_-22}" rx="4" fill="none" stroke="#ff3d8b" stroke-width="1.5"/>`:""}`;
@@ -5742,7 +5810,7 @@ function drop(){if(S.motion!=="stage")return;const f=$("flash");f.classList.remo
 /* ---------- render + save ---------- */
 function render(force){hero();["tonight","tour","lifts","hyrox","stats","me"].forEach(v=>{$("v-"+v).hidden=v!==view;$("t-"+v).classList.toggle("on",v===view)});
   const a=document.activeElement;if(!force&&a&&a.matches("input,textarea,select")&&$("v-"+view).contains(a))return;
-  ({tonight,tour,lifts,hyrox,stats,me})[view]()}
+  ({tonight,tour,lifts:records,hyrox,stats,me})[view]()}
 function toast(m){const t=document.createElement("div");t.textContent=m;t.style.cssText="position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#f6f0ff;color:#0a0712;padding:10px 14px;border-radius:12px;z-index:40;font-weight:800";document.body.append(t);setTimeout(()=>t.remove(),2400)}
 function syncForm(){if(!form)return;const g=id=>$(id);if(g("fMi"))form.miles=g("fMi").value===""?"":UB(+g("fMi").value);if(g("fTime"))form.time=normT(g("fTime").value);if(g("fNote"))form.notes=g("fNote").value;if(g("fCar"))form.cardio=g("fCar").value.trim();
   if(g("fuC"))form.fuel={carbs:+g("fuC").value||"",fluids:+g("fuF").value||"",product:g("fuP").value.trim(),gi:+g("fuG").value||""}}
@@ -6054,7 +6122,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   else if(b.id==="pkX")pickClose();
   else if(D.xn!==undefined){syncForm();openN.add(D.xn+"|x");render();const n=[...document.querySelectorAll("[data-exnote]")].find(e=>e.dataset.exnote===D.xn);if(n)n.focus()}
   else if(D.frpe!==undefined){const v=+D.frpe;fx.rpe=fx.rpe===v?null:v;document.querySelectorAll(".frpe button").forEach(x=>{const on=+x.dataset.frpe===fx.rpe;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on?"true":"false")})}
-  else if(b.id==="addEx"){const n=$("newEx").value.trim();if(!n)return;syncForm();if(!form.order.includes(n))form.order=[...form.order,n];form.sets[n]=form.sets[n]||[];if(!LIB.includes(n)&&!(S.customEx||[]).includes(n))saveS({customEx:[...(S.customEx||[]),n]});render();autosave()}
+  else if(b.dataset.qadd||b.id==="addEx"){const n=b.dataset.qadd||$("newEx").value.trim();if(!n)return;syncForm();if(!form.order.includes(n))form.order=[...form.order,n];form.sets[n]=form.sets[n]||[];if(!LIB.includes(n)&&!(S.customEx||[]).includes(n))saveS({customEx:[...(S.customEx||[]),n]});render();autosave()}
   else if(b.id==="restDay"){await saveOvr(sel,{rest:true});form=null;edit=false;render()}
   else if(b.id==="resetDay"){delete ovr[sel];if(db)try{await db.doc("overrides/"+sel).delete()}catch(x){}form=null;render()}
   else if(b.id==="saveTpl"){syncForm();const t={title:$("oTitle").value.trim()||plan(sel).title,lifts:[...form.order]};tpl[dow(sel)]=t;if(db)try{await db.doc("templates/"+dow(sel)).set(t)}catch(x){}toast("Saved as your "+DN[dow(sel)]+" default");render()}
@@ -6073,6 +6141,9 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   else if(b.id==="wAdd"){const w=+$("wW").value,z=+$("wZ").value;if(!w&&!z)return;const x={date:TODAY,weight:w||null,waist:z||null};body=body.filter(y=>y.date!==TODAY);body.push({id:TODAY,...x});render();if(db)try{await db.doc("body/"+TODAY).set(x)}catch(err){toast("Couldn't save.")}}
   else if(b.id==="calBtn")review(false);
   else if(b.id==="useSwap")useSwap(sel);
+  else if(b.dataset.trs){trSt=b.dataset.trs;render();}
+  else if(b.id==="mrAdd"){const k=$("mrK").value.trim(),v=$("mrV").value.trim();if(!k||!v){toast("Add what it was and the result");return}const x={kind:k,value:v,date:$("mrD").value||TODAY,note:$("mrN").value.trim()},id="r"+Date.now();manRec.push({id,...x});render(true);if(db)try{await db.doc("records/"+id).set(x)}catch(err){toast("Couldn't save.")}toast("Record saved")}
+  else if(b.dataset.mrdel){const id=b.dataset.mrdel;manRec=manRec.filter(m=>m.id!==id);render();if(db)try{await db.doc("records/"+id).delete()}catch(err){}}
   else if(b.id==="undoRv")undoReview();
   else if(b.dataset.ckr){const id=b.dataset.ckr,inp=document.querySelector(`[data-cki="${id}"]`);if(!inp){b.dataset.open="1";const r=document.createElement("div");r.className="row";r.innerHTML=`<input data-cki="${esc(id)}" placeholder="${id==="km1"?"1 km 3:32 · sled pull 3:05 · wall balls 4:10":id==="5k"?"19:45":id==="weigh"?"176 lb":id==="sim"?"58:40":"Felt 5/10, last 4 at 8:18"}" style="flex:1"><button class="pri" data-ckr="${esc(id)}">Save</button>`;b.closest(".pr").after(r);b.remove();r.querySelector("input").focus();return}const v=inp.value.trim();if(!v)return;await saveCheck(id,v);toast("Checkpoint saved")}
   else if(b.id==="fxPs"){fx.ps=!fx.ps;b.classList.toggle("on",fx.ps);b.setAttribute("aria-pressed",fx.ps?"true":"false")}
@@ -6095,8 +6166,8 @@ function renameEx(i,n){syncForm();const old=form.order[i];n=String(n||"").trim()
 let pickI=-1;
 function pickOpen(i){syncForm();pickI=i;const ex=form.order[i];if(!ex)return;$("pickOv").innerHTML=`<div class="pnl"><div class="row" style="margin:0;justify-content:space-between"><b>Swap ${esc(ex)} for…</b><button class="sec" id="pkX" style="min-height:40px">Close</button></div><button class="sec" data-pkrm="1" style="min-height:44px;margin-top:8px;color:var(--mg);border-color:var(--mg)">Remove ${esc(ex)} from today</button><p class="hint">Sets you logged move with it.</p><input id="pkQ" placeholder="Search or type a new one" aria-label="Search exercises" autocomplete="off" style="font-size:16px;margin-top:8px"><div class="lst" id="pkL"></div></div>`;pickList("");$("pickOv").classList.add("on")}
 function pickList(qq){const ex=form.order[pickI],q=qq.trim().toLowerCase(),f=n=>!q||n.toLowerCase().includes(q);const today=form.order.filter(n=>n!==ex&&f(n)),lib=[...new Set([...LIB,...(S.customEx||[])])].filter(n=>!form.order.includes(n)&&f(n));
-  const btn=n=>`<button data-pickto="${esc(n)}">${esc(n)}</button>`;const exact=q&&[ex,...form.order,...LIB,...(S.customEx||[])].some(n=>n.toLowerCase()===q);
-  $("pkL").innerHTML=(q&&!exact?`<button data-pickto="${esc(qq.trim())}" class="cur">Use "${esc(qq.trim())}"</button>`:"")+(today.length?`<h4>Already in today (merges sets)</h4>${today.map(btn).join("")}`:"")+(lib.length?`<h4>Library</h4>${lib.map(btn).join("")}`:"")||`<p class="hint">Type a name above.</p>`}
+  const btn=n=>`<button data-pickto="${esc(n)}">${esc(n)}</button>`;const alts=altsFor(ex).filter(n=>n!==ex&&!form.order.includes(n)&&f(n)),rec_=recentEx().filter(n=>n!==ex&&!form.order.includes(n)&&!alts.includes(n)&&f(n)).slice(0,8);const exact=q&&[ex,...form.order,...LIB,...(S.customEx||[])].some(n=>n.toLowerCase()===q);
+  $("pkL").innerHTML=(q&&!exact?`<button data-pickto="${esc(qq.trim())}" class="cur">Use "${esc(qq.trim())}"</button>`:"")+(alts.length?`<h4>Best swaps · same movement</h4>${alts.map(btn).join("")}`:"")+(rec_.length?`<h4>You've done recently</h4>${rec_.map(btn).join("")}`:"")+(today.length?`<h4>Already in today (merges sets)</h4>${today.map(btn).join("")}`:"")+(lib.length?`<h4>Library</h4>${lib.map(btn).join("")}`:"")||`<p class="hint">Type a name above.</p>`}
 function pickClose(){pickI=-1;const q=$("pkQ");if(q)q.blur();$("pickOv").classList.remove("on");$("pickOv").innerHTML=""}
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset.rpe!==undefined){if(!form||form.date!==sel)loadForm(sel);syncForm();const x=(form.sets[t.dataset.rpe]||[])[+t.dataset.k];t.blur();if(!x)return;if(t.value)x.rpe=+t.value;else delete x.rpe;render(true);autosave();return}
   if(t.dataset.swap!==undefined){const i=+t.dataset.swap,v=t.value;t.blur();if(v==="__new"){pickNew=i;render();const el=document.querySelector(`[data-newname="${i}"]`);if(el)el.focus()}else renameEx(i,v);return}
@@ -6114,7 +6185,7 @@ if(UU())UU().on(()=>{try{syncForm()}catch(e){}},()=>{if(!fx)render()});
   else{const tm=setTimeout(()=>toast("Still connecting…"),10000);
     db.collection("logs").onSnapshot(s=>{clearTimeout(tm);logs={};s.docs.forEach(d=>{const x=d.data();if(x&&x.date)logs[x.date]=x});if(!dirty&&!fx)form=null;const first=!logsReady;logsReady=true;if(!fx)render();if(first){gPull();setTimeout(autoReview,4000)}},()=>{});
     const sub=(c,f)=>db.collection(c).onSnapshot(s=>{f(s.docs);if(!fx)render()},()=>{});
-    sub("bench",d=>bench=d.map(x=>({id:x.id,...x.data()})));sub("body",d=>body=d.map(x=>({id:x.id,...x.data()})));sub("recovery",d=>rec=d.map(x=>({id:x.id,...x.data()})));
+    sub("bench",d=>bench=d.map(x=>({id:x.id,...x.data()})));sub("body",d=>body=d.map(x=>({id:x.id,...x.data()})));sub("recovery",d=>rec=d.map(x=>({id:x.id,...x.data()})));sub("records",d=>manRec=d.map(x=>({id:x.id,...x.data()})));db.doc("meta/runRecords").onSnapshot(x=>{if(x.exists&&!runRec){runRec=x.data();if(view==="lifts"&&!fx)render()}},()=>{});
     sub("overrides",d=>{ovr={};d.forEach(x=>ovr[x.id]=x.data());if(!dirty&&!fx)form=null});sub("templates",d=>{tpl={};d.forEach(x=>tpl[+x.id]=x.data());if(!dirty&&!fx)form=null});
     db.doc("settings/main").onSnapshot(s=>{if(s.exists){S={motion:"chill",playlists:{},prehab:PREHAB0,...s.data()};if(!fx)render()}},()=>{});
     db.doc("meta/calNotes").onSnapshot(s=>{if(s.exists){calN={text:"",...s.data()};const el=$("calN");if(el&&document.activeElement!==el)el.value=calN.text||""}},()=>{});
