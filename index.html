@@ -5490,7 +5490,7 @@ function scene(kind,seed,W_,H_,opts={}){const r=rng(seed+kind),[a,b,c]=opts.sky|
   return s}
 function drawScene(svg,kind,seed,opts){const W_=svg.clientWidth||400,H_=svg.clientHeight||260;svg.setAttribute("viewBox",`0 0 ${W_} ${H_}`);svg.innerHTML=scene(kind,seed,W_,H_,opts)}
 const wkIdx=s=>Math.floor(dd(START,s)/7);
-const stopOf=w=>w<0?["Home","peaks","Pre-tour"]:STOPS[Math.min(w,STOPS.length-1)];
+const stopOf=w=>!(w>=0)?["Home","peaks","Pre-tour"]:STOPS[Math.min(w,STOPS.length-1)]||STOPS[0];
 
 /* ---------- plan ---------- */
 function basePlan(s){const o=AP.plan(s),t=tpl[dow(s)];if(t&&o.kind!=="rest"&&!(o.kind==="hyrox"||o.test)){if(t.title)o.title=t.title;if(t.lifts)o.lifts=[...t.lifts]}return o}
@@ -5608,7 +5608,7 @@ function prs(){const o={};for(const d of sorted()){const s=logs[d].sets||{};for(
 function lastPain(upto){for(const d of sorted().filter(d=>d<=upto).reverse()){const p=logs[d].pain;if(p!==undefined&&p!==null&&p!=="")return{d,p:+p}}return null}
 
 /* ---------- hero ---------- */
-function hero(){const w=wkIdx(sel),st=stopOf(w),svg=$("scn");$("hero").className="hero m-"+(S.motion||"chill");
+function hero(){if(!/^\d{4}-\d\d-\d\d$/.test(String(sel))){window.__ascCrumb&&window.__ascCrumb("badsel",{v:String(sel).slice(0,40)});sel=TODAY}const w=wkIdx(sel),st=stopOf(w),svg=$("scn");$("hero").className="hero m-"+(S.motion||"chill");
   drawScene(svg,st[1],st[0],{});
   $("kick").textContent=`EB&WSDH · World Tour${w>=0&&w<W.length?" · Stop "+(w+1)+" of 22":""}`;
   $("stop").textContent=st[0]+(st[2]?" · "+st[2]:"");
