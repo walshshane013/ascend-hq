@@ -11,7 +11,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=10"></script>
+<script src="ascend-cloud.js?v=11"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -5539,6 +5539,12 @@ async function saveCheck(id,result){const c=PG().checkpoints.find(x=>x.id===id);
   if(id==="5k"){const t=mss((result.match(/\d{1,2}:\d{2}(:\d{2})?/)||[])[0]);if(t&&t>900&&t<1800){const race=Math.round(t/5*1.045/5)*5;tg={race:fmss(race),thr:fmss(race+5)}}}
   if(tg&&(tg.race!==T.race))ent.push({by:"coach",what:`Race-pace target ${T.race} → ${tg.race}/km, threshold ${T.thr} → ${tg.thr}/km`,why:`Recalculated from your ${id==="5k"?"5k":"1 km"} result`});
   await savePG(n=>{n.checkpoints=n.checkpoints.map(x=>x.id===id?{...x,result,resultAt:TODAY}:x);if(tg)n.targets={...n.targets,...tg}},ent)}
+function nextCard(){const t=add(sel,1),o=plan(t),w=wkIdx(t),nt=PG().notes[w],K=PG().weeks[w];
+  return`<div class="card coach"><small class="hint" style="margin:0">Up next from your coach · ${esc(fd(t))} · ${esc(o.phase||"")}</small><h3 style="margin-top:4px">${esc(o.title)}</h3>
+   ${o.run?`<p class="lead"><b>Run${o.run.mi?" "+o.run.mi+" mi":""}</b> · ${esc(o.run.text)}</p>`:""}${o.bike?`<p class="lead"><b>Bike</b> · ${o.bike} min, zone 2</p>`:""}${(o.extra||[]).map(x=>`<p class="lead"><b>+</b> ${esc(x)}</p>`).join("")}
+   ${o.lifts.length?`<p class="hint">${esc(o.lifts.join(" · "))}</p>`:""}${o.note?`<p class="hint">${esc(o.note)}</p>`:""}${o.why?`<p class="why"><b>Why:</b> ${esc(o.why)}</p>`:""}
+   ${o.tg&&o.tg.length?`<div class="tgs">${o.tg.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:""}${dow(t)===0&&K?`<p class="hint" style="margin-top:10px"><b>This week:</b> ${esc(nt?nt.text:K.focus)}</p>`:""}
+   <div class="row"><button class="sec" data-day="${t}">Open ${esc(DN[dow(t)])}</button></div></div>`}
 function coachCard(o){const w=wkIdx(sel),K=PG().weeks[w],c=dayCall(sel,o),nt=PG().notes[w];
   const col={green:"var(--tl)",yellow:"var(--am)",red:"var(--mg)",none:"var(--mute)"};
   return`<div class="card coach">${c?`<div class="call ${c.lvl}"><b style="color:${col[c.lvl]}">${esc(c.head)}</b><span>${esc(c.act)}</span>${c.data?`<small>${esc(c.data)}</small>`:""}${c.swap&&!o.custom?`<button class="sec" id="useSwap" style="margin-top:8px">Use the adjusted session</button>`:""}</div>`:""}
@@ -5643,7 +5649,7 @@ function exCard(ex,i){const f=form,ss=f.sets[ex]||[],ck=ckMode(ex),sg=ck?{txt:ck
   <div class="row" style="margin-top:6px">${ck?`<button class="pri" data-addd="${esc(ex)}" style="min-height:44px">✓ Set ${ss.length+1} done</button>`:`<button class="sec" data-add="${esc(ex)}" style="min-height:38px">+ Set</button>`}${edit||f.exNotes[ex]||openN.has(ex+"|x")?`<input data-exnote="${esc(ex)}" placeholder="Notes for ${esc(ex)}" aria-label="Notes for ${esc(ex)}" value="${esc(f.exNotes[ex]||"")}" style="flex:1;font-size:16px;min-width:0">`:`<button class="sec" data-xn="${esc(ex)}" style="min-height:38px">✎ Exercise notes</button>`}<button class="lnk" data-mode="${esc(ex)}">${ck?"Add weight and reps":"Just check off sets"}</button></div></div>`}
 function daysBar(mon){return`<div class="days"><button class="dchip" data-wk="-7" aria-label="Previous week">‹</button>${DN.map((n,i)=>{const s=add(mon,i),l=logs[s];return`<button class="dchip${s===sel?" on":""}" data-day="${s}">${n} ${P(s).getDate()}${l&&(+l.miles||Object.keys(l.sets||{}).length)?" ✓":""}</button>`}).join("")}<button class="dchip" data-wk="7" aria-label="Next week">›</button></div>`}
 function tonight(){if(!form||form.date!==sel)loadForm(sel);const o=plan(sel),f=form,mon=monOf(sel),kind=sKind(o),pl=(S.playlists||{})[kind];
-  if(f.done&&!doneOpen.has(sel)){$("v-tonight").innerHTML=daysBar(mon)+doneCard(o,f)+recapCard(true)+`<div class="pad"></div>`;rDraw();return}
+  if(f.done&&!doneOpen.has(sel)){$("v-tonight").innerHTML=daysBar(mon)+nextCard()+doneCard(o,f)+recapCard(true)+`<div class="pad"></div>`;rDraw();return}
   const longDay=(o.run&&o.run.long)||(+f.miles>=8);
   $("v-tonight").innerHTML=`${daysBar(mon)}${f.done?doneBar(f):""}
   <div class="card set"><small class="hint" style="margin:0">${esc(fd(sel))} · ${esc(o.phase)}${o.custom?" · edited":""}</small><h2>${esc(o.title)}</h2>
