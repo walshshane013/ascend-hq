@@ -10,7 +10,7 @@
   "use strict";
   if (window.claude && window.claude.use) return; // running inside Claude: leave the real runtime alone
 
-  const ADAPTER = "9";
+  const ADAPTER = "10";
   const CFG = {
     url: "https://sydpdrhkvwrztadrvirp.supabase.co",
     key: "sb_publishable_l-GkeoKCHpkqoQ1dTjQ00Q_ZJrM3J88",
@@ -28,7 +28,8 @@
       fetch(CFG.url + "/functions/v1/ascend-diag?" + q, { method: "POST", keepalive: true, headers: { "content-type": "text/plain" }, body: "" }).catch(() => {});
     } catch (e) {}
   };
-  window.addEventListener("error", (e) => crumb("error", { m: String(e.message).slice(0, 200), f: String(e.filename || "").split("/").pop(), l: e.lineno }));
+  window.__ascCrumb = crumb;
+  window.addEventListener("error", (e) => crumb("error", { m: String(e.message).slice(0, 200), f: String(e.filename || "").split("/").pop(), l: e.lineno, c: e.colno, st: String((e.error && e.error.stack) || "").split("\n").slice(0, 4).join(" | ").slice(0, 400) }));
   window.addEventListener("unhandledrejection", (e) => crumb("rejection", { m: String((e.reason && (e.reason.message || e.reason.code)) || e.reason).slice(0, 200) }));
   crumb("start");
 
