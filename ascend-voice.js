@@ -37,9 +37,9 @@
 #avc .row{display:flex;justify-content:center;gap:10px;margin-top:12px}
 #avc .row button{padding:10px 14px;border-radius:12px;background:#141416;color:#b9b9c0;font-size:14px}
 #avc .mcl,#avc.kbm .kbl{display:none}#avc.kbm .mcl{display:inline}
-#avcfab{display:none;position:fixed;left:max(14px,env(safe-area-inset-left));bottom:calc(var(--abh,62px) + 12px);z-index:14;width:50px;height:50px;border-radius:50%;border:0;
-  background:#0f0f11;color:#19e68c;box-shadow:0 0 0 2px #19e68c,0 8px 22px rgba(0,0,0,.5);align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-#avcfab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#avcfab{display:none;position:fixed;left:max(14px,env(safe-area-inset-left));bottom:calc(var(--abh,62px) + 12px);z-index:14;width:46px;height:46px;border-radius:50%;border:0;
+  background:#141416;color:#19e68c;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 6px 16px rgba(0,0,0,.45);align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#avcfab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #avcfab:active{transform:scale(.95)}
 body.tabbed #avcfab{display:flex}
 body.sheet-open #avcfab,body.ab-typing #avcfab,body.avc-open #avcfab{display:none}`;
