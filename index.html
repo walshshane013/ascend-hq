@@ -5565,6 +5565,7 @@ Goal: Hyrox San Diego May 14 2027, men's open doubles with Jake, target 57:00 (r
 Current targets: ${JSON.stringify(G.targets)}. Checkpoints: ${JSON.stringify(G.checkpoints)}.
 Weeks you may change (r = run miles [Mon,Wed,Fri,Sat,Sun]; wed = Wednesday erg set; sat = Saturday Hyrox session; sun = long-run note; focus = one-line week focus): ${JSON.stringify(ahead)}.
 Logs, last 14 days (sets as weight/reps/rpe): ${JSON.stringify(recent)}.
+Read every set exactly as logged. A set with fewer reps than the lift's working range (for example 245/2/9.5 on Flat bench, whose range is 6-10) is a heavy top set: name it as weight x reps, use it for strength, and never call it a set in the range or let its RPE hold the working weight. Base working-weight changes on the sets inside the range.
 Garmin recovery, last 14 nights: ${JSON.stringify([...rec].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,14))}.
 ${myN?`Shane's own notes for next week: """${myN}""". Follow them unless one risks the foot; say so if you don't.\n`:""}Rules: change only what the data justifies; it is fine to change nothing. Weekly run total may rise at most 10% over the previous week's planned total; any decrease is allowed. Never change race dates or phases. Keep text short and concrete.
 Reply with ONLY this JSON, no prose around it:
@@ -5666,15 +5667,21 @@ function trendsHtml(){return`<h2 class="sh">Lifting volume <span>lb lifted per w
 const sorted=()=>Object.keys(logs).sort();
 function prevSets(ex,before){for(const d of sorted().filter(d=>d<before).reverse()){const s=logs[d].sets&&logs[d].sets[ex];if(s&&s.some(x=>+x.w||+x.r))return{d,s}}return null}
 const PAINW=/\b(pain|painful|hurt|hurts|hurting|sharp|tweak|tweaked|flare|flared|swollen|ache|ached|aches|aching|achy|pinch|pinched|throb\w*|numb)\b/i;
-function suggest(ex,before){const o=suggest0(ex,before),p=prevSets(ex,before);if(!p)return o;const L=logs[p.d]||{},S_=p.s;
+function suggest(ex,before){const o=suggest0(ex,before),p=prevSets(ex,before);if(!p)return o;const L=logs[p.d]||{},S0=p.s;
+  /* judge the working sets: a heavy single, double or triple below the rep range is its own thing, not a set "in range" */
+  const lo=STATION.has(ex)||HOLD.has(ex)?0:RANGE(ex)[0],wkS=S0.filter(x=>!lo||!+x.r||+x.r>=lo),onlyHeavy=!!lo&&!wkS.length,S_=onlyHeavy?[]:wkS;
   const rp=S_.map(x=>+x.rpe).filter(Boolean),mx=rp.length?Math.max(...rp):0,avg=rp.length?rp.reduce((a,b)=>a+b,0)/rp.length:0;
-  const nt=[(L.exNotes||{})[ex],...S_.map(x=>x.n)].filter(Boolean).join(" "),pm=nt.match(PAINW),w=Math.max(0,...S_.map(x=>+x.w||0)),side=S_.some(x=>x.ps)?" per side":"";
-  if(pm){o.txt=`Your notes said "${pm[0].toLowerCase()}" last time: go lighter or swap it`;o.w=w?Math.round(w*.8/5)*5:o.w;return o}
+  const nt=[(L.exNotes||{})[ex],...S0.map(x=>x.n)].filter(Boolean).join(" "),pm=nt.match(PAINW),w=Math.max(0,...S_.map(x=>+x.w||0)),side=S0.some(x=>x.ps)?" per side":"";
+  if(pm){const pw=w||+o.w||0;o.txt=`Your notes said "${pm[0].toLowerCase()}" last time: go lighter or swap it`;o.w=pw?Math.round(pw*.8/5)*5:o.w;return o}
   if(!STATION.has(ex)&&!HOLD.has(ex)&&(mx>=9.5||avg>=9)){o.txt=`RPE ${mx} last time: hold ${w?w+" × ":""}${o.r||RANGE(ex)[0]}${side}, don't add yet`;o.w=w||o.w;return o}
   if(side&&!/per side/.test(o.txt))o.txt+=side;if(rp.length)o.txt+=` · last RPE ${mx}`;return o}
 function suggest0(ex,before){if(STATION.has(ex)||HOLD.has(ex)){const p=prevSets(ex,before);return{txt:p?`Last: ${p.s.map(x=>(x.w?x.w+unitOf(ex)[0]+" ":"")+(x.r?x.r+"s":"")).join(", ")}`:"Log distance and time",w:p?p.s[0].w:"",r:""}}
   const p=prevSets(ex,before),[lo,hi]=RANGE(ex);if(!p)return{txt:`Pick a weight for ${lo}–${hi}`,w:"",r:""};
-  const ws=p.s.filter(x=>+x.r),w=Math.max(0,...ws.map(x=>+x.w||0)),minR=Math.min(...ws.map(x=>+x.r)),allTop=ws.every(x=>+x.r>=hi);
+  const all=p.s.filter(x=>+x.r),hv=all.filter(x=>+x.r<lo&&+x.w),wk=all.filter(x=>+x.r>=lo),r5=v=>Math.round(v/5)*5;
+  const top=hv.length?hv.reduce((a,b)=>e1(+b.w,+b.r)>e1(+a.w,+a.r)?b:a):null,topT=top?`${top.w} × ${top.r}${top.rpe?" @ RPE "+top.rpe:""}`:"";
+  if(top&&!wk.length){const tw=r5(e1(+top.w,+top.r)/(1+(lo+2)/30));return{txt:`Heavy ${topT} last time, not a ${lo}–${hi} set. For ${lo}–${hi}, start ~${tw}`,w:tw,r:lo}}
+  const o=suggR(ex,wk.length?wk:all,lo,hi);if(top)o.txt+=` · heavy ${topT}`;return o}
+function suggR(ex,ws,lo,hi){const w=Math.max(0,...ws.map(x=>+x.w||0)),minR=Math.min(...ws.map(x=>+x.r)),allTop=ws.every(x=>+x.r>=hi);
   if(!PUSH.has(ex))return{txt:`Hold ${w?w+" × ":""}${lo}–${hi}`,w,r:Math.max(lo,Math.min(hi,minR))};
   if(!w)return{txt:`Aim ${Math.min(hi+2,minR+1)} reps`,w:"",r:Math.min(hi+2,minR+1)};
   const inc=LOWER.has(ex)?10:5;return allTop?{txt:`Push → ${w+inc} × ${lo}+`,w:w+inc,r:lo}:minR<lo?{txt:`Hold ${w}, own ${lo}+`,w,r:lo}:{txt:`Push → ${w} × ${Math.min(hi,minR+1)}`,w,r:Math.min(hi,minR+1)}}
@@ -6891,7 +6898,7 @@ const QLH={cal:"A meeting to add, move or cancel. For example: JD review Thu 2pm
   fundraising:"A gift, an ask or a thank-you. For example: $50 from Mike, thanked.",health:"How you feel, a meal, a workout or a weigh-in."};
 const LBL=Object.fromEntries(LABELS),ql=document.getElementById("ql"),qlx=document.getElementById("qlx"),qls=document.getElementById("qls"),qlm=document.getElementById("qlm"),qlt=document.getElementById("qlt");
 let qlFor="",qlLast=null,qlT=0,qlBase="",rdb=null;
-const BUILD="2026-12-21T11:30",upd=document.getElementById("upd");
+const BUILD="2026-12-21T12:20",upd=document.getElementById("upd");
 upd.addEventListener("click",()=>{upd.textContent="Reloading…";try{realLoc.reload()}catch(e){location.reload()}});
 Promise.resolve(realWin.claude&&realWin.claude.use?realWin.claude.use("db"):null).then(d=>{rdb=d;
   if(d&&d.collection)try{d.collection("inbox").onSnapshot(x=>{inboxAll=x.docs.map(y=>({id:y.id,...y.data()}));if(ql.classList.contains("on"))qlRecent()},()=>{})}catch(e){}
