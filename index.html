@@ -11,7 +11,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=16"></script>
+<script src="ascend-cloud.js?v=17"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -6668,9 +6668,180 @@ render();
     root.doc("apps/oci/settings/main").onSnapshot(s=>{const x=s.exists?s.data()||{}:{};ociS={stPct:{...DEFP.stPct,...(x.stPct||{})},rtPct:{...DEFP.rtPct,...(x.rtPct||{})}};render()},()=>{})}
 })();
 };</script>
+<template id="tpl-roadmap"><style>:host{display:block}
+/* Roadmap: the 2027 business plan, one item at a time. Private to him. Dark, sharp, phone first. */
+:host{color-scheme:dark;--bg:#000;--pn:#0f0f11;--pn2:#18181b;--ink:#f5f5f7;--mute:#8b8b93;--line:#232327;--ac:#19e68c;--warn:#ffb547;--bad:#ff5a5f}
+*{box-sizing:border-box;min-width:0}
+.app-body{margin:0;min-height:100vh;min-height:100dvh;display:flow-root;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow-x:clip}
+.app-body.sheet-open{overflow:hidden}
+h1,h2,h3{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border-radius:12px;border:0;cursor:pointer;padding:0 14px;font-weight:600;background:var(--pn2);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.pri{background:var(--ac);color:#000}.ghost{background:transparent;border:1px solid var(--line)}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px)}
+.top{padding:max(18px,env(safe-area-inset-top)) 0 12px;border-bottom:1px solid #1c1c1f;position:sticky;top:0;z-index:3;background:rgba(0,0,0,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.top small{color:var(--mute);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.top h1{font-size:30px;font-weight:800;margin-top:2px}
+.prog{margin-top:8px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.prog b{color:var(--ink);font-weight:700}
+.bar{height:4px;border-radius:2px;background:var(--pn2);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);border-radius:2px}
+main{padding-bottom:140px}
+.now{margin-top:16px;background:var(--pn);border:1px solid var(--line);border-radius:20px;padding:18px 16px 16px}
+.now.doing{border-color:var(--ac)}
+.kk{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.now.doing .kk .wk{color:var(--ac)}
+.now h2{font-size:26px;font-weight:800;margin:10px 0 8px;line-height:1.15}
+.meta{font-size:15px;color:var(--mute)}.meta.late{color:var(--bad);font-weight:600}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.btns .pri{grid-column:1/-1;min-height:52px;font-size:17px}
+.btns button{min-height:48px}
+.on-it{grid-column:1/-1;text-align:center;color:var(--ac);font-weight:700;font-size:15px;padding:4px 0}
+.nx{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin-top:8px;background:transparent;border:1px dashed var(--line);border-radius:14px;padding:10px 12px;font-weight:400;min-height:52px}
+.nx small{display:block;color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.nx b{display:block;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{color:var(--mute);text-align:center;padding:30px 10px}
+.qh{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 8px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.qh b{color:var(--ink)}.qh em{font-style:normal;text-transform:none;letter-spacing:0;font-weight:500}
+.it{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:var(--pn);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 6px;font-weight:400;min-height:56px}
+.it .ck{width:22px;height:22px;border-radius:50%;border:2px solid #3a3a40;display:grid;place-items:center}
+.it.done .ck{background:var(--ac);border-color:var(--ac)}
+.it.done .ck::after{content:"";width:9px;height:5px;border:solid #000;border-width:0 0 2.5px 2.5px;transform:rotate(-45deg) translate(1px,-1px)}
+.it.doing .ck{border-color:var(--ac)}
+.it .tx b{display:block;font-size:15px;font-weight:600;line-height:1.3}
+.it .tx small{display:block;color:var(--mute);font-size:13px;margin-top:1px}
+.it.done .tx b{text-decoration:line-through;color:var(--mute)}
+.it.late{border-color:#3a1d1f}.it.late .tx small{color:var(--bad)}
+.it.cur{box-shadow:0 0 0 1px var(--ac) inset}
+.bd{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--pn2);color:var(--mute);white-space:nowrap}
+.bd.late{background:#2a1416;color:var(--bad)}.bd.wk{background:#0f2a1f;color:var(--ac)}
+.hid{margin-top:26px;width:100%;background:transparent;color:var(--mute);border:1px solid var(--line);font-weight:500;font-size:14px}
+.hidnote{color:var(--mute);font-size:13px;margin:8px 2px 10px}
+.hidden-list .it{opacity:.7}
+.sheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.pane{width:min(640px,100%);max-height:92vh;max-height:92dvh;overflow:auto;background:#0b0b0d;border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;padding:16px max(4vw,16px) max(18px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.pane::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.22);margin:-6px auto 12px}
+.pane h3{font-size:22px;font-weight:800;margin-bottom:4px}
+.pane p{color:var(--mute);font-size:14px;margin:4px 0 0}
+.fl{display:block;margin-top:12px;font-size:13px;color:var(--mute);font-weight:600}
+.fl input,.fl textarea{display:block;width:100%;margin-top:4px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--pn);padding:10px 12px;color:var(--ink);font-weight:400}
+.fl textarea{min-height:84px;resize:vertical}
+.acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}.acts button{flex:1 1 40%}
+#toast{position:fixed;left:50%;bottom:calc(var(--abh,70px) + 26px);transform:translate(-50%,40px);opacity:0;pointer-events:none;transition:.2s;z-index:40;background:#1c1c1f;color:var(--ink);border:1px solid #2c2c31;border-radius:14px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;font-size:14px;max-width:calc(100vw - 32px)}
+#toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+#toast button{min-height:34px;font-size:14px;color:var(--ac);background:transparent}
+.hq-back{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><div class="app-body">
+<header class="top"><div class="wrap">
+  <small>2027 business plan</small><h1>Roadmap</h1>
+  <div class="prog" id="prog" role="status" aria-live="polite">Loading…</div>
+  <div class="bar" aria-hidden="true"><i id="barI" style="width:0"></i></div>
+</div></header>
+<main class="wrap" id="view"></main>
+<div class="sheet" id="sheet"><div class="pane" id="pane" role="dialog" aria-modal="true" aria-label="Roadmap item"></div></div>
+<div id="toast" role="status" aria-live="polite"><span id="tt"></span><button type="button" id="undo" hidden>Undo</button></div>
+</div></template>
+<script id="asc-roadmap-js">(window.__asc=window.__asc||{}).roadmap=function(document,window,location,history,localStorage,claude,addEventListener,removeEventListener){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const pad=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()),TODAY=()=>iso(new Date());
+const pd=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(s||""));return m?new Date(+m[1],m[2]-1,+m[3],12):null};
+const fmt=s=>{const d=pd(s);return d?d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}):"No date"};
+const daysTo=s=>{const d=pd(s);if(!d)return null;const t=pd(TODAY());return Math.round((d-t)/864e5)};
+// His pick (Dec 21): the tab shows the 2027 business plan only. These stay in the data and on the calendar, hidden here.
+const HIDE=new Set(["rm-01","rm-04","rm-06","rm-10","rm-17","rm-18","rm-22","rm-25","rm-26","rm-28","rm-29","rm-31","rm-33","rm-34","rm-35","rm-37","rm-39","rm-40","rm-42"]);
+const QS=["Q1","Q2","Q3","Q4"];
+let db=null,root=null,items=[],cal={},loaded=false,skip=0,showHidden=false,editing=null,undoFn=null,toastT=0,busy=false;
+const isLate=x=>x.status!=="done"&&x.due&&x.due<TODAY();
+const ord=(a,b)=>(+a.order||999)-(+b.order||999)||String(a.id).localeCompare(String(b.id));
+const plan=()=>items.filter(x=>!HIDE.has(x.id)).sort(ord);
+const open=()=>plan().filter(x=>x.status!=="done");
+function focus(){const L=open();if(!L.length)return null;const d=L.find(x=>x.status==="doing");
+  if(d&&!skip)return d;const rest=d?L.filter(x=>x!==d):L;if(!rest.length)return d;return rest[(d?skip-1:skip)%rest.length]}
+function nextAfter(f){skip++;const n=focus();skip--;return n&&n!==f?n:null} // what Not now would show
+function when(x){const n=daysTo(x.due);if(n===null)return"No date";if(x.status==="done")return"Due "+fmt(x.due);
+  return n<0?(-n===1?"1 day late":-n+" days late")+" · was due "+fmt(x.due):n===0?"Due today":"Due "+fmt(x.due)+" · in "+n+(n===1?" day":" days")}
+function toast(msg,undo){$("tt").textContent=msg;undoFn=undo||null;$("undo").hidden=!undo;$("toast").classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>{$("toast").classList.remove("on");undoFn=null},undo?8000:3500)}
+function render(){
+  const P=plan(),done=P.filter(x=>x.status==="done").length,f=focus();
+  if(!loaded){$("prog").textContent="Loading…";$("view").innerHTML="";return}
+  const q=f||P[P.length-1];
+  $("prog").innerHTML=P.length?(f?'<b>'+done+' of '+P.length+' done</b>, '+esc(q.quarter||"")+' '+esc(q.theme||""):'<b>All '+P.length+' done.</b> 2027 plan complete.'):"Nothing on the roadmap yet.";
+  $("barI").style.width=(P.length?Math.round(done/P.length*100):0)+"%";
+  let h="";
+  if(f){const nx=nextAfter(f),doing=f.status==="doing",late=isLate(f);
+    h+='<section class="now'+(doing?" doing":"")+'" aria-label="Now"><div class="kk">'+(doing?'<span class="wk">Working on this</span>':'<span>Now</span>')+'<span>·</span><span>'+esc(f.quarter||"")+' '+esc(f.theme||"")+'</span>'+(f.lane?'<span>·</span><span>'+esc(f.lane)+'</span>':"")+(late?'<span class="bd late">Late</span>':"")+'</div>'+
+      '<h2>'+esc(f.title)+'</h2><div class="meta'+(late?" late":"")+'">'+esc(when(f))+'</div>'+
+      '<div class="btns">'+(doing?'<div class="on-it">You\'re on it</div>':'<button type="button" class="pri" data-a="doing" data-id="'+esc(f.id)+'">Working on this</button>')+
+      '<button type="button" data-a="done" data-id="'+esc(f.id)+'"'+(doing?' class="pri" style="grid-column:auto"':'')+'>Done</button><button type="button" class="ghost" data-a="skip">Not now</button></div></section>';
+    if(nx)h+='<button type="button" class="nx" data-a="skip"><span><small>Up next</small><b>'+esc(nx.title)+'</b></span></button>';
+  }else if(P.length)h+='<div class="empty">Every item on the 2027 plan is done.</div>';
+  for(const Q of QS){const L=P.filter(x=>x.quarter===Q);if(!L.length)continue;const th=(L.find(x=>x.theme)||{}).theme||"",dn=L.filter(x=>x.status==="done").length;
+    h+='<h3 class="qh"><span><b>'+Q+'</b> · '+esc(th)+'</span><em>'+dn+' of '+L.length+' done</em></h3>'+L.map(x=>row(x,f)).join("")}
+  const other=P.filter(x=>!QS.includes(x.quarter));if(other.length)h+='<h3 class="qh"><span><b>No quarter</b></span></h3>'+other.map(x=>row(x,f)).join("");
+  const H=items.filter(x=>HIDE.has(x.id)).sort(ord);
+  if(H.length){h+='<button type="button" class="hid" data-a="hid" aria-expanded="'+showHidden+'">'+(showHidden?"Hide":"Show")+' the '+H.length+' items not in the business plan</button>';
+    if(showHidden)h+='<p class="hidnote">OCI, Ascend, fitness, life and side projects. They stay on your calendar and don\'t count toward the plan.</p><div class="hidden-list">'+H.map(x=>row(x,null)).join("")+'</div>'}
+  $("view").innerHTML=h}
+function row(x,f){const late=isLate(x),cls=["it",x.status==="done"?"done":"",x.status==="doing"?"doing":"",late?"late":"",f&&f.id===x.id?"cur":""].join(" ");
+  const bd=x.status==="doing"?'<span class="bd wk">Working</span>':late?'<span class="bd late">Late</span>':"";
+  return'<button type="button" class="'+cls+'" data-ed="'+esc(x.id)+'"><span class="ck" aria-hidden="true"></span><span class="tx"><b>'+esc(x.title)+'</b><small>'+esc(fmt(x.due))+(x.lane?" · "+esc(x.lane):"")+(late?" · late":"")+'</small></span>'+bd+'</button>'}
+// Writes: the item, then its calendar event, so the HQ Calendar and home screen stay in step.
+async function saveItem(x,patch){await db.doc("items/"+x.id).update({...patch,updatedAt:new Date().toISOString()})}
+async function saveEvent(x,patch){const id=x.calId||("roadmap-"+x.id);const ev=cal[id];if(!ev)return false;
+  await root.doc("apps/cal/events/"+id).update({...patch,updatedAt:new Date().toISOString()});return true}
+async function setStatus(x,st,quiet){if(!db||!root){toast("Couldn't reach HQ. Try again.");return}
+  const prev={};const others=st==="doing"?items.filter(y=>y.status==="doing"&&y.id!==x.id):[];
+  prev[x.id]=x.status||"todo";others.forEach(y=>prev[y.id]=y.status);
+  try{for(const y of others)await saveItem(y,{status:"todo"});
+    await saveItem(x,st==="done"?{status:"done",doneAt:new Date().toISOString()}:{status:st});
+    const evOk=await saveEvent(x,{status:st==="done"?"done":"set"});
+    if(st==="done")skip=0;
+    if(!quiet)toast((st==="done"?"Done: ":st==="doing"?"Working on: ":"Reopened: ")+x.title.slice(0,40)+(evOk?"":" (its calendar event wasn't found)"),
+      ()=>Promise.all(Object.entries(prev).map(([id,s])=>{const y=items.find(z=>z.id===id);return y?saveItem(y,{status:s}).then(()=>saveEvent(y,{status:s==="done"?"done":"set"})):null})).then(()=>toast("Undone.")).catch(()=>toast("Couldn't undo. Try again.")));
+  }catch(e){toast("Couldn't save. Try again.")}}
+function openSheet(h){$("pane").innerHTML=h;$("sheet").classList.add("on");document.body.classList.add("sheet-open")}
+function closeSheet(){$("sheet").classList.remove("on");document.body.classList.remove("sheet-open");editing=null}
+function editor(x){editing=x.id;const late=isLate(x);
+  openSheet('<h3>Roadmap item '+esc(x.order||"")+'</h3><p>'+esc(x.quarter||"")+' '+esc(x.theme||"")+(x.lane?' · '+esc(x.lane):"")+(x.status==="done"?" · done":x.status==="doing"?" · working on it":late?" · late":"")+'</p>'+
+  '<label class="fl">Title<textarea id="eT" maxlength="240">'+esc(x.title)+'</textarea></label>'+
+  '<label class="fl">Due<input id="eD" type="date" value="'+esc(x.due||"")+'"></label>'+
+  '<p>Changes here also change its calendar event.</p>'+
+  '<div class="acts"><button type="button" class="pri" data-a="save">Save</button>'+
+  (x.status==="done"?'<button type="button" data-a="reopen" data-id="'+esc(x.id)+'">Not done yet</button>':'<button type="button" data-a="done" data-id="'+esc(x.id)+'">Done</button>'+(x.status==="doing"?"":'<button type="button" data-a="doing" data-id="'+esc(x.id)+'">Working on this</button>'))+
+  '<button type="button" class="ghost" data-a="x">Close</button></div>')}
+async function saveEdit(){const x=items.find(y=>y.id===editing);if(!x)return closeSheet();
+  const t=$("eT").value.replace(/\s+/g," ").trim(),d=$("eD").value;
+  if(!t){toast("Give it a title.");return}if(d&&!/^\d{4}-\d{2}-\d{2}$/.test(d)){toast("Pick a date.");return}
+  const p={},e={};if(t!==x.title){p.title=t;e.title="Roadmap: "+t}if(d&&d!==x.due){p.due=d;e.date=d}
+  if(!Object.keys(p).length){closeSheet();return}
+  try{await saveItem(x,p);const ok=Object.keys(e).length?await saveEvent(x,e):true;closeSheet();toast(ok?"Saved, calendar too.":"Saved. Its calendar event wasn't found.")}catch(err){toast("Couldn't save. Try again.")}}
+document.addEventListener("click",async ev=>{const b=ev.target.closest&&ev.target.closest("button");if(!b)return;
+  if(b.id==="undo"){const f=undoFn;undoFn=null;$("toast").classList.remove("on");if(f)f();return}
+  const A=b.dataset.a,x=b.dataset.id?items.find(y=>y.id===b.dataset.id):null;
+  if(b.dataset.ed){const y=items.find(z=>z.id===b.dataset.ed);if(y)editor(y);return}
+  if(A==="skip"){skip++;render();window.scrollTo(0,0);return}
+  if(A==="hid"){showHidden=!showHidden;render();return}
+  if(A==="x"){closeSheet();return}
+  if(A==="save"){if(!busy){busy=true;try{await saveEdit()}finally{busy=false}}return}
+  if(busy)return;
+  if(x&&(A==="done"||A==="doing"||A==="reopen")){busy=true;try{if(editing)closeSheet();if(A==="doing")skip=0;await setStatus(x,A==="reopen"?"todo":A)}finally{busy=false}}});
+$("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("sheet").classList.contains("on"))closeSheet()});
+render();
+(async()=>{try{db=await claude.use("db")}catch(e){}
+  try{root=window.__ascRootDb?await window.__ascRootDb():null}catch(e){}
+  if(db)db.collection("items").onSnapshot(s=>{items=s.docs.map(d=>({id:d.id,...d.data()}));loaded=true;render()},()=>{$("view").innerHTML='<p class="empty">Couldn\'t load the roadmap. Close and reopen HQ.</p>'});
+  else{loaded=true;render()}
+  if(root)root.collection("apps/cal/events").onSnapshot(s=>{const m={};s.docs.forEach(d=>{if(/^roadmap-/.test(d.id))m[d.id]=d.data()});cal=m},()=>{});
+})();
+setInterval(()=>{if(!document.hidden&&!$("sheet").classList.contains("on"))render()},60000);
+};</script>
 <script id="asc-merge-js">
 {
-const IDS={"XM5hCMDCp1Pq6cfgRSPTgE": "hq", "1PnZxarwJWehkjtJSPjrPn": "ascend", "WMWYsmTK35HiiuTDKGKGKb": "oci", "7GCTB5ribgU46pamAdn1Z3": "pod", "JV1tsUWJYZeRhVzEJehR64": "linkedin", "HGSs2xPwwGFBZu62zCjryJ": "seminars", "QUqs66wSf5akfxuS2oQFCL": "fundraising", "T63wpUyKfVbUZhgsX5biFZ": "health", "URWYVs45RLaYRM9ejEhgV9": "training"}, LABELS=[["hq", "HQ"], ["cal", "Cal"], ["ascend", "Ascend"], ["oci", "OCI"], ["pod", "Pod"], ["linkedin", "LinkedIn"], ["seminars", "Seminar"], ["fundraising", "Fundraise"], ["health", "Health"]], ICONS={"cal": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12l3 2\"/>", "hq": "<rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"4\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/>", "ascend": "<path d=\"M2.5 19.5 9 8.5l4 6.5 2.5-3.5 6 8z\"/><path d=\"M7.4 11.2 9 12.5l1.6-1.3\"/>", "oci": "<rect x=\"3.5\" y=\"7.5\" width=\"17\" height=\"12\" rx=\"2\"/><path d=\"M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17\"/>", "pod": "<circle cx=\"9\" cy=\"8.5\" r=\"3\"/><circle cx=\"16.5\" cy=\"9.5\" r=\"2.4\"/><path d=\"M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14.5 14.3c.6-.2 1.3-.3 2-.3 2.2 0 4 1.4 4.5 4\"/>", "linkedin": "<path d=\"M4 20l1-4.5L15.5 5a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19z\"/><path d=\"M13.5 7l3.5 3.5\"/>", "seminars": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15\" rx=\"2\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4\"/><path d=\"M8 13.5h3M8 16.5h6\"/>", "fundraising": "<path d=\"M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z\"/>", "health": "<path d=\"M2.5 12.5h4l2-5 3.5 10 2.5-7 1.5 2h5.5\"/>"};
+const IDS={"XM5hCMDCp1Pq6cfgRSPTgE": "hq", "1PnZxarwJWehkjtJSPjrPn": "ascend", "WMWYsmTK35HiiuTDKGKGKb": "oci", "7GCTB5ribgU46pamAdn1Z3": "pod", "JV1tsUWJYZeRhVzEJehR64": "linkedin", "HGSs2xPwwGFBZu62zCjryJ": "seminars", "QUqs66wSf5akfxuS2oQFCL": "fundraising", "T63wpUyKfVbUZhgsX5biFZ": "health", "URWYVs45RLaYRM9ejEhgV9": "training"}, LABELS=[["hq", "HQ"], ["roadmap", "Roadmap"], ["cal", "Cal"], ["ascend", "Ascend"], ["oci", "OCI"], ["pod", "Pod"], ["linkedin", "LinkedIn"], ["seminars", "Seminar"], ["fundraising", "Fundraise"], ["health", "Health"]], ICONS={"roadmap": "<path d=\"M6 21V4\"/><path d=\"M6 4.5h11.5l-2.5 4 2.5 4H6\"/>", "cal": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12l3 2\"/>", "hq": "<rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"4\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/>", "ascend": "<path d=\"M2.5 19.5 9 8.5l4 6.5 2.5-3.5 6 8z\"/><path d=\"M7.4 11.2 9 12.5l1.6-1.3\"/>", "oci": "<rect x=\"3.5\" y=\"7.5\" width=\"17\" height=\"12\" rx=\"2\"/><path d=\"M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17\"/>", "pod": "<circle cx=\"9\" cy=\"8.5\" r=\"3\"/><circle cx=\"16.5\" cy=\"9.5\" r=\"2.4\"/><path d=\"M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14.5 14.3c.6-.2 1.3-.3 2-.3 2.2 0 4 1.4 4.5 4\"/>", "linkedin": "<path d=\"M4 20l1-4.5L15.5 5a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19z\"/><path d=\"M13.5 7l3.5 3.5\"/>", "seminars": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15\" rx=\"2\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4\"/><path d=\"M8 13.5h3M8 16.5h6\"/>", "fundraising": "<path d=\"M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z\"/>", "health": "<path d=\"M2.5 12.5h4l2-5 3.5 10 2.5-7 1.5 2h5.5\"/>"};
 const KEYS=LABELS.map(x=>x[0]);
 const realDoc=document, realWin=window, realLoc=location, realHist=history;
 const apps={}; let active="hq"; const scrollAt={};
@@ -6959,7 +7130,7 @@ dictRouter().then(d=>{if(!d)return;const L=DL.ql={state:[],partial:[],final:[]};
     dOwner="ql";dAt=Date.now();const t=realDoc.getElementById("tellTxt");tellSnap=t?t.value:null;d.start().catch(err=>{if(err&&err.code==="not_granted")qlm.hidden=true})})}).catch(()=>{});
 
 // Home screen for the dark look: no data up front, a Quick look sheet on tap.
-{const H=id=>document.getElementById(id),SUB={cal:"Meetings and plans",ascend:"COIs and intros",oci:"Cases, pipeline and AUM",pod:"Pod goals and numbers",linkedin:"Posts and ideas",seminars:"Groton and what's next",fundraising:"Boston Marathon fundraising",health:"Training and recovery"};
+{const H=id=>document.getElementById(id),SUB={roadmap:"2027 business plan",cal:"Meetings and plans",ascend:"COIs and intros",oci:"Cases, pipeline and AUM",pod:"Pod goals and numbers",linkedin:"Posts and ideas",seminars:"Groton and what's next",fundraising:"Boston Marathon fundraising",health:"Training and recovery"};
   let recovLast=null,calEv=[];
   Promise.resolve(realWin.claude&&realWin.claude.use?realWin.claude.use("db"):null).then(d=>{if(d&&d.collection)d.collection("apps/cal/events").onSnapshot(x=>{calEv=x.docs.map(y=>({id:y.id,...y.data()}))},()=>{})}).catch(()=>{});
   const greet=()=>{const h=new Date().getHours();H("hmHi").textContent=(h<5?"Late one":h<12?"Good morning":h<17?"Good afternoon":"Good evening");H("hmHi").innerHTML=esc(H("hmHi").textContent)+", <em>Shane</em>";
@@ -7249,7 +7420,7 @@ function tabCard(){const e=G("brf");if(!e)return;const k=cur;if(!loaded||k==="hq
   const L=forTab(k),x=L[0];if(!x||Date.now()-tOf(x)>FRESH){e.classList.remove("show");e.innerHTML="";return}
   e.innerHTML=row(x,"tabc");e.classList.add("show")}
 function chips(){const c=G("bfCh");if(!c)return;const have=[...new Set(all.map(x=>TAB(x.app)))].filter(k=>LBL[k]);
-  const order=["hq","cal","ascend","oci","pod","linkedin","seminars","fundraising","health"],ks=order.filter(k=>have.includes(k));
+  const order=["hq","roadmap","cal","ascend","oci","pod","linkedin","seminars","fundraising","health"],ks=order.filter(k=>have.includes(k));
   c.hidden=!!view||ks.length<2;c.innerHTML=["all",...ks].map(k=>'<button type="button" data-bff="'+k+'" aria-pressed="'+(filter===k)+'">'+(k==="all"?"All":esc(LBL[k]))+'</button>').join("")}
 function body(){const b=G("bfB");if(!b)return;G("bfBack").hidden=!view;
   if(view){const x=all.find(y=>y.id===view);if(!x){view=null;return body()}

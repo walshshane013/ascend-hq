@@ -1,6 +1,6 @@
 # Ascend HQ
 
-Personal operating system (COI tracker, OCI, Pod, LinkedIn, Seminars, Fundraising, Health and Training), hosted on GitHub Pages with Supabase behind it.
+Personal operating system (2027 Roadmap, COI tracker, OCI, Pod, LinkedIn, Seminars, Fundraising, Health and Training), hosted on GitHub Pages with Supabase behind it.
 
 - `index.html`: the app, unchanged from the claude.ai version except two script tags at the top.
 - `ascend-cloud.js`: stands in for Claude's artifact runtime (`window.claude.use`) so the same page runs anywhere:
@@ -20,3 +20,6 @@ The publishable key in `ascend-cloud.js` is meant to be public. Row Level Securi
 
 ## Sign out
 Open the site with `?signout` on the end of the address. `?import` reopens the one-time backup import.
+
+## Roadmap tab
+`apps/roadmap/items/rm-01..rm-45` is the 2027 plan. The tab opens on Now (the item being worked on, then the next one not done), lists the rest by quarter, and shows only the business-plan items: the ids in `HIDE` (script `asc-roadmap-js`) stay in the data and on the calendar but sit behind a "Show" button. Every status, title or date change also updates the item's all-day event `apps/cal/events/<calId>`, so the Calendar and home screen stay in step.
