@@ -21,7 +21,7 @@ const reply = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json" } });
 
 // Where the voice chat may write. Everything else is read-only to it.
-const WRITABLE = /^(apps\/(ascend|oci|pod|linkedin|seminars|fundraising|health|training|cal|book|hq)\/[A-Za-z0-9_\-\/.]+|inbox\/[A-Za-z0-9_\-]+)$/;
+const WRITABLE = /^(apps\/(ascend|oci|pod|linkedin|seminars|fundraising|health|training|cal|book|hq|roadmap)\/[A-Za-z0-9_\-\/.]+|inbox\/[A-Za-z0-9_\-]+)$/;
 const NEVER = /^(apps\/ascend\/cois\/|apps\/hq\/voicelog\/)/;
 const validPath = (p: string) => typeof p === "string" && p.length < 200 && !p.includes("..") && !p.startsWith("/") && !p.endsWith("/");
 
