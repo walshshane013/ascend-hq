@@ -11,7 +11,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=18"></script>
+<script src="ascend-cloud.js?v=19"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -6753,7 +6753,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const pad=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()),TODAY=()=>iso(new Date());
 const pd=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(s||""));return m?new Date(+m[1],m[2]-1,+m[3],12):null};
-const fmt=s=>{const d=pd(s);return d?d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}):"No date"};
+const fmt=s=>{const d=pd(s);return d?d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}):"Anytime"};
 const daysTo=s=>{const d=pd(s);if(!d)return null;const t=pd(TODAY());return Math.round((d-t)/864e5)};
 // His pick (Dec 21): the tab shows the 2027 business plan only. These stay in the data and on the calendar, hidden here.
 const HIDE=new Set(["rm-01","rm-04","rm-06","rm-10","rm-17","rm-18","rm-22","rm-25","rm-26","rm-28","rm-29","rm-31","rm-33","rm-34","rm-35","rm-37","rm-39","rm-40","rm-42"]);
@@ -6767,18 +6767,18 @@ const open=()=>plan().filter(x=>x.status!=="done");
 function focus(){const L=open();if(!L.length)return null;const d=L.find(x=>x.status==="doing");
   if(d&&!skip)return d;const rest=d?L.filter(x=>x!==d):L;if(!rest.length)return d;return rest[(d?skip-1:skip)%rest.length]}
 function nextAfter(f){skip++;const n=focus();skip--;return n&&n!==f?n:null} // what Not now would show
-function when(x){const n=daysTo(x.due);if(n===null)return"No date";if(x.status==="done")return"Due "+fmt(x.due);
+function when(x){const n=daysTo(x.due);if(n===null)return"Anytime, no due date";if(x.status==="done")return"Due "+fmt(x.due);
   return n<0?(-n===1?"1 day late":-n+" days late")+" · was due "+fmt(x.due):n===0?"Due today":"Due "+fmt(x.due)+" · in "+n+(n===1?" day":" days")}
 function toast(msg,undo){$("tt").textContent=msg;undoFn=undo||null;$("undo").hidden=!undo;$("toast").classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>{$("toast").classList.remove("on");undoFn=null},undo?8000:3500)}
 function render(){
   const P=plan(),done=P.filter(x=>x.status==="done").length,f=focus();
   if(!loaded){$("prog").textContent="Loading…";$("view").innerHTML="";return}
   const q=f||P[P.length-1];
-  $("prog").innerHTML=P.length?(f?'<b>'+done+' of '+P.length+' done</b>, '+esc(q.quarter||"")+' '+esc(q.theme||""):'<b>All '+P.length+' done.</b> 2027 plan complete.'):"Nothing on the roadmap yet.";
+  $("prog").innerHTML=P.length?(f?'<b>'+done+' of '+P.length+' done</b>, '+(q.quarter?esc(q.quarter)+' '+esc(q.theme||""):"Anytime"):'<b>All '+P.length+' done.</b> 2027 plan complete.'):"Nothing on the roadmap yet.";
   $("barI").style.width=(P.length?Math.round(done/P.length*100):0)+"%";
   let h="";
   if(f){const nx=nextAfter(f),doing=f.status==="doing",late=isLate(f);
-    h+='<section class="now'+(doing?" doing":"")+'" aria-label="Now"><div class="kk">'+(doing?'<span class="wk">Working on this</span>':'<span>Now</span>')+'<span>·</span><span>'+esc(f.quarter||"")+' '+esc(f.theme||"")+'</span>'+(f.lane?'<span>·</span><span>'+esc(f.lane)+'</span>':"")+(late?'<span class="bd late">Late</span>':"")+'</div>'+
+    h+='<section class="now'+(doing?" doing":"")+'" aria-label="Now"><div class="kk">'+(doing?'<span class="wk">Working on this</span>':'<span>Now</span>')+'<span>·</span><span>'+(f.quarter?esc(f.quarter)+' '+esc(f.theme||""):"Anytime")+'</span>'+(f.lane?'<span>·</span><span>'+esc(f.lane)+'</span>':"")+(late?'<span class="bd late">Late</span>':"")+'</div>'+
       '<h2>'+esc(f.title)+'</h2><div class="meta'+(late?" late":"")+'">'+esc(when(f))+'</div>'+
       '<div class="btns">'+(doing?'<div class="on-it">You\'re on it</div>':'<button type="button" class="pri" data-a="doing" data-id="'+esc(f.id)+'">Working on this</button>')+
       '<button type="button" data-a="done" data-id="'+esc(f.id)+'"'+(doing?' class="pri" style="grid-column:auto"':'')+'>Done</button><button type="button" class="ghost" data-a="skip">Not now</button></div></section>';
@@ -6786,7 +6786,7 @@ function render(){
   }else if(P.length)h+='<div class="empty">Every item on the 2027 plan is done.</div>';
   for(const Q of QS){const L=P.filter(x=>x.quarter===Q);if(!L.length)continue;const th=(L.find(x=>x.theme)||{}).theme||"",dn=L.filter(x=>x.status==="done").length;
     h+='<h3 class="qh"><span><b>'+Q+'</b> · '+esc(th)+'</span><em>'+dn+' of '+L.length+' done</em></h3>'+L.map(x=>row(x,f)).join("")}
-  const other=P.filter(x=>!QS.includes(x.quarter));if(other.length)h+='<h3 class="qh"><span><b>No quarter</b></span></h3>'+other.map(x=>row(x,f)).join("");
+  const other=P.filter(x=>!QS.includes(x.quarter));if(other.length){const dn=other.filter(x=>x.status==="done").length;h+='<h3 class="qh"><span><b>Anytime</b> · running to-do</span><em>'+dn+' of '+other.length+' done</em></h3>'+other.map(x=>row(x,f)).join("")}
   const H=items.filter(isHid).sort(ord);
   if(H.length){h+='<button type="button" class="hid" data-a="hid" aria-expanded="'+showHidden+'">'+(showHidden?"Hide":"Show")+' the '+H.length+(H.length===1?' item':' items')+' not in the business plan</button>';
     if(showHidden)h+='<p class="hidnote">OCI, Ascend, fitness, life and side projects. They stay on your calendar and don\'t count toward the plan.</p><div class="hidden-list">'+H.map(x=>row(x,null)).join("")+'</div>'}
@@ -6805,7 +6805,7 @@ async function setStatus(x,st,quiet){if(!db||!root){toast("Couldn't reach HQ. Tr
     await saveItem(x,st==="done"?{status:"done",doneAt:new Date().toISOString()}:{status:st});
     const evOk=await saveEvent(x,{status:st==="done"?"done":"set"});
     if(st==="done")skip=0;
-    if(!quiet)toast((st==="done"?"Done: ":st==="doing"?"Working on: ":"Reopened: ")+x.title.slice(0,40)+(evOk?"":" (its calendar event wasn't found)"),
+    if(!quiet)toast((st==="done"?"Done: ":st==="doing"?"Working on: ":"Reopened: ")+x.title.slice(0,40)+(evOk||!x.due?"":" (its calendar event wasn't found)"),
       ()=>Promise.all(Object.entries(prev).map(([id,s])=>{const y=items.find(z=>z.id===id);return y?saveItem(y,{status:s}).then(()=>saveEvent(y,{status:s==="done"?"done":"set"})):null})).then(()=>toast("Undone.")).catch(()=>toast("Couldn't undo. Try again.")));
   }catch(e){toast("Couldn't save. Try again.")}}
 function openSheet(h){$("pane").innerHTML=h;$("sheet").classList.add("on");document.body.classList.add("sheet-open")}
@@ -6814,38 +6814,43 @@ const THEME={Q1:"Intention",Q2:"Ball Out",Q3:"Simplify",Q4:"Live"},LANES=["Work"
 const KIND={Team:"Team",Systems:"Team",Fitness:"Training",Life:"Personal"};
 const qOf=d=>{const m=/^(\d{4})-(\d\d)/.exec(d||"");if(!m)return"Q1";if(+m[1]<2027)return"Q1";if(+m[1]>2027)return"Q4";return"Q"+Math.ceil(+m[2]/3)};
 const opt=(L,v)=>L.map(o=>'<option'+(o===v?" selected":"")+'>'+esc(o)+'</option>').join("");
+const evDoc=(x,id,now)=>({date:x.due,kind:KIND[x.lane]||"Other",note:evNote(x),title:"Roadmap: "+x.title,allDay:true,status:x.status==="done"?"done":"set",roadmap:id,createdAt:now});
 const evNote=x=>"Roadmap step ("+[x.quarter,x.theme].filter(Boolean).join(" ")+(x.lane?", "+x.lane:"")+").";
 function editor(x){editing=x?x.id:"new";const late=x&&isLate(x);
   const q=x?x.quarter||"Q1":"",th=x?x.theme||"":"",ln=x?x.lane||"Work":"Work";
-  openSheet('<h3>'+(x?"Roadmap item":"Add to the roadmap")+'</h3>'+(x?'<p>'+esc(x.quarter||"")+' '+esc(x.theme||"")+(x.lane?' · '+esc(x.lane):"")+(x.status==="done"?" · done":x.status==="doing"?" · working on it":late?" · late":"")+'</p>':'<p>It also goes on your HQ Calendar as an all-day item.</p>')+
+  openSheet('<h3>'+(x?"Roadmap item":"Add to the roadmap")+'</h3>'+(x?'<p>'+esc(x.quarter||"")+' '+esc(x.theme||"")+(x.lane?' · '+esc(x.lane):"")+(x.status==="done"?" · done":x.status==="doing"?" · working on it":late?" · late":"")+'</p>':'<p>Give it a due date to put it on your HQ Calendar, or leave it blank for your running to-do list.</p>')+
   '<label class="fl">Title<textarea id="eT" maxlength="240" placeholder="Book the Q2 team offsite">'+esc(x?x.title:"")+'</textarea></label>'+
-  '<div class="two"><label class="fl">Due<input id="eD" type="date" value="'+esc(x?x.due||"":"")+'"></label><label class="fl">Lane<select id="eL">'+opt(LANES.includes(ln)?LANES:[ln,...LANES],ln)+'</select></label></div>'+
-  '<div class="two"><label class="fl">Quarter<select id="eQ"><option value="">From the date</option>'+opt(["Q1","Q2","Q3","Q4"],q)+'</select></label><label class="fl">Theme<input id="eH" autocomplete="off" value="'+esc(th)+'" placeholder="From the quarter"></label></div>'+
-  (x?'<p>Changes here also change its calendar event.</p>':"")+
+  '<div class="two"><label class="fl">Due (optional)<input id="eD" type="date" value="'+esc(x?x.due||"":"")+'"></label><label class="fl">Lane<select id="eL">'+opt(LANES.includes(ln)?LANES:[ln,...LANES],ln)+'</select></label></div>'+
+  '<div class="two"><label class="fl">Quarter<select id="eQ"><option value="">'+(x&&!x.due?"Anytime":"From the date")+'</option>'+opt(["Q1","Q2","Q3","Q4"],x&&!x.due&&!x.quarter?"":q)+'</select></label><label class="fl">Theme<input id="eH" autocomplete="off" value="'+esc(th)+'" placeholder="From the quarter"></label></div>'+
+  (x?'<p>'+(x.due?"Changes here also change its calendar event. Clear the date to take it off the calendar.":"Add a date to put it on your calendar.")+'</p>':"")+
   '<div class="acts"><button type="button" class="pri" data-a="save">'+(x?"Save":"Add it")+'</button>'+
   (x?(x.status==="done"?'<button type="button" data-a="reopen" data-id="'+esc(x.id)+'">Not done yet</button>':'<button type="button" data-a="done" data-id="'+esc(x.id)+'">Done</button>'+(x.status==="doing"?"":'<button type="button" data-a="doing" data-id="'+esc(x.id)+'">Working on this</button>')):"")+
   '<button type="button" class="ghost" data-a="x">Close</button></div>'+
   (x?'<div class="acts"><button type="button" class="rm" data-a="rm" data-id="'+esc(x.id)+'">Remove from the roadmap</button></div>':""))}
 function readForm(){const t=$("eT").value.replace(/\s+/g," ").trim(),d=$("eD").value,L=$("eL").value;
-  if(!t){toast("Give it a title.");return null}if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){toast("Pick a due date.");return null}
-  const Q=$("eQ").value||qOf(d),H=$("eH").value.replace(/\s+/g," ").trim()||THEME[Q]||"";return{title:t,due:d,quarter:Q,theme:H,lane:L}}
+  if(!t){toast("Give it a title.");return null}if(d&&!/^\d{4}-\d{2}-\d{2}$/.test(d)){toast("Pick a date, or leave it blank.");return null}
+  const Q=$("eQ").value||(d?qOf(d):""),H=$("eH").value.replace(/\s+/g," ").trim()||THEME[Q]||"";return{title:t,due:d,quarter:Q,theme:H,lane:L}}
 // A new item slots in by its due date, so Now keeps going in date order.
-function orderFor(due){const L=items.slice().sort(ord);const i=L.findIndex(x=>(x.due||"")>due);
+function orderFor(due){const L=items.slice().sort(ord);const i=due?L.findIndex(x=>x.due&&x.due>due):-1;
   if(i<0)return(L.length?Math.floor(+L[L.length-1].order||L.length)+1:1);const nx=+L[i].order||1,pv=i>0?+L[i-1].order||0:0;return Math.round((pv+nx)/2*1000)/1000}
 async function addItem(f){const max=items.reduce((m,x)=>{const n=+(/^rm-(\d+)$/.exec(x.id)||[])[1];return n>m?n:m},0);
   const id="rm-"+String(max+1).padStart(2,"0"),calId="roadmap-"+id,now=new Date().toISOString();
   const it={order:orderFor(f.due),quarter:f.quarter,theme:f.theme,lane:f.lane,due:f.due,title:f.title,status:"todo",calId,hidden:false,createdAt:now,via:"tab"};
   await db.doc("items/"+id).set(it);
-  let ok=true;try{await root.doc("apps/cal/events/"+calId).set({date:f.due,kind:KIND[f.lane]||"Other",note:evNote(it),title:"Roadmap: "+f.title,allDay:true,status:"set",roadmap:id,createdAt:now})}catch(e){ok=false}
+  let ok=true;if(f.due){try{await root.doc("apps/cal/events/"+calId).set(evDoc(it,id,now))}catch(e){ok=false}}
   return ok}
 async function saveEdit(){
   const f=readForm();if(!f)return;
-  if(editing==="new"){try{const ok=await addItem(f);closeSheet();skip=0;toast(ok?"Added, calendar too.":"Added. The calendar event didn't save.")}catch(err){toast("Couldn't save. Try again.")}return}
+  if(editing==="new"){try{const ok=await addItem(f);closeSheet();skip=0;toast(!f.due?"Added to your running to-do.":ok?"Added, calendar too.":"Added. The calendar event didn't save.")}catch(err){toast("Couldn't save. Try again.")}return}
   const x=items.find(y=>y.id===editing);if(!x)return closeSheet();
   const p={},e={};for(const k of ["title","due","quarter","theme","lane"])if(f[k]!==(x[k]||""))p[k]=f[k];
   if(p.title)e.title="Roadmap: "+p.title;if(p.due)e.date=p.due;if(p.lane)e.kind=KIND[p.lane]||"Other";if(p.quarter||p.theme||p.lane)e.note=evNote({...x,...p});
   if(!Object.keys(p).length){closeSheet();return}
-  try{await saveItem(x,p);const ok=Object.keys(e).length?await saveEvent(x,e):true;closeSheet();toast(ok?"Saved, calendar too.":"Saved. Its calendar event wasn't found.")}catch(err){toast("Couldn't save. Try again.")}}
+  try{await saveItem(x,p);const id=x.calId||("roadmap-"+x.id),y={...x,...p};let msg="Saved.";
+    if(!f.due&&x.due){if(cal[id])await root.doc("apps/cal/events/"+id).delete();msg="Saved. It's off the calendar now."}
+    else if(f.due&&!cal[id]){if(!x.calId)await saveItem(x,{calId:id});await root.doc("apps/cal/events/"+id).set(evDoc(y,x.id,new Date().toISOString()));msg="Saved, and it's on your calendar now."}
+    else if(f.due&&Object.keys(e).length){await saveEvent(x,e);msg="Saved, calendar too."}
+    closeSheet();toast(msg)}catch(err){toast("Couldn't save. Try again.")}}
 async function removeItem(x){const id=x.calId||("roadmap-"+x.id),evData=cal[id]?JSON.parse(JSON.stringify(cal[id])):null,itData={...x};delete itData.id;
   try{await db.doc("items/"+x.id).delete();if(evData)await root.doc("apps/cal/events/"+id).delete();closeSheet();skip=0;
     toast("Removed: "+x.title.slice(0,40),()=>db.doc("items/"+x.id).set(itData).then(()=>evData?root.doc("apps/cal/events/"+id).set(evData):null).then(()=>toast("Put back.")).catch(()=>toast("Couldn't put it back. Try again.")))}
