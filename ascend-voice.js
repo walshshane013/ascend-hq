@@ -10,6 +10,7 @@
   const FN = "https://sydpdrhkvwrztadrvirp.supabase.co/functions/v1/ascend-voice";
   const KEY = "asc.voice.v1", IDLE_MS = 30 * 60 * 1000;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const crumb = (stage, extra) => { try { window.__ascCrumb && window.__ascCrumb("voice_" + stage, extra); } catch (e) {} };
 
   const css = `#avc{position:fixed;inset:0;z-index:2147483000;background:#000;color:#f5f5f7;display:none;flex-direction:column;
   font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}
@@ -55,7 +56,7 @@ body.sheet-open #avcfab,body.ab-typing #avcfab,body.avc-open #avcfab{display:non
   const mount = () => { if (!el.isConnected) document.body.appendChild(el); if (!fab.isConnected) document.body.appendChild(fab); };
   const screenName = () => { const a = document.querySelector("#appbar a[aria-current]"); const t = a && a.textContent.replace(/\d+$/, "").trim(); return document.body.classList.contains("tabbed") && t ? t : "Home"; };
 
-  let unlocked = false, history = [], open = false, state = "idle", rec = null, heard = "", kb = !SR, misses = 0, busy = false, wake = null, autoT = 0, voice = null;
+  let failed = false, unlocked = false, history = [], open = false, state = "idle", rec = null, heard = "", kb = !SR, misses = 0, busy = false, wake = null, autoT = 0, voice = null;
   try { const s = JSON.parse(sessionStorage.getItem(KEY) || "null"); if (s && Date.now() - s.at < IDLE_MS) history = s.history || []; } catch (e) {}
   const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), history })); } catch (e) { history = history.slice(-40); } };
   const set = (s, msg) => { state = s; el.dataset.s = s; ui.st.textContent = msg != null ? msg : { listening: "Listening…", thinking: "Thinking…", speaking: "", idle: kb ? "Tap the keyboard mic and talk" : "Tap the circle to talk" }[s] || ""; };
@@ -85,20 +86,25 @@ body.sheet-open #avcfab,body.ab-typing #avcfab,body.avc-open #avcfab{display:non
     if (!open || busy) return;
     if (kb) { set("idle"); try { ui.box.focus(); } catch (e) {} return; }
     stopRec(); heard = ""; set("listening");
-    const r = new SR(); rec = r;
+    let r; try { r = new SR(); } catch (e) { crumb("sr_new", { m: String(e.message || e).slice(0, 80) }); toKb(NOMIC); return; }
+    rec = r; let heardAudio = false;
     r.lang = navigator.language || "en-US"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
     r.onstart = () => set("listening");
+    r.onaudiostart = r.onsoundstart = r.onspeechstart = () => { heardAudio = true; };
     r.onresult = (ev) => { let fin = "", tmp = ""; for (let i = 0; i < ev.results.length; i++) { const x = ev.results[i]; if (x.isFinal) fin += x[0].transcript; else tmp += x[0].transcript; } heard = fin || heard; ui.you.textContent = (fin || tmp) ? "“" + (fin || tmp) + "”" : ""; if (tmp && !fin) heard = tmp; };
-    r.onerror = (ev) => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed" || ev.error === "audio-capture") { toKb("The live mic isn't available here, so use your keyboard's mic. I'll still talk back."); } };
+    r.onerror = (ev) => { crumb("sr_err", { e: String(ev.error || "") }); if (ev.error !== "no-speech" && ev.error !== "aborted") { failed = true; toKb(NOMIC); } };
     r.onend = () => {
       if (rec !== r) return; rec = null;
       const t = heard.trim();
       if (t) { misses = 0; send(t); return; }
       if (!open || kb || state === "thinking") return;
+      // The phone never opened the mic (iPhone home-screen apps often can't): use the keyboard's mic instead.
+      if (!heardAudio) { crumb("sr_silent"); toKb(NOMIC); return; }
       if (++misses < 3) listen(); else { misses = 0; set("idle"); }
     };
-    try { r.start(); } catch (e) { toKb("The live mic isn't available here, so use your keyboard's mic."); }
+    try { r.start(); } catch (e) { crumb("sr_start", { m: String(e.message || e).slice(0, 80) }); toKb(NOMIC); }
   };
+  const NOMIC = "The live mic doesn't work in this app, so tap the box and use your keyboard's mic. I'll still talk back.";
   const toKb = (why) => { kb = true; el.classList.add("kbm"); stopRec(); set("idle", why || ""); try { ui.box.focus(); } catch (e) {} };
 
   /* thinking: the edge function */
@@ -119,7 +125,7 @@ body.sheet-open #avcfab,body.ab-typing #avcfab,body.avc-open #avcfab{display:non
       const r = await fetch(FN, { method: "POST", headers: { authorization: "Bearer " + tok, "content-type": "application/json" },
         body: JSON.stringify({ said: text, history, now: new Date().toISOString(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, context: context() }) });
       out = await r.json().catch(() => null);
-      if (!r.ok) err = (out && out.code) || "error";
+      if (!r.ok) { err = (out && out.code) || "error"; crumb("fn_err", { code: err, st: String(r.status) }); }
     } catch (e) { err = String(e.message || e) === "signed out" ? "signed_out" : "offline"; }
     busy = false;
     if (err) {
@@ -142,6 +148,7 @@ body.sheet-open #avcfab,body.ab-typing #avcfab,body.avc-open #avcfab{display:non
 
   /* open, close */
   const openChat = async () => {
+    crumb("open", { sr: SR ? "1" : "0", scr: screenName() });
     mount(); open = true; el.classList.add("on"); document.body.classList.add("avc-open"); el.classList.toggle("kbm", kb); ui.you.textContent = ""; ui.chg.textContent = "";
     try { wake = navigator.wakeLock ? await navigator.wakeLock.request("screen") : null; } catch (e) { wake = null; }
     // Speaking inside the tap unlocks the phone's voice for the rest of the chat.
