@@ -1921,11 +1921,13 @@ pre.cal{white-space:pre-wrap;font:15px/1.5 Manrope,sans-serif;margin:0}
 .prl{margin:4px 0;color:var(--am);font-weight:800}.flg{margin:4px 0;color:#ff8fb8}.nt{margin:4px 0}
 .donebar{display:flex;justify-content:space-between;align-items:center;gap:8px;border-color:var(--tl)}
 #rIn{min-height:44px;resize:vertical}
+.calQ{position:relative;z-index:2;margin-top:8px;min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid var(--tl);background:rgba(0,0,0,.45);color:#fff;font-weight:800;font-size:14px;letter-spacing:.02em}
+.calQ:disabled{opacity:.6}
 
 .app-body{min-height:0!important}
 </style><div class="app-body">
 <header class="hero" id="hero"><div class="scene"><svg id="scn" aria-hidden="true"></svg></div>
-  <div class="over"><div class="wrap"><div class="kick" id="kick">EB&amp;WSDH · World Tour</div><h1 id="stop">Loading…</h1></div>
+  <div class="over"><div class="wrap"><div class="kick" id="kick">EB&amp;WSDH · World Tour</div><h1 id="stop">Loading…</h1><button type="button" class="calQ" id="calQ" aria-label="Calibrate with your coach">⟳ Calibrate</button></div>
   <div class="wrap"><div class="counts" id="counts"></div></div></div></header>
 <nav class="wrap tabs" id="tabs"><a href="#tonight" id="t-tonight">Tonight</a><a href="#tour" id="t-tour">Tour</a><a href="#lifts" id="t-lifts">Records</a><a href="#hyrox" id="t-hyrox">Hyrox</a><a href="#stats" id="t-stats">Stats</a><a href="#me" id="t-me">Me</a></nav>
 
@@ -5555,7 +5557,7 @@ function coachCard(o){const w=wkIdx(sel),K=PG().weeks[w],c=dayCall(sel,o),nt=PG(
 const nextWk=()=>{const d=dow(TODAY);return wkIdx(d>=5?add(monOf(TODAY),7):monOf(TODAY))};
 async function review(auto){if(rvBusy)return;const sample_=sample;const out=$("cal");if(!sample_){if(out)out.textContent="The coach review needs the app open on your phone or laptop.";return}
   rvBusy=true;clearTimeout(calNT);await saveCalN();const myN=(calN.text||"").trim(),nw=nextWk(),G=PG();if(nw<0||nw>=G.weeks.length){rvBusy=false;return}
-  if(out)out.textContent=auto?"Your coach is reviewing the week…":"Reviewing…";const b=$("calBtn");if(b)b.disabled=true;
+  if(out)out.textContent=auto?"Your coach is reviewing the week…":"Reviewing…";const b=$("calBtn");if(b)b.disabled=true;const bq=$("calQ");if(bq){bq.disabled=true;bq.textContent="Calibrating…"}
   const recent=sorted().filter(d=>d>=add(TODAY,-14)).map(d=>{const l=logs[d];return{date:d,title:l.title,miles:l.miles,time:l.time,cardio:l.cardio,feel:l.feel,pain:l.pain,notes:l.notes,sets:Object.fromEntries(Object.entries(l.sets||{}).map(([k,v])=>[k,v.filter(isDone).map(x=>[x.w,x.r,x.rpe].filter(y=>y!==""&&y!=null).join("/"))]))}});
   const wk=i=>({week:i,monday:add(START,i*7),...G.weeks[i]});const ahead=[nw,nw+1,nw+2].filter(i=>i<G.weeks.length).map(wk);
   const prompt=`You are Shane's Hyrox coach: you podiumed Hyrox, qualified for Boston, and keep a strong, lean physique. You are reviewing his last two weeks and adjusting the next weeks of his program.
@@ -5563,6 +5565,7 @@ Goal: Hyrox San Diego May 14 2027, men's open doubles with Jake, target 57:00 (r
 Current targets: ${JSON.stringify(G.targets)}. Checkpoints: ${JSON.stringify(G.checkpoints)}.
 Weeks you may change (r = run miles [Mon,Wed,Fri,Sat,Sun]; wed = Wednesday erg set; sat = Saturday Hyrox session; sun = long-run note; focus = one-line week focus): ${JSON.stringify(ahead)}.
 Logs, last 14 days (sets as weight/reps/rpe): ${JSON.stringify(recent)}.
+Read every set exactly as logged. A set with fewer reps than the lift's working range (for example 245/2/9.5 on Flat bench, whose range is 6-10) is a heavy top set: name it as weight x reps, use it for strength, and never call it a set in the range or let its RPE hold the working weight. Base working-weight changes on the sets inside the range.
 Garmin recovery, last 14 nights: ${JSON.stringify([...rec].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,14))}.
 ${myN?`Shane's own notes for next week: """${myN}""". Follow them unless one risks the foot; say so if you don't.\n`:""}Rules: change only what the data justifies; it is fine to change nothing. Weekly run total may rise at most 10% over the previous week's planned total; any decrease is allowed. Never change race dates or phases. Keep text short and concrete.
 Reply with ONLY this JSON, no prose around it:
@@ -5579,7 +5582,7 @@ Reply with ONLY this JSON, no prose around it:
     await savePG(n=>{n.prev={weeks:AP.clone(G.weeks),targets:Object.fromEntries(Object.keys(tg).map(k=>[k,G.targets[k]])),notes:AP.clone(G.notes||{}),rev:G.rev||0};for(const[i,f,v] of ok)n.weeks[i]={...n.weeks[i],[f]:v};n.targets={...n.targets,...tg};n.notes={...(n.notes||{}),[nw]:note};n.reviewed=nw},ent.reverse());
     cal={text:note.text+(note.flag?"\n\nWatch: "+note.flag:""),date:TODAY,notes:myN};if(db)try{await db.doc("meta/calibration").set(cal)}catch(e){}if(out)out.textContent=cal.text}
   catch(e){if(out)out.textContent=e&&e.code==="not_granted"?"The coach review is off for this page.":"Couldn't finish the review right now. Your plan is unchanged."}
-  rvBusy=false;if(b)b.disabled=false;render()}
+  rvBusy=false;if(b)b.disabled=false;if(bq){bq.disabled=false;bq.textContent="⟳ Calibrate"}render()}
 async function undoReview(){const G=PG();if(!G.prev)return;await savePG(n=>{n.weeks=G.prev.weeks;n.targets={...n.targets,...(G.prev.targets||{})};n.notes=G.prev.notes;n.reviewed=null;delete n.prev},[{by:"you",what:"Undid the last coach review",why:"Your call"}]);toast("Review undone")}
 function autoReview(){const nw=nextWk(),d=dow(TODAY),h=new Date().getHours();if(!sample||!logsReady||nw<0||nw>=PG().weeks.length)return;if(PG().reviewed===nw)return;
   if(!((d===6&&h>=17)||d<=1))return;const k="rv"+nw+TODAY;try{if(localStorage.getItem(k))return;localStorage.setItem(k,"1")}catch(e){}review(true)}
@@ -5664,15 +5667,21 @@ function trendsHtml(){return`<h2 class="sh">Lifting volume <span>lb lifted per w
 const sorted=()=>Object.keys(logs).sort();
 function prevSets(ex,before){for(const d of sorted().filter(d=>d<before).reverse()){const s=logs[d].sets&&logs[d].sets[ex];if(s&&s.some(x=>+x.w||+x.r))return{d,s}}return null}
 const PAINW=/\b(pain|painful|hurt|hurts|hurting|sharp|tweak|tweaked|flare|flared|swollen|ache|ached|aches|aching|achy|pinch|pinched|throb\w*|numb)\b/i;
-function suggest(ex,before){const o=suggest0(ex,before),p=prevSets(ex,before);if(!p)return o;const L=logs[p.d]||{},S_=p.s;
+function suggest(ex,before){const o=suggest0(ex,before),p=prevSets(ex,before);if(!p)return o;const L=logs[p.d]||{},S0=p.s;
+  /* judge the working sets: a heavy single, double or triple below the rep range is its own thing, not a set "in range" */
+  const lo=STATION.has(ex)||HOLD.has(ex)?0:RANGE(ex)[0],wkS=S0.filter(x=>!lo||!+x.r||+x.r>=lo),onlyHeavy=!!lo&&!wkS.length,S_=onlyHeavy?[]:wkS;
   const rp=S_.map(x=>+x.rpe).filter(Boolean),mx=rp.length?Math.max(...rp):0,avg=rp.length?rp.reduce((a,b)=>a+b,0)/rp.length:0;
-  const nt=[(L.exNotes||{})[ex],...S_.map(x=>x.n)].filter(Boolean).join(" "),pm=nt.match(PAINW),w=Math.max(0,...S_.map(x=>+x.w||0)),side=S_.some(x=>x.ps)?" per side":"";
-  if(pm){o.txt=`Your notes said "${pm[0].toLowerCase()}" last time: go lighter or swap it`;o.w=w?Math.round(w*.8/5)*5:o.w;return o}
+  const nt=[(L.exNotes||{})[ex],...S0.map(x=>x.n)].filter(Boolean).join(" "),pm=nt.match(PAINW),w=Math.max(0,...S_.map(x=>+x.w||0)),side=S0.some(x=>x.ps)?" per side":"";
+  if(pm){const pw=w||+o.w||0;o.txt=`Your notes said "${pm[0].toLowerCase()}" last time: go lighter or swap it`;o.w=pw?Math.round(pw*.8/5)*5:o.w;return o}
   if(!STATION.has(ex)&&!HOLD.has(ex)&&(mx>=9.5||avg>=9)){o.txt=`RPE ${mx} last time: hold ${w?w+" × ":""}${o.r||RANGE(ex)[0]}${side}, don't add yet`;o.w=w||o.w;return o}
   if(side&&!/per side/.test(o.txt))o.txt+=side;if(rp.length)o.txt+=` · last RPE ${mx}`;return o}
 function suggest0(ex,before){if(STATION.has(ex)||HOLD.has(ex)){const p=prevSets(ex,before);return{txt:p?`Last: ${p.s.map(x=>(x.w?x.w+unitOf(ex)[0]+" ":"")+(x.r?x.r+"s":"")).join(", ")}`:"Log distance and time",w:p?p.s[0].w:"",r:""}}
   const p=prevSets(ex,before),[lo,hi]=RANGE(ex);if(!p)return{txt:`Pick a weight for ${lo}–${hi}`,w:"",r:""};
-  const ws=p.s.filter(x=>+x.r),w=Math.max(0,...ws.map(x=>+x.w||0)),minR=Math.min(...ws.map(x=>+x.r)),allTop=ws.every(x=>+x.r>=hi);
+  const all=p.s.filter(x=>+x.r),hv=all.filter(x=>+x.r<lo&&+x.w),wk=all.filter(x=>+x.r>=lo),r5=v=>Math.round(v/5)*5;
+  const top=hv.length?hv.reduce((a,b)=>e1(+b.w,+b.r)>e1(+a.w,+a.r)?b:a):null,topT=top?`${top.w} × ${top.r}${top.rpe?" @ RPE "+top.rpe:""}`:"";
+  if(top&&!wk.length){const tw=r5(e1(+top.w,+top.r)/(1+(lo+2)/30));return{txt:`Heavy ${topT} last time, not a ${lo}–${hi} set. For ${lo}–${hi}, start ~${tw}`,w:tw,r:lo}}
+  const o=suggR(ex,wk.length?wk:all,lo,hi);if(top)o.txt+=` · heavy ${topT}`;return o}
+function suggR(ex,ws,lo,hi){const w=Math.max(0,...ws.map(x=>+x.w||0)),minR=Math.min(...ws.map(x=>+x.r)),allTop=ws.every(x=>+x.r>=hi);
   if(!PUSH.has(ex))return{txt:`Hold ${w?w+" × ":""}${lo}–${hi}`,w,r:Math.max(lo,Math.min(hi,minR))};
   if(!w)return{txt:`Aim ${Math.min(hi+2,minR+1)} reps`,w:"",r:Math.min(hi+2,minR+1)};
   const inc=LOWER.has(ex)?10:5;return allTop?{txt:`Push → ${w+inc} × ${lo}+`,w:w+inc,r:lo}:minR<lo?{txt:`Hold ${w}, own ${lo}+`,w,r:lo}:{txt:`Push → ${w} × ${Math.min(hi,minR+1)}`,w,r:Math.min(hi,minR+1)}}
@@ -5795,8 +5804,8 @@ function drawRec(){const s=$("rc");if(!s)return;const W_=s.clientWidth,H_=s.clie
 
 /* ---------- me ---------- */
 function me(){const L=[...body].sort((a,b)=>b.date.localeCompare(a.date));
-  $("v-me").innerHTML=`<h2 class="sh">Motion</h2><div class="chips"><button class="chip${S.motion==="chill"?" on":""}" data-mo="chill">Chill · slow glow</button><button class="chip${S.motion==="stage"?" on":""}" data-mo="stage">Main stage · lasers + drops</button></div>
-  <h2 class="sh">Weekly coach review <span>Sunday evenings</span></h2><div class="card"><pre class="cal" id="cal">${esc(cal?cal.text:"Your coach reviews the week every Sunday evening and rewrites the next weeks. Changes show under Tour.")}</pre><p class="hint">${cal?"Updated "+esc(cal.date):""}</p><label class="hint" for="calN" style="display:block;margin-top:10px">Your notes and suggestions for next week. The coach follows these, and they stay here until you change them.</label><textarea id="calN" rows="3" placeholder="e.g. foot felt fine, add lunges. Keep Tuesday light." style="width:100%;font-size:16px;margin-top:6px">${esc(calN.text||"")}</textarea><p class="hint" id="calNs">${calN.updatedAt?"Saved "+esc(fd(calN.updatedAt.slice(0,10))):""}</p><div class="row"><button class="pri" id="calBtn">Run the review now</button></div></div>
+  $("v-me").innerHTML=`<h2 class="sh" id="calCard">Calibrate with your coach <span>any time, and every Sunday evening</span></h2><div class="card"><pre class="cal" id="cal">${esc(cal?cal.text:"Tap Calibrate any time and your coach reviews your recent training and rewrites the next weeks. It also runs every Sunday evening. Changes show under Tour.")}</pre><p class="hint">${cal?"Updated "+esc(cal.date):""}</p><label class="hint" for="calN" style="display:block;margin-top:10px">Your notes and suggestions for next week. The coach follows these, and they stay here until you change them.</label><textarea id="calN" rows="3" placeholder="e.g. foot felt fine, add lunges. Keep Tuesday light." style="width:100%;font-size:16px;margin-top:6px">${esc(calN.text||"")}</textarea><p class="hint" id="calNs">${calN.updatedAt?"Saved "+esc(fd(calN.updatedAt.slice(0,10))):""}</p><div class="row"><button class="pri" id="calBtn">Calibrate now</button></div></div>
+  <h2 class="sh">Motion</h2><div class="chips"><button class="chip${S.motion==="chill"?" on":""}" data-mo="chill">Chill · slow glow</button><button class="chip${S.motion==="stage"?" on":""}" data-mo="stage">Main stage · lasers + drops</button></div>
   <h2 class="sh">Playlists <span>paste Spotify or Apple Music links</span></h2><div class="card">${PLK.map(([k,l])=>`<label class="fl" style="margin-top:6px">${l}<input data-pl="${k}" inputmode="url" placeholder="https://open.spotify.com/playlist/…" value="${esc((S.playlists||{})[k]||"")}"></label>`).join("")}</div>
   <h2 class="sh">Foot prehab list <span>one per line</span></h2><div class="card"><textarea id="phList" rows="6">${esc((S.prehab||PREHAB0).join("\n"))}</textarea><div class="row"><button class="sec" id="phSave">Save list</button></div></div>
   <h2 class="sh">Weekly check-in</h2><div class="card"><div class="f2"><label class="fl">Weight (lb)<input id="wW" type="number" inputmode="decimal" step="0.1"></label><label class="fl">Waist (in)<input id="wZ" type="number" inputmode="decimal" step="0.1"></label></div><div class="row"><button class="pri" id="wAdd">Save check-in</button></div><p class="hint">Same day each week, ideally Sunday morning. Progress photos stay in your camera roll.</p></div>
@@ -6140,6 +6149,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   else if(b.id==="bAdd"){const v=tsec($("bT").value.trim());if(!v){toast("Enter a time like 4:35");return}const x={date:$("bD").value||TODAY,station:$("bS").value,value:v,note:$("bN").value.trim()},id="b"+Date.now();bench.push({id,...x});render();if(db)try{await db.doc("bench/"+id).set(x)}catch(err){toast("Couldn't save.")}}
   else if(b.id==="wAdd"){const w=+$("wW").value,z=+$("wZ").value;if(!w&&!z)return;const x={date:TODAY,weight:w||null,waist:z||null};body=body.filter(y=>y.date!==TODAY);body.push({id:TODAY,...x});render();if(db)try{await db.doc("body/"+TODAY).set(x)}catch(err){toast("Couldn't save.")}}
   else if(b.id==="calBtn")review(false);
+  else if(b.id==="calQ"){if(view!=="me")location.hash="me";setTimeout(()=>{const c=$("calCard");if(c)c.scrollIntoView({behavior:"smooth",block:"start"});review(false)},300)}
   else if(b.id==="useSwap")useSwap(sel);
   else if(b.dataset.trs){trSt=b.dataset.trs;render();}
   else if(b.id==="mrAdd"){const k=$("mrK").value.trim(),v=$("mrV").value.trim();if(!k||!v){toast("Add what it was and the result");return}const x={kind:k,value:v,date:$("mrD").value||TODAY,note:$("mrN").value.trim()},id="r"+Date.now();manRec.push({id,...x});render(true);if(db)try{await db.doc("records/"+id).set(x)}catch(err){toast("Couldn't save.")}toast("Record saved")}
@@ -6888,7 +6898,7 @@ const QLH={cal:"A meeting to add, move or cancel. For example: JD review Thu 2pm
   fundraising:"A gift, an ask or a thank-you. For example: $50 from Mike, thanked.",health:"How you feel, a meal, a workout or a weigh-in."};
 const LBL=Object.fromEntries(LABELS),ql=document.getElementById("ql"),qlx=document.getElementById("qlx"),qls=document.getElementById("qls"),qlm=document.getElementById("qlm"),qlt=document.getElementById("qlt");
 let qlFor="",qlLast=null,qlT=0,qlBase="",rdb=null;
-const BUILD="2026-12-20T22:00",upd=document.getElementById("upd");
+const BUILD="2026-12-21T12:20",upd=document.getElementById("upd");
 upd.addEventListener("click",()=>{upd.textContent="Reloading…";try{realLoc.reload()}catch(e){location.reload()}});
 Promise.resolve(realWin.claude&&realWin.claude.use?realWin.claude.use("db"):null).then(d=>{rdb=d;
   if(d&&d.collection)try{d.collection("inbox").onSnapshot(x=>{inboxAll=x.docs.map(y=>({id:y.id,...y.data()}));if(ql.classList.contains("on"))qlRecent()},()=>{})}catch(e){}
