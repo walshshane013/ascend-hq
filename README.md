@@ -29,3 +29,10 @@ On a screen 901px or wider with a mouse or trackpad, the bottom bar is hidden an
 
 ## Search (computer menu)
 The computer menu has a search box: tab names first, then matching roadmap items, COIs, OCI cases, calendar events, seminar tasks, LinkedIn posts and fundraising asks. Picking one opens its tab, and the record itself where the tab supports `#rec-<id>`.
+
+## Google Calendar and Google Tasks sync
+Shane's personal Google Calendar is his main calendar (Dec 21, 2026). HQ keeps it in step:
+- **HQ → Google Calendar:** every event in `apps/cal/events` (typed, by voice, by the router) goes to his primary Google Calendar. Canceled events are removed; past events aren't copied. The `roadmap-*` events are skipped, because Roadmap items show as tasks instead.
+- **HQ → Google Tasks:** every visible Roadmap item (`apps/roadmap/items`, same hidden rule as the tab) goes to the Google Tasks list "Roadmap", with its due date, so it also shows on the calendar day. Hidden or removed items are taken off.
+- **Google → HQ:** ticking a Roadmap task done (or not done) in Google Tasks marks the item, and its calendar event, done in HQ. Nothing else comes back. A task he deletes in Google stays deleted until the item changes in HQ.
+- **How:** statement triggers on `ascend_docs` (`gsync_ping`) call the edge function `ascend-gsync` on every change to those two collections, and pg_cron job `ascend-gsync` runs it every 10 minutes. It diffs against table `gsync_map` (path → Google id + hash), so unchanged items cost nothing. It talks to Google through a small Apps Script web app in Shane's own Google account (`google/ascend-sync.txt`, Calendar + Tasks advanced services), at secrets `GSYNC_URL` and `GSYNC_KEY` that he set himself. Status: doc `apps/cal/gsync/status`, shown under the Cal tab header with Sync now and the setup steps.

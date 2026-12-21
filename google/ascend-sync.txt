@@ -1,0 +1,115 @@
+/**
+ * Ascend HQ -> Google sync (runs in YOUR personal Google account).
+ * Ascend HQ's server sends this script a list of changes; it writes them to your
+ * Google Calendar (primary) and to a Google Tasks list called "Roadmap", and reads that
+ * list back so a task you tick off in Google shows as done in HQ.
+ * It only touches events it made (tagged "ascendPath") and the "Roadmap" task list.
+ *
+ * Setup: add the services "Google Calendar API" and "Google Tasks API" (Services, +),
+ * run setup() once, copy the key it logs, then Deploy > New deployment > Web app
+ * (Execute as: Me, Who has access: Anyone). Full steps are in Ascend HQ > Cal > Google.
+ */
+var LIST_NAME = 'Roadmap';
+var CAL = 'primary';
+var TZ = 'America/New_York';
+
+function setup() {
+  var p = PropertiesService.getScriptProperties();
+  var k = p.getProperty('KEY');
+  if (!k) {
+    k = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+    p.setProperty('KEY', k);
+  }
+  Calendar.Calendars.get(CAL); // asks for Calendar access
+  listId_();                   // asks for Tasks access and makes the "Roadmap" list
+  Logger.log('GSYNC_KEY (paste this into Supabase): ' + k);
+}
+
+function doGet() {
+  return out_({ ok: true, hello: 'Ascend sync is running' });
+}
+
+function doPost(e) {
+  var req;
+  try { req = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false, error: 'bad json' }); }
+  var key = PropertiesService.getScriptProperties().getProperty('KEY');
+  if (!key || req.key !== key) return out_({ ok: false, error: 'bad key' });
+  var results = (req.ops || []).map(function (op) {
+    try { var r = run_(op) || {}; r.ok = true; return r; }
+    catch (x) { return { ok: false, error: String((x && x.message) || x).slice(0, 300) }; }
+  });
+  return out_({ ok: true, v: 1, results: results });
+}
+
+function out_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function gone_(x) { return /404|410|not found|deleted/i.test(String((x && x.message) || x)); }
+
+function listId_() {
+  var p = PropertiesService.getScriptProperties();
+  var id = p.getProperty('LIST');
+  if (id) { try { Tasks.Tasklists.get(id); return id; } catch (x) {} }
+  var lists = Tasks.Tasklists.list({ maxResults: 100 }).items || [];
+  var found = lists.filter(function (l) { return l.title === LIST_NAME; })[0];
+  id = found ? found.id : Tasks.Tasklists.insert({ title: LIST_NAME }).id;
+  p.setProperty('LIST', id);
+  return id;
+}
+
+function run_(op) {
+  switch (op.op) {
+    case 'ev.upsert': return evUpsert_(op);
+    case 'ev.delete':
+      try { Calendar.Events.remove(CAL, op.gid); } catch (x) { if (!gone_(x)) throw x; }
+      return {};
+    case 'task.list': {
+      var list = listId_(), items = [], tok = null;
+      do {
+        var r = Tasks.Tasks.list(list, { maxResults: 100, showCompleted: true, showHidden: true, pageToken: tok });
+        (r.items || []).forEach(function (t) { items.push({ id: t.id, title: t.title, notes: t.notes || '', status: t.status, due: t.due || '' }); });
+        tok = r.nextPageToken;
+      } while (tok);
+      return { items: items };
+    }
+    case 'task.upsert': {
+      var l = listId_(), b = op.body;
+      if (op.gid) {
+        try {
+          var cur = Tasks.Tasks.get(l, op.gid);
+          if (cur && !cur.deleted) { b.id = op.gid; return { gid: Tasks.Tasks.update(b, l, op.gid).id }; }
+        } catch (x) { if (!gone_(x)) throw x; }
+      }
+      return { gid: Tasks.Tasks.insert(b, l).id };
+    }
+    case 'task.delete':
+      try { Tasks.Tasks.remove(listId_(), op.gid); } catch (x) { if (!gone_(x)) throw x; }
+      return {};
+  }
+  throw new Error('unknown op ' + op.op);
+}
+
+function evUpsert_(op) {
+  var b = op.body;
+  if (op.gid) {
+    try {
+      var cur = Calendar.Events.get(CAL, op.gid);
+      if (cur && cur.status !== 'cancelled') return { gid: Calendar.Events.update(b, CAL, op.gid).id };
+    } catch (x) { if (!gone_(x)) throw x; }
+  }
+  // Made before but the id was lost: find it by its tag.
+  var tag = b.extendedProperties.private.ascendPath;
+  var byTag = Calendar.Events.list(CAL, { privateExtendedProperty: 'ascendPath=' + tag, maxResults: 5 }).items || [];
+  if (byTag.length) return { gid: Calendar.Events.update(b, CAL, byTag[0].id).id };
+  // Already on the calendar by hand (same title, same day): adopt it instead of adding a double.
+  if (!b.recurrence) {
+    var day = b.start.date || b.start.dateTime.slice(0, 10);
+    var t0 = Utilities.parseDate(day, TZ, 'yyyy-MM-dd'), t1 = new Date(t0.getTime() + 86400000);
+    var same = Calendar.Events.list(CAL, { timeMin: t0.toISOString(), timeMax: t1.toISOString(), singleEvents: true, q: b.summary, maxResults: 10 }).items || [];
+    var want = String(b.summary || '').trim().toLowerCase();
+    var hit = same.filter(function (ev) { return !ev.recurringEventId && String(ev.summary || '').trim().toLowerCase() === want; })[0];
+    if (hit) { Calendar.Events.patch({ extendedProperties: b.extendedProperties }, CAL, hit.id); return { gid: hit.id, adopted: true }; }
+  }
+  return { gid: Calendar.Events.insert(b, CAL).id };
+}

@@ -11,7 +11,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=23"></script>
+<script src="ascend-cloud.js?v=24"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -6344,12 +6344,18 @@ main{padding-bottom:120px}
 #toast{position:fixed;left:50%;bottom:calc(var(--abh,70px) + 26px);transform:translate(-50%,40px);opacity:0;pointer-events:none;transition:.2s;z-index:40;background:#1c1c1f;color:var(--ink);border:1px solid #2c2c31;border-radius:14px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;font-size:14px;max-width:calc(100vw - 32px)}
 #toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
 #toast button{min-height:34px;font-size:14px;color:var(--ac);background:transparent}
+.gs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:8px 0 0;font-size:13px;color:var(--mute)}
+.gs[hidden]{display:none}
+.gs button{min-height:32px;padding:0 12px;border-radius:99px;font-size:13px;background:var(--pn);border:1px solid var(--line);color:var(--ink);font-weight:600}
+.gs .bad{color:var(--bad)}.gs .warn{color:var(--warn);font-weight:600}
+.gsx ol{margin:8px 0 0;padding-left:20px}.gsx li{margin:0 0 10px;font-size:15px}.gsx code{font-size:13px;background:var(--pn2);padding:1px 5px;border-radius:6px}.gsx a{color:var(--ac)}
 .hq-back{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style><div class="app-body">
 <header class="top"><div class="wrap">
   <div class="r1"><div><small id="ym"></small><h1>Calendar</h1></div><div class="vt" role="group" aria-label="View"><button type="button" data-v="list" aria-pressed="true">List</button><button type="button" data-v="month" aria-pressed="false">Month</button></div></div>
   <form class="tell" id="tellF"><input id="tx" enterkeyhint="go" autocomplete="off" placeholder="JD review Thu 2pm, 45 min" aria-label="Add or change a meeting in your own words"><button type="button" class="mic" id="mic" hidden aria-label="Speak a meeting" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button><button type="button" class="add pri" id="addB" aria-label="Add a meeting">+</button></form>
+  <p class="gs" id="gs" hidden></p>
   <div id="prev" role="status" aria-live="polite"></div>
   <div class="wk" id="wk"></div>
 </div></header>
@@ -6619,10 +6625,37 @@ function recGo(){if(!recWant)return;const ev=byId(recWant);if(!ev)return;recWant
 // Opened from + Log or from HQ: start typing or speaking right away.
 window.__ascCalTell=t=>{if(t){$("tx").value=t;tell(t)}else{window.scrollTo(0,0);setTimeout(()=>$("tx").focus(),40)}};
 
+/* ---- Google Calendar + Tasks sync status (server sync: edge function ascend-gsync, doc apps/cal/gsync/status) ---- */
+let gst=null,gsBusy=false,gsCode=null;
+const SBX=()=>{try{return globalThis.__ascSupabase||window.__ascSupabase||null}catch(e){return null}};
+const ago=s=>{const m=Math.round((Date.now()-Date.parse(s))/60000);return!isFinite(m)?"":m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" hr ago":Math.round(m/1440)+" days ago"};
+function gsRender(){const el=$("gs");if(!el)return;el.hidden=false;const s=gst;let h;
+  if(!s||s.state==="not_set_up")h='<span>Google Calendar isn\'t connected yet</span><button type="button" data-gs="setup">Set up</button>';
+  else if(s.state==="error")h='<span class="bad">Google sync stopped: '+esc(String(s.error||"").slice(0,140))+'</span><button type="button" data-gs="sync">'+(gsBusy?"Trying…":"Try again")+'</button><button type="button" data-gs="setup">Setup steps</button>';
+  else h='<span>'+(s.state==="partial"?'<b class="warn">Some items didn\'t sync</b> · ':'')+'Synced to Google '+esc(ago(s.at))+'</span><button type="button" data-gs="sync">'+(gsBusy?"Syncing…":"Sync now")+'</button>';
+  el.innerHTML=h}
+async function gsSync(){if(gsBusy)return;const sb=SBX();if(!sb||!sb.functions){toast("It syncs by itself every 10 minutes.");return}
+  gsBusy=true;gsRender();try{const r=await sb.functions.invoke("ascend-gsync",{body:{action:"sync"}});if(r&&r.error)throw r.error}catch(e){toast("Couldn't reach the sync. Try again.")}gsBusy=false;gsRender()}
+function gsSetup(){if(gsCode===null){gsCode="";fetch("google/ascend-sync.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{gsCode=t}).catch(()=>{gsCode=""})}
+  openSheet('<div class="gsx"><h3>Connect Google Calendar</h3><p class="hint" style="margin:0">One time, about 10 minutes, on your computer. Use your personal Google account, not work. After this, meetings you add in HQ go to Google Calendar, and Roadmap items show in Google Tasks (list "Roadmap"). Tick one off in Google and it\'s done in HQ too.</p><ol>'+
+  '<li>Open <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> signed in to your personal account. Name the project <b>Ascend Sync</b>.</li>'+
+  '<li>Delete what\'s in Code.gs, then paste the script. <button type="button" class="ghost" data-gsx="copy" style="margin-top:6px;width:100%">Copy the script</button></li>'+
+  '<li>Left side, <b>Services</b> +: add <b>Google Calendar API</b>, then add <b>Google Tasks API</b>.</li>'+
+  '<li>Pick <code>setup</code> in the function menu and press <b>Run</b>. Allow access. Google warns it isn\'t verified because it\'s your own script: <b>Advanced</b> → <b>Go to Ascend Sync</b>. Copy the key from the log.</li>'+
+  '<li><b>Deploy</b> → <b>New deployment</b> → type <b>Web app</b>. Execute as <b>Me</b>, Who has access <b>Anyone</b>. Deploy, then copy the Web app URL.</li>'+
+  '<li>In <a href="https://supabase.com/dashboard/project/sydpdrhkvwrztadrvirp/functions/secrets" target="_blank" rel="noopener">Supabase → Edge Functions → Secrets</a>, add <code>GSYNC_URL</code> = the URL and <code>GSYNC_KEY</code> = the key.</li>'+
+  '<li>Come back here and tap <b>Sync now</b>.</li></ol>'+
+  '<div class="acts"><button type="button" class="pri" data-gsx="close">Done</button></div></div>')}
+$("gs").addEventListener("click",e=>{const b=e.target.closest("[data-gs]");if(!b)return;if(b.dataset.gs==="sync")gsSync();else gsSetup()});
+$("pane").addEventListener("click",async e=>{const b=e.target.closest("[data-gsx]");if(!b)return;
+  if(b.dataset.gsx==="close"){closeSheet();return}
+  if(b.dataset.gsx==="copy"){let t=gsCode;if(!t){try{t=await (await fetch("google/ascend-sync.txt",{cache:"no-store"})).text()}catch(x){}}
+    try{await navigator.clipboard.writeText(t);b.textContent="Copied. Paste it into Code.gs"}catch(x){window.open("google/ascend-sync.txt","_blank");b.textContent="Opened it in a new tab. Select all and copy"}}});
+setInterval(()=>{if(gst)gsRender()},60000);
 /* ---- boot ---- */
 render();
 (async()=>{try{db=await claude.use("db")}catch(e){}
-  if(db){db.collection("events").onSnapshot(s=>{events=s.docs.map(d=>({id:d.id,...d.data()}));loaded=true;render();recGo()},()=>{$("view").innerHTML='<p class="hint" style="margin-top:20px">Couldn\'t load. Pull to refresh.</p>'})}else render();
+  if(db){try{db.doc("gsync/status").onSnapshot(s=>{gst=s&&s.exists?s.data():null;gsRender()})}catch(e){}db.collection("events").onSnapshot(s=>{events=s.docs.map(d=>({id:d.id,...d.data()}));loaded=true;render();recGo()},()=>{$("view").innerHTML='<p class="hint" style="margin-top:20px">Couldn\'t load. Pull to refresh.</p>'})}else render();
   try{sample=await claude.use("sample")}catch(e){}
   try{dict=await claude.use("dictation")}catch(e){}
   if(dict){$("mic").hidden=false;
