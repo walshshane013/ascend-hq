@@ -11,7 +11,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=13"></script>
+<script src="ascend-cloud.js?v=14"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -5076,7 +5076,7 @@ route();
 <style id="asc-merge">
 #apps>.apphost{display:none}
 #apps>.apphost.on{display:block}
-body.tabbed>*:not(#apps):not(#appbar):not(#appbar-pad):not(#gs):not(#bf):not(script):not(style):not(link):not(template){display:none!important}
+body.tabbed>*:not(#apps):not(#appbar):not(#appbar-pad):not(#gs):not(#bf):not(#avc):not(#avcfab):not(script):not(style):not(link):not(template){display:none!important}
 :root{--abh:calc(62px + env(safe-area-inset-bottom))}
 #appbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));padding:5px max(4px,env(safe-area-inset-left)) max(5px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-right));background:rgba(14,12,20,.88);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-top:1px solid rgba(255,255,255,.12);font:600 10.5px/1.1 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;transition:transform .2s ease}
 #appbar a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:2px 0;border-radius:12px;color:rgba(255,255,255,.62);text-decoration:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overflow:visible}
@@ -5141,7 +5141,7 @@ html.d2 h1,html.d2 h2,html.d2 h3{font-family:-apple-system,BlinkMacSystemFont,"S
 html.d2 .tour-bg{display:none!important}
 html.d2 header.why{background:#000!important;padding-top:max(16px,env(safe-area-inset-top))!important;border-bottom:1px solid #1c1c1f!important}
 html.d2 .pri{background:#19e68c!important;color:#000!important;border:0!important}
-html.d2 body:not(.tabbed):not(.full)>*:not(#home):not(#apps):not(#qd):not(#lookm):not(#vw):not(#ql):not(#qlt):not(#gs):not(#bf):not(#upd):not(#bld):not(.sheet):not(script):not(style):not(link):not(template){display:none!important}
+html.d2 body:not(.tabbed):not(.full)>*:not(#home):not(#apps):not(#qd):not(#lookm):not(#vw):not(#ql):not(#qlt):not(#gs):not(#bf):not(#upd):not(#bld):not(.sheet):not(#avc):not(#avcfab):not(script):not(style):not(link):not(template){display:none!important}
 html.d2 body:not(.tabbed):not(.full) #home{display:block}
 html.d2 body:not(.tabbed):not(.full) #appbar,html.d2 body:not(.tabbed):not(.full) #appbar-pad{display:none!important}
 html.d2 body.full #fullbar{display:flex}
@@ -7278,6 +7278,6 @@ Promise.resolve(W.claude&&W.claude.use?W.claude.use("db"):null).then(db=>{if(!db
   try{sub(q||col)}catch(e){sub(col)}}).catch(()=>{loaded=true;renderAll()});
 })();</script>
 
-<script src="ascend-voice.js?v=2"></script>
+<script src="ascend-voice.js?v=3"></script>
 </body>
 </html>

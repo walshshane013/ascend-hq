@@ -10,6 +10,9 @@
   const FN = "https://sydpdrhkvwrztadrvirp.supabase.co/functions/v1/ascend-voice";
   const KEY = "asc.voice.v1", IDLE_MS = 30 * 60 * 1000;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  // iPhone home-screen apps refuse the live mic (his phone logged audio-capture every time), so there the chat
+  // starts in typing mode: the keyboard opens and its own mic button does the dictation. HQ still talks back.
+  const IOS_APP = navigator.standalone === true || (/iPhone|iPad|iPod/.test(navigator.userAgent) && !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches));
   const crumb = (stage, extra) => { try { window.__ascCrumb && window.__ascCrumb("voice_" + stage, extra); } catch (e) {} };
 
   const css = `#avc{position:fixed;inset:0;z-index:2147483000;background:#000;color:#f5f5f7;display:none;flex-direction:column;
@@ -33,6 +36,7 @@
 #avc .send{padding:0 16px;border-radius:14px;background:#19e68c;color:#000;font-weight:600}
 #avc .row{display:flex;justify-content:center;gap:10px;margin-top:12px}
 #avc .row button{padding:10px 14px;border-radius:12px;background:#141416;color:#b9b9c0;font-size:14px}
+#avc .mcl,#avc.kbm .kbl{display:none}#avc.kbm .mcl{display:inline}
 #avcfab{display:none;position:fixed;left:max(14px,env(safe-area-inset-left));bottom:calc(var(--abh,62px) + 12px);z-index:14;width:50px;height:50px;border-radius:50%;border:0;
   background:#0f0f11;color:#19e68c;box-shadow:0 0 0 2px #19e68c,0 8px 22px rgba(0,0,0,.5);align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #avcfab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -45,8 +49,8 @@ body.sheet-open #avcfab,body.ab-typing #avcfab,body.avc-open #avcfab{display:non
   el.setAttribute("aria-label", "Talk with Ascend HQ");
   el.innerHTML = `<style>${css}</style><div class="top"><b>Ascend HQ</b><button class="x" aria-label="Close">×</button></div>
 <div class="mid"><button class="orb" aria-label="Tap to talk"></button><div class="st"></div><div class="you"></div><div class="hq"></div><div class="chg"></div></div>
-<div class="kb"><textarea rows="1" placeholder="Tap the keyboard mic and talk"></textarea><button class="send">Send</button></div>
-<div class="row"><button data-a="new">New chat</button><button data-a="kb">Keyboard</button><button data-a="old">Walkthrough</button></div>`;
+<div class="kb"><textarea rows="1" placeholder="Type or dictate"></textarea><button class="send">Send</button></div>
+<div class="row"><button data-a="new">New chat</button><button data-a="kb"><span class="kbl">Keyboard</span><span class="mcl">Live mic</span></button><button data-a="old">Walkthrough</button></div>`;
   const q = (s) => el.querySelector(s);
   const ui = { orb: q(".orb"), st: q(".st"), you: q(".you"), hq: q(".hq"), chg: q(".chg"), box: q("textarea") };
   // A mic on every tab (home already has its own), bottom left, opposite + Log. Talking never moves you off your screen.
@@ -56,10 +60,10 @@ body.sheet-open #avcfab,body.ab-typing #avcfab,body.avc-open #avcfab{display:non
   const mount = () => { if (!el.isConnected) document.body.appendChild(el); if (!fab.isConnected) document.body.appendChild(fab); };
   const screenName = () => { const a = document.querySelector("#appbar a[aria-current]"); const t = a && a.textContent.replace(/\d+$/, "").trim(); return document.body.classList.contains("tabbed") && t ? t : "Home"; };
 
-  let failed = false, unlocked = false, history = [], open = false, state = "idle", rec = null, heard = "", kb = !SR, misses = 0, busy = false, wake = null, autoT = 0, voice = null;
+  let failed = false, unlocked = false, history = [], open = false, state = "idle", rec = null, heard = "", kb = !SR || IOS_APP, misses = 0, busy = false, wake = null, autoT = 0, voice = null;
   try { const s = JSON.parse(sessionStorage.getItem(KEY) || "null"); if (s && Date.now() - s.at < IDLE_MS) history = s.history || []; } catch (e) {}
   const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), history })); } catch (e) { history = history.slice(-40); } };
-  const set = (s, msg) => { state = s; el.dataset.s = s; ui.st.textContent = msg != null ? msg : { listening: "Listening…", thinking: "Thinking…", speaking: "", idle: kb ? "Tap the keyboard mic and talk" : "Tap the circle to talk" }[s] || ""; };
+  const set = (s, msg) => { state = s; el.dataset.s = s; ui.st.textContent = msg != null ? msg : { listening: "Listening…", thinking: "Thinking…", speaking: "", idle: kb ? "Tap the box, then your keyboard's mic, and talk" : "Tap the circle to talk" }[s] || ""; };
 
   /* speaking: the phone's own voice */
   const pickVoice = () => { const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || []; voice = vs.find((v) => /en-US/.test(v.lang) && /premium|enhanced/i.test(v.name)) || vs.find((v) => /en-US/.test(v.lang) && /Samantha|Ava|Allison/.test(v.name)) || null; };
@@ -88,12 +92,14 @@ body.sheet-open #avcfab,body.ab-typing #avcfab,body.avc-open #avcfab{display:non
     stopRec(); heard = ""; set("listening");
     let r; try { r = new SR(); } catch (e) { crumb("sr_new", { m: String(e.message || e).slice(0, 80) }); toKb(NOMIC); return; }
     rec = r; let heardAudio = false;
+    const dog = setTimeout(() => { if (rec === r && !heardAudio) { crumb("sr_timeout"); toKb(NOMIC); } }, 5000);
     r.lang = navigator.language || "en-US"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
     r.onstart = () => set("listening");
-    r.onaudiostart = r.onsoundstart = r.onspeechstart = () => { heardAudio = true; };
+    r.onaudiostart = r.onsoundstart = r.onspeechstart = () => { heardAudio = true; clearTimeout(dog); };
     r.onresult = (ev) => { let fin = "", tmp = ""; for (let i = 0; i < ev.results.length; i++) { const x = ev.results[i]; if (x.isFinal) fin += x[0].transcript; else tmp += x[0].transcript; } heard = fin || heard; ui.you.textContent = (fin || tmp) ? "“" + (fin || tmp) + "”" : ""; if (tmp && !fin) heard = tmp; };
     r.onerror = (ev) => { crumb("sr_err", { e: String(ev.error || "") }); if (ev.error !== "no-speech" && ev.error !== "aborted") { failed = true; toKb(NOMIC); } };
     r.onend = () => {
+      clearTimeout(dog);
       if (rec !== r) return; rec = null;
       const t = heard.trim();
       if (t) { misses = 0; send(t); return; }
@@ -150,9 +156,11 @@ body.sheet-open #avcfab,body.ab-typing #avcfab,body.avc-open #avcfab{display:non
   const openChat = async () => {
     crumb("open", { sr: SR ? "1" : "0", scr: screenName() });
     mount(); open = true; el.classList.add("on"); document.body.classList.add("avc-open"); el.classList.toggle("kbm", kb); ui.you.textContent = ""; ui.chg.textContent = "";
-    try { wake = navigator.wakeLock ? await navigator.wakeLock.request("screen") : null; } catch (e) { wake = null; }
-    // Speaking inside the tap unlocks the phone's voice for the rest of the chat.
-    await say(history.length ? "I'm here." : "Hey Shane. What's up?");
+    // Speaking and opening the keyboard must both start inside the tap, before anything waits.
+    const hello = say(history.length ? "I'm here." : "Hey Shane. What's up?");
+    if (kb) { set("idle"); try { ui.box.focus(); } catch (e) {} }
+    try { navigator.wakeLock && navigator.wakeLock.request("screen").then((w) => { wake = w; }, () => {}); } catch (e) {}
+    await hello;
     listen();
   };
   const close = () => { open = false; stopRec(); hush(); clearTimeout(autoT); el.classList.remove("on"); document.body.classList.remove("avc-open"); set("idle"); try { wake && wake.release(); } catch (e) {} wake = null; };
