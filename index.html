@@ -11,7 +11,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=21"></script>
+<script src="ascend-cloud.js?v=22"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -5418,12 +5418,20 @@ body.tabbed #tabmenu:hover{border-color:#3a3a42}
 body.tabbed #tabmenu:focus-visible{outline:2px solid #19e68c;outline-offset:2px}
 #tabmenu svg,#tabmenuP svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #tabmenu .n,#tabmenuP .n{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#19e68c;color:#000;font:700 11px/18px -apple-system,system-ui,sans-serif;text-align:center}
-body.tabbed #tabmenuP:not([hidden]){display:flex;flex-direction:column;position:fixed;right:18px;bottom:72px;z-index:17;min-width:240px;max-height:calc(100vh - 100px);overflow:auto;padding:6px;border-radius:16px;border:1px solid #2a2a30;background:#0f0f11;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+body.tabbed #tabmenuP:not([hidden]){display:flex;flex-direction:column;position:fixed;right:18px;bottom:72px;z-index:17;min-width:260px;max-height:calc(100vh - 100px);overflow:auto;padding:6px;border-radius:16px;border:1px solid #2a2a30;background:#0f0f11;box-shadow:0 14px 40px rgba(0,0,0,.6)}
 #tabmenuP button{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#c9c9cf;font:500 15px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-align:left;cursor:pointer}
 #tabmenuP button span:first-of-type{flex:1}
 #tabmenuP button:hover,#tabmenuP button:focus-visible{background:#18181b;color:#fff;outline:none}
 #tabmenuP button[aria-current]{color:#19e68c;background:#121214}
-body.tabbed.sheet-open #tabmenu,body.tabbed.sheet-open #tabmenuP,body.tabbed.ab-typing #tabmenu{display:none!important}
+body.tabbed.sheet-open #tabmenu,body.tabbed.sheet-open #tabmenuP,body.tabbed.ab-typing #tabmenu[aria-expanded="false"]{display:none!important}
+#tabmenuP input{display:block;width:100%;min-height:42px;margin:0 0 6px;padding:0 12px;border-radius:10px;border:1px solid #2a2a30;background:#18181b;color:#f5f5f7;font:500 15px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+#tabmenuP input::placeholder{color:#6b6b73}
+#tabmenuP input:focus{outline:2px solid #19e68c;outline-offset:0;border-color:transparent}
+#tabmenuP .tl{display:flex;flex-direction:column}
+#tabmenuP button small{display:block;color:#7c7c84;font-size:12px;font-weight:500;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px}
+#tabmenuP .tg{font-size:11px;font-weight:700;color:#8b8b93;background:#18181b;border-radius:6px;padding:3px 7px;white-space:nowrap}
+#tabmenuP .em{color:#7c7c84;font-size:14px;padding:10px 12px}
+body.tabbed #tabmenuP:not([hidden]){width:min(380px,calc(100vw - 36px))}
 }
 </style>
 <nav id="appbar" aria-label="Ascend apps"></nav>
@@ -6707,6 +6715,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fl select{display:block;width:100%;margin-top:4px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--pn);padding:0 10px;color:var(--ink);font-weight:400;-webkit-appearance:none;appearance:none}
 .rm{color:var(--bad);border:1px solid #3a1d1f;background:transparent}
+.gch{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.gch button{min-height:34px;padding:0 12px;border-radius:99px;font-size:14px;font-weight:500;background:var(--pn);border:1px solid var(--line);color:var(--ink)}
+.gch button[aria-pressed=true]{background:var(--ink);color:#000;border-color:var(--ink)}
 .prog{margin-top:8px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
 .prog b{color:var(--ink);font-weight:700}
 .bar{height:4px;border-radius:2px;background:var(--pn2);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);border-radius:2px}
@@ -6777,6 +6788,10 @@ const daysTo=s=>{const d=pd(s);if(!d)return null;const t=pd(TODAY());return Math
 // His pick (Dec 21): the tab shows the 2027 business plan only. These stay in the data and on the calendar, hidden here.
 const HIDE=new Set(["rm-01","rm-04","rm-06","rm-10","rm-17","rm-18","rm-22","rm-25","rm-26","rm-28","rm-29","rm-31","rm-33","rm-34","rm-35","rm-37","rm-39","rm-40","rm-42"]);
 let db=null,root=null,items=[],cal={},loaded=false,skip=0,showHidden=false,editing=null,undoFn=null,toastT=0,busy=false;
+const gOf=x=>String(x.group||"").trim();
+// Group order: 2027 business planning first, then A to Z, Other last.
+const groups=L=>[...new Set(L.map(gOf))].sort((a,b)=>(!a)-(!b)||(/business planning/i.test(b)-/business planning/i.test(a))||a.localeCompare(b));
+const allGroups=()=>groups(items.filter(x=>gOf(x))).filter(Boolean);
 const isLate=x=>x.status!=="done"&&x.due&&x.due<TODAY();
 const ord=(a,b)=>(+a.order||999)-(+b.order||999)||String(a.id).localeCompare(String(b.id));
 const isHid=x=>x.hidden===true||(x.hidden!==false&&HIDE.has(x.id));
@@ -6796,7 +6811,7 @@ function render(){
   $("barI").style.width=(P.length?Math.round(done/P.length*100):0)+"%";
   let h="";
   if(f){const nx=nextAfter(f),doing=f.status==="doing",late=isLate(f),wh=when(f);
-    h+='<section class="now'+(doing?" doing":"")+'" aria-label="Now"><div class="kk">'+(doing?'<span class="wk">Working on this</span>':'<span>Now</span>')+(f.lane?'<span>·</span><span>'+esc(f.lane)+'</span>':"")+(late?'<span class="bd late">Late</span>':"")+'</div>'+
+    h+='<section class="now'+(doing?" doing":"")+'" aria-label="Now"><div class="kk">'+(doing?'<span class="wk">Working on this</span>':'<span>Now</span>')+(gOf(f)?'<span>·</span><span>'+esc(gOf(f))+'</span>':"")+(late?'<span class="bd late">Late</span>':"")+'</div>'+
       '<h2>'+esc(f.title)+'</h2>'+(wh?'<div class="meta'+(late?" late":"")+'">'+esc(wh)+'</div>':"")+
       '<div class="btns">'+(doing?'<div class="on-it">You\'re on it</div>':'<button type="button" class="pri" data-a="doing" data-id="'+esc(f.id)+'">Working on this</button>')+
       '<button type="button" data-a="done" data-id="'+esc(f.id)+'"'+(doing?' class="pri" style="grid-column:auto"':'')+'>Done</button><button type="button" class="ghost" data-a="skip">Not now</button></div></section>';
@@ -6804,14 +6819,16 @@ function render(){
   }else if(P.length)h+='<div class="empty">Everything on the roadmap is done.</div>';
   h+='<h3 class="qh"><span><b>Next 7 days</b></span><em>'+(S.length?S.length+(S.length===1?" item":" items"):"")+'</em></h3>'+(S.length?S.map(x=>row(x,f)).join(""):'<p class="hidnote">Nothing due in the next 7 days.</p>');
   const O=P.filter(x=>!soon(x)&&x.status!=="done"),D=P.filter(x=>x.status==="done");
-  h+='<h3 class="qh"><span><b>Ongoing</b></span><em>'+O.length+' open'+(D.length?' · '+D.length+' done':'')+'</em></h3>'+O.map(x=>row(x,f)).join("")+D.map(x=>row(x,f)).join("");
+  // Everything else, grouped by what it's part of (his own group names). No group goes under Other; done items sit at the bottom.
+  const G=groups(O);for(const g of G){const L=O.filter(x=>gOf(x)===g);h+='<h3 class="qh"><span><b>'+esc(g||"Other")+'</b></span><em>'+L.length+' open</em></h3>'+L.map(x=>row(x,f)).join("")}
+  if(D.length)h+='<h3 class="qh"><span><b>Done</b></span><em>'+D.length+'</em></h3>'+D.map(x=>row(x,f)).join("");
   const H=items.filter(isHid).sort(ord);
   if(H.length){h+='<button type="button" class="hid" data-a="hid" aria-expanded="'+showHidden+'">'+(showHidden?"Hide":"Show")+' the '+H.length+(H.length===1?' item':' items')+' not in the business plan</button>';
     if(showHidden)h+='<p class="hidnote">OCI, Ascend, fitness, life and side projects. They stay on your calendar and don\'t count toward the plan.</p><div class="hidden-list">'+H.map(x=>row(x,null)).join("")+'</div>'}
   $("view").innerHTML=h}
 function row(x,f){const late=isLate(x),sn=soon(x),cls=["it",x.status==="done"?"done":"",x.status==="doing"?"doing":"",late?"late":"",f&&f.id===x.id?"cur":""].join(" ");
   const bd=x.status==="doing"?'<span class="bd wk">Working</span>':late?'<span class="bd late">Late</span>':"";
-  const sub=[sn?when(x):"",x.lane||""].filter(Boolean).join(" · ");
+  const sub=[sn?when(x):"",sn&&gOf(x)?gOf(x):""].filter(Boolean).join(" · ");
   return'<button type="button" class="'+cls+'" data-ed="'+esc(x.id)+'"><span class="ck" aria-hidden="true"></span><span class="tx"><b>'+esc(x.title)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':"")+'</span>'+bd+'</button>'}
 // Writes: the item, then its calendar event, so the HQ Calendar and home screen stay in step.
 async function saveItem(x,patch){await db.doc("items/"+x.id).update({...patch,updatedAt:new Date().toISOString()})}
@@ -6839,6 +6856,8 @@ function editor(x){editing=x?x.id:"new";const late=x&&isLate(x);
   const q=x?x.quarter||"Q1":"",th=x?x.theme||"":"",ln=x?x.lane||"Work":"Work";
   openSheet('<h3>'+(x?"Roadmap item":"Add to the roadmap")+'</h3>'+(x?'<p>'+[x.lane||"",x.status==="done"?"Done":x.status==="doing"?"Working on it":late?"Late":""].filter(Boolean).join(" · ")+'</p>':'<p>Give it a due date to put it on your HQ Calendar, or leave it blank for your running to-do list.</p>')+
   '<label class="fl">Title<textarea id="eT" maxlength="240" placeholder="Book the Q2 team offsite">'+esc(x?x.title:"")+'</textarea></label>'+
+  '<label class="fl">Part of<input id="eG" autocomplete="off" maxlength="60" list="eGl" placeholder="2027 business planning" value="'+esc(x?gOf(x):"")+'"></label><datalist id="eGl">'+allGroups().map(g=>'<option value="'+esc(g)+'">').join("")+'</datalist>'+
+  (allGroups().length?'<div class="gch">'+allGroups().map(g=>'<button type="button" data-g="'+esc(g)+'" aria-pressed="'+(x&&gOf(x)===g)+'">'+esc(g)+'</button>').join("")+'</div>':"")+
   '<div class="two"><label class="fl">Due (optional)<input id="eD" type="date" value="'+esc(x?x.due||"":"")+'"></label><label class="fl">Lane<select id="eL">'+opt(LANES.includes(ln)?LANES:[ln,...LANES],ln)+'</select></label></div>'+
   (x?'<p>'+(x.due?"Changes here also change its calendar event. Clear the date to take it off the calendar. The date only shows here once it's 7 days out.":"Add a date to put it on your calendar.")+'</p>':"")+
   '<div class="acts"><button type="button" class="pri" data-a="save">'+(x?"Save":"Add it")+'</button>'+
@@ -6847,13 +6866,13 @@ function editor(x){editing=x?x.id:"new";const late=x&&isLate(x);
   (x?'<div class="acts"><button type="button" class="rm" data-a="rm" data-id="'+esc(x.id)+'">Remove from the roadmap</button></div>':""))}
 function readForm(){const t=$("eT").value.replace(/\s+/g," ").trim(),d=$("eD").value,L=$("eL").value;
   if(!t){toast("Give it a title.");return null}if(d&&!/^\d{4}-\d{2}-\d{2}$/.test(d)){toast("Pick a date, or leave it blank.");return null}
-  const x=items.find(y=>y.id===editing),Q=x&&d===(x.due||"")?(x.quarter||""):(d?qOf(d):""),H=x&&Q===(x.quarter||"")?(x.theme||""):(THEME[Q]||"");return{title:t,due:d,quarter:Q,theme:H,lane:L}}
+  const x=items.find(y=>y.id===editing),Q=x&&d===(x.due||"")?(x.quarter||""):(d?qOf(d):""),H=x&&Q===(x.quarter||"")?(x.theme||""):(THEME[Q]||"");return{title:t,due:d,quarter:Q,theme:H,lane:L,group:($("eG").value||"").replace(/\s+/g," ").trim().slice(0,60)}}
 // A new item slots in by its due date, so Now keeps going in date order.
 function orderFor(due){const L=items.slice().sort(ord);const i=due?L.findIndex(x=>x.due&&x.due>due):-1;
   if(i<0)return(L.length?Math.floor(+L[L.length-1].order||L.length)+1:1);const nx=+L[i].order||1,pv=i>0?+L[i-1].order||0:0;return Math.round((pv+nx)/2*1000)/1000}
 async function addItem(f){const max=items.reduce((m,x)=>{const n=+(/^rm-(\d+)$/.exec(x.id)||[])[1];return n>m?n:m},0);
   const id="rm-"+String(max+1).padStart(2,"0"),calId="roadmap-"+id,now=new Date().toISOString();
-  const it={order:orderFor(f.due),quarter:f.quarter,theme:f.theme,lane:f.lane,due:f.due,title:f.title,status:"todo",calId,hidden:false,createdAt:now,via:"tab"};
+  const it={order:orderFor(f.due),quarter:f.quarter,theme:f.theme,lane:f.lane,group:f.group,due:f.due,title:f.title,status:"todo",calId,hidden:false,createdAt:now,via:"tab"};
   await db.doc("items/"+id).set(it);
   let ok=true;if(f.due){try{await root.doc("apps/cal/events/"+calId).set(evDoc(it,id,now))}catch(e){ok=false}}
   return ok}
@@ -6861,7 +6880,7 @@ async function saveEdit(){
   const f=readForm();if(!f)return;
   if(editing==="new"){try{const ok=await addItem(f);closeSheet();skip=0;toast(!f.due?"Added to your running to-do.":ok?"Added, calendar too.":"Added. The calendar event didn't save.")}catch(err){toast("Couldn't save. Try again.")}return}
   const x=items.find(y=>y.id===editing);if(!x)return closeSheet();
-  const p={},e={};for(const k of ["title","due","quarter","theme","lane"])if(f[k]!==(x[k]||""))p[k]=f[k];
+  const p={},e={};for(const k of ["title","due","quarter","theme","lane","group"])if(f[k]!==(x[k]||""))p[k]=f[k];
   if(p.title)e.title="Roadmap: "+p.title;if(p.due)e.date=p.due;if(p.lane)e.kind=KIND[p.lane]||"Other";if(p.quarter||p.theme||p.lane)e.note=evNote({...x,...p});
   if(!Object.keys(p).length){closeSheet();return}
   try{await saveItem(x,p);const id=x.calId||("roadmap-"+x.id),y={...x,...p};let msg="Saved.";
@@ -6881,16 +6900,21 @@ document.addEventListener("click",async ev=>{const b=ev.target.closest&&ev.targe
   if(A==="hid"){showHidden=!showHidden;render();return}
   if(A==="x"){closeSheet();return}
   if(A==="add"){editor(null);return}
+  if(b.dataset.g!==undefined&&$("eG")){$("eG").value=b.dataset.g;$("pane").querySelectorAll(".gch button").forEach(c=>c.setAttribute("aria-pressed",String(c===b)));return}
   if(A==="rm"&&x){if(!b.dataset.sure){b.dataset.sure="1";b.textContent="Tap again to remove it and its calendar event";return}if(!busy){busy=true;try{await removeItem(x)}finally{busy=false}}return}
   if(A==="save"){if(!busy){busy=true;try{await saveEdit()}finally{busy=false}}return}
   if(busy)return;
   if(x&&(A==="done"||A==="doing"||A==="reopen")){busy=true;try{if(editing)closeSheet();if(A==="doing")skip=0;await setStatus(x,A==="reopen"?"todo":A)}finally{busy=false}}});
 $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("sheet").classList.contains("on"))closeSheet()});
+// Deep link from search: #rec-<id> opens that item.
+let recWant=(/^#rec-([\w-]+)$/.exec(location.hash)||[])[1]||null;
+function recGo(){if(!recWant)return;const x=items.find(y=>y.id===recWant);if(!x)return;recWant=null;try{history.replaceState(null,"","#")}catch(e){}editor(x)}
+addEventListener("hashchange",()=>{const m=/^#rec-([\w-]+)$/.exec(location.hash);if(m){recWant=m[1];recGo()}});
 render();
 (async()=>{try{db=await claude.use("db")}catch(e){}
   try{root=window.__ascRootDb?await window.__ascRootDb():null}catch(e){}
-  if(db)db.collection("items").onSnapshot(s=>{items=s.docs.map(d=>({id:d.id,...d.data()}));loaded=true;render()},()=>{$("view").innerHTML='<p class="empty">Couldn\'t load the roadmap. Close and reopen HQ.</p>'});
+  if(db)db.collection("items").onSnapshot(s=>{items=s.docs.map(d=>({id:d.id,...d.data()}));loaded=true;render();recGo()},()=>{$("view").innerHTML='<p class="empty">Couldn\'t load the roadmap. Close and reopen HQ.</p>'});
   else{loaded=true;render()}
   if(root)root.collection("apps/cal/events").onSnapshot(s=>{const m={};s.docs.forEach(d=>{if(/^roadmap-/.test(d.id))m[d.id]=d.data()});cal=m},()=>{});
 })();
@@ -7089,20 +7113,46 @@ realWin.ascendGo=go;
 bar.addEventListener("click",e=>{const a=e.target.closest("a[data-app]");if(!a)return;e.preventDefault();open[a.dataset.app]=true;go(a.dataset.app);try{if(a.dataset.app!=="hq"&&!realWin.localStorage.getItem("asc.swipeTip")){realWin.localStorage.setItem("asc.swipeTip","1");setTimeout(()=>typeof qlToast==="function"&&qlToast("Tip: swipe left or right to switch tabs."),400)}}catch(e){}});
 
 // Computer-width screens: one menu button lists every tab (the bottom bar is hidden there by asc-desk CSS).
+// Type to search: tab names first, then matching items across HQ, each labeled with its tab.
 {const mb=document.createElement("button"),mp=document.createElement("div");
   mb.type="button";mb.id="tabmenu";mb.setAttribute("aria-haspopup","menu");mb.setAttribute("aria-expanded","false");mb.setAttribute("aria-controls","tabmenuP");
   mp.id="tabmenuP";mp.setAttribute("role","menu");mp.setAttribute("aria-label","Go to");mp.hidden=true;
+  mp.innerHTML='<input id="tmq" type="search" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Search HQ or pick a tab" aria-label="Search HQ"><div class="tl" id="tml"></div>';
   document.body.appendChild(mb);document.body.appendChild(mp);
+  const q=mp.querySelector("#tmq"),tl=mp.querySelector("#tml"),ESC=x=>String(x==null?"":x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   const MI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+  const LB=Object.fromEntries(LABELS);
   const cnt=k=>{const b=bar.querySelector('a[data-app="'+k+'"] b.n');return b&&b.textContent.trim()?'<span class="n">'+b.textContent.trim()+'</span>':""};
   const paint=()=>{const cur=LABELS.find(x=>x[0]===active);mb.innerHTML=MI+'<span>'+(cur?cur[1]:"Menu")+'</span>';mb.setAttribute("aria-label","Tabs, now on "+(cur?cur[1]:"HQ"))};
-  const build=()=>{mp.innerHTML=LABELS.map(([k,l])=>'<button type="button" role="menuitem" data-k="'+k+'"'+(k===active?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg><span>'+l+'</span>'+cnt(k)+'</button>').join("")};
-  const shut=f=>{if(mp.hidden)return;mp.hidden=true;mb.setAttribute("aria-expanded","false");if(f)mb.focus()};
-  mb.addEventListener("click",e=>{e.stopPropagation();if(!mp.hidden){shut();return}build();mp.hidden=false;mb.setAttribute("aria-expanded","true");const c=mp.querySelector("[aria-current]")||mp.querySelector("button");if(c)c.focus()});
-  mp.addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;e.stopPropagation();shut();open[b.dataset.k]=true;go(b.dataset.k)});
-  realDoc.addEventListener("click",e=>{if(!mp.hidden&&!mp.contains(e.target)&&e.target!==mb)shut()});
+  // What can be searched: [tab, collection, title, detail, opens that record]
+  const SRC=[["roadmap","apps/roadmap/items",d=>d.title,d=>d.status==="done"?"Done":d.lane,true],
+    ["ascend","apps/ascend/people",d=>d.name,d=>d.profession,false],
+    ["oci","apps/oci/cases",d=>d.opp,d=>[d.client,d.status].filter(Boolean).join(" · "),true],
+    ["cal","apps/cal/events",d=>/^Roadmap: /.test(d.title||"")?"":d.title,d=>d.date,true],
+    ["seminars","apps/seminars/tasks",d=>d.title,d=>d.owner,true],
+    ["linkedin","apps/linkedin/posts",d=>d.title,d=>d.status,true],
+    ["fundraising","apps/fundraising/asks",d=>d.name,d=>d.status,true]];
+  const IDX={};let wired=false;
+  const wire=()=>{if(wired)return;wired=true;Promise.resolve(realWin.claude&&realWin.claude.use?realWin.claude.use("db"):null).then(db=>{if(!db||!db.collection)return;
+    SRC.forEach(([k,c,tf,sf,rec])=>db.collection(c).onSnapshot(x=>{IDX[c]=x.docs.map(y=>{const d=y.data()||{};return{k,id:y.id,t:String(tf(d)||"").trim(),s:String(sf(d)||"").trim(),rec}}).filter(r=>r.t);if(!mp.hidden&&q.value.trim())list()},()=>{}))}).catch(()=>{})};
+  const tabRow=([k,l])=>'<button type="button" role="menuitem" data-k="'+k+'"'+(k===active?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg><span>'+ESC(l)+'</span>'+cnt(k)+'</button>';
+  function list(){const v=q.value.trim().toLowerCase();
+    if(!v){tl.innerHTML=LABELS.map(tabRow).join("");return}
+    const score=t=>{t=t.toLowerCase();const i=t.indexOf(v);return i<0?-1:i===0?0:/\s/.test(t[i-1]||"")?1:2};
+    const tabs=LABELS.filter(([k,l])=>score(l)>=0||score(appName(k))>=0).sort((a,b)=>Math.min(...[score(a[1]),score(appName(a[0]))].filter(x=>x>=0))-Math.min(...[score(b[1]),score(appName(b[0]))].filter(x=>x>=0)));
+    const its=[];for(const c in IDX)for(const r of IDX[c]){const sc=score(r.t);if(sc>=0)its.push([sc,r])}
+    its.sort((a,b)=>a[0]-b[0]||a[1].t.localeCompare(b[1].t));
+    let h=tabs.map(tabRow).join("")+its.slice(0,25).map(([,r])=>'<button type="button" role="menuitem" data-k="'+r.k+'"'+(r.rec?' data-rec="'+ESC(r.id)+'"':'')+'><span><span>'+ESC(r.t)+'</span>'+(r.s?'<small>'+ESC(r.s)+'</small>':'')+'</span><span class="tg">'+ESC(LB[r.k]||r.k)+'</span></button>').join("");
+    tl.innerHTML=h||'<p class="em">Nothing matches "'+ESC(q.value.trim())+'".</p>'}
+  const shut=f=>{if(mp.hidden)return;mp.hidden=true;q.value="";mb.setAttribute("aria-expanded","false");if(f)mb.focus()};
+  const pick=b=>{shut();open[b.dataset.k]=true;if(b.dataset.rec)go(b.dataset.k,"#rec-"+b.dataset.rec);else go(b.dataset.k)};
+  mb.addEventListener("click",e=>{e.stopPropagation();if(!mp.hidden){shut();return}wire();q.value="";list();mp.hidden=false;mb.setAttribute("aria-expanded","true");q.focus()});
+  q.addEventListener("input",list);
+  mp.addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;e.stopPropagation();pick(b)});
+  realDoc.addEventListener("click",e=>{if(!mp.hidden&&!mp.contains(e.target)&&!mb.contains(e.target))shut()});
   realDoc.addEventListener("keydown",e=>{if(mp.hidden)return;if(e.key==="Escape"){e.preventDefault();shut(true);return}
-    if(e.key==="ArrowDown"||e.key==="ArrowUp"){const L=[...mp.querySelectorAll("button")],i=L.indexOf(realDoc.activeElement);e.preventDefault();(L[(i+(e.key==="ArrowDown"?1:L.length-1))%L.length]||L[0]).focus()}});
+    if(e.key==="Enter"&&realDoc.activeElement===q){e.preventDefault();const b=tl.querySelector("button[data-k]");if(b)pick(b);return}
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){const L=[q,...tl.querySelectorAll("button")],i=L.indexOf(realDoc.activeElement);e.preventDefault();L[(i+(e.key==="ArrowDown"?1:L.length-1)+L.length)%L.length].focus()}});
   new MutationObserver(paint).observe(bar,{subtree:true,attributes:true,attributeFilter:["aria-current"]});paint()}
 // In-app links like #asks switch that app's own view, as they did on its own page.
 realWin.addEventListener("click",e=>{
