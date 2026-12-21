@@ -11,7 +11,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=22"></script>
+<script src="ascend-cloud.js?v=23"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -2802,6 +2802,10 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const pad=n=>String(n).padStart(2,"0");
 const ds=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const TODAY=ds(new Date());
+// Waiting on and last touch (his Dec 15 batch, built Dec 21). Any change to a case from the app sets its last touch to today.
+const WO=["Nobody","Me","Client","Carrier","Partner","Assistant"];
+const ago=d=>{d=dt(d);if(!d)return"";const n=Math.round((new Date(TODAY+"T12:00:00")-new Date(d+"T12:00:00"))/864e5);return n<=0?"today":n===1?"yesterday":n+"d ago"};
+const touch=p=>Object.keys(p).some(k=>k!=="lastTouch")?{lastTouch:TODAY}:{};
 const plus=(n,from)=>{const b=from&&/^\d{4}-\d{2}-\d{2}$/.test(from)?from:TODAY;const[y,m,d]=b.split("-").map(Number);return ds(new Date(y,m-1,d+n))};
 const days=(a,b)=>{const p=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};return Math.round((p(b)-p(a))/864e5)};
 const num=v=>{if(v===null||v===undefined||v==="")return null;const n=typeof v==="number"?v:parseFloat(String(v).replace(/[$,%\s]/g,""));return isFinite(n)?n:null};
@@ -2812,7 +2816,7 @@ const ST=["Discovery","Plan Presented","Submitted","Issued","Placed/Paid","Lost"
 const DEF={grid:75,goal:200000,year:2027,window:3,recurring:20000,stPct:{"Submitted":80,"Issued":95,"Placed/Paid":100,"Lost":0},rtPct:{"1":10,"2":25,"3":50,"4":75,"5":90},
  sources:["Referral - Client","Referral - COI","NGU / Networking","Natural Market","LinkedIn / Social","Event","Passages","Unaligned","Current Client","Georges Book"],
  solutions:["Financial Plan","AUM / Managed Account","Life Insurance","Disability","Annuity","Retirement (401k/IRA)","Business Planning","Other","AUM/Annuity"],partners:["Director","J.","A.","G."]};
-let db=null,S={...DEF},cases=[],view="pipeline",filt="Open",selMode=false,sel=new Set(),openId=null,setOpen=false,openClient=null;
+let db=null,S={...DEF},cases=[],view="pipeline",filt="Open",wfilt="",selMode=false,sel=new Set(),openId=null,setOpen=false,openClient=null;
 
 const isOpen=c=>c.status!=="Placed/Paid"&&c.status!=="Lost";
 /* Cases group by client (initials). case.client wins; else the first word of the opportunity. Added Dec 14. */
@@ -2845,16 +2849,19 @@ function band(G){$("hdr").textContent=`${S.year} goal ${$$(G.g)} · grid ${S.gri
 
 function pipeline(G){const counts={Open:0,Attention:0,Paid:0,Lost:0,All:G.C.length};
   G.C.forEach(c=>{if(isOpen(c))counts.Open++;if(c.flag&&c.flag!=="ok")counts.Attention++;if(c.status==="Placed/Paid")counts.Paid++;if(c.status==="Lost")counts.Lost++});
-  $("chips").innerHTML=Object.keys(counts).map(k=>`<button class="chip${k===filt?" on":""}" data-f="${k}">${k==="Attention"?"Needs attention":k} ${counts[k]}</button>`).join("")+ST.slice(0,4).map(s=>`<button class="chip${s===filt?" on":""}" data-f="${s}">${s}</button>`).join("");
+  $("chips").innerHTML=Object.keys(counts).map(k=>`<button class="chip${k===filt?" on":""}" data-f="${k}">${k==="Attention"?"Needs attention":k} ${counts[k]}</button>`).join("")+ST.slice(0,4).map(s=>`<button class="chip${s===filt?" on":""}" data-f="${s}">${s}</button>`).join("")+
+   (()=>{const wc={};G.C.filter(isOpen).forEach(c=>{if(c.waitingOn)wc[c.waitingOn]=(wc[c.waitingOn]||0)+1});const ks=WO.filter(w=>w!=="Nobody"&&(wc[w]||w===wfilt));
+    return ks.length?`<span class="chip" style="background:transparent;border-color:transparent;padding-left:4px;padding-right:0;cursor:default">Waiting on</span>`+ks.map(w=>`<button class="chip${w===wfilt?" on":""}" data-w="${w}">${w} ${wc[w]||0}</button>`).join(""):""})();
   const q=$("q").value.trim().toLowerCase(),srt=$("sort").value;
   let r=G.C.filter(c=>filt==="All"||(filt==="Open"&&isOpen(c))||(filt==="Attention"&&c.flag&&c.flag!=="ok")||(filt==="Paid"&&c.status==="Placed/Paid")||(filt==="Lost"&&c.status==="Lost")||c.status===filt)
-   .filter(c=>!q||[ckey(c),c.opp,c.myMove,c.clientMove,c.summary,c.partner,c.source,c.solution].join(" ").toLowerCase().includes(q));
+   .filter(c=>!wfilt||(c.waitingOn||"")===wfilt)
+   .filter(c=>!q||[ckey(c),c.opp,c.myMove,c.clientMove,c.summary,c.partner,c.source,c.solution,c.waitingOn].join(" ").toLowerCase().includes(q));
   const fo={over:0,soon:1,none:2,ok:3},by={next:(a,b)=>((fo[a.flag]??4)-(fo[b.flag]??4))||(dt(a.next)||"9").localeCompare(dt(b.next)||"9"),status:(a,b)=>ST.indexOf(a.status)-ST.indexOf(b.status),source:(a,b)=>(a.source||"").localeCompare(b.source||""),
    first:(a,b)=>(dt(b.first)||"0").localeCompare(dt(a.first)||"0"),rating:(a,b)=>(num(b.rating)||0)-(num(a.rating)||0),gdc:(a,b)=>(num(b.gdc)||0)-(num(a.gdc)||0),wtake:(a,b)=>(b.wt||0)-(a.wt||0)};
   r.sort(by[srt]||by.next);
   const row=c=>{const f=FL[c.flag]||["Closed","var(--line)"];return `<button class="cs${sel.has(c.id)?" sel":""}" style="--f:${f[1]}" data-id="${esc(c.id)}">
-   <span><b>${esc(c.opp)}</b><small><span class="pill">${esc(c.status)}</span><span class="pill">${"★".repeat(num(c.rating)||0)||"—"}</span>${c.partner?`<span class="pill">w/ ${esc(c.partner)}</span>`:""}</small>
-   <small>${c.flag?`<span class="dot"></span>${f[0]} · ${esc(dt(c.next)||"NA")} · `:""}${esc(c.myMove||"No move set")}</small></span>
+   <span><b>${esc(c.opp)}</b><small><span class="pill">${esc(c.status)}</span><span class="pill">${"★".repeat(num(c.rating)||0)||"—"}</span>${c.partner?`<span class="pill">w/ ${esc(c.partner)}</span>`:""}${c.waitingOn?`<span class="pill">Waiting: ${esc(c.waitingOn)}</span>`:""}</small>
+   <small>${c.flag?`<span class="dot"></span>${f[0]} · ${esc(dt(c.next)||"NA")} · `:""}${esc(c.myMove||"No move set")}${dt(c.lastTouch)?` · touched ${esc(ago(c.lastTouch))}`:""}</small></span>
    <span class="r"><b class="n">${$$(c.wt)}</b><small class="n">${pct(c.cp)} of ${$$(c.take)}</small><small>${esc(c.solution||"")}</small></span></button>`};
   const G2=new Map();r.forEach(c=>{const k=ckey(c);if(!G2.has(k))G2.set(k,[]);G2.get(k).push(c)});
   $("list").innerHTML=r.length?[...G2.entries()].map(([k,m])=>{if(m.length<2||!grouped(m[0]))return m.map(row).join("");
@@ -2905,9 +2912,9 @@ function render(){const G=goal();band(G);
   $("bulkS").innerHTML=`<option value="">Set status…</option>`+ST.map(s=>`<option>${esc(s)}</option>`).join("");
   if(openId&&!$("pane").contains(document.activeElement))sheetCase(openId);else if(openClient&&!$("pane").contains(document.activeElement))sheetClient(openClient)}
 
-async function put(id,patch){const c=cases.find(x=>x.id===id);if(!c)return;Object.assign(c,patch);render();
+async function put(id,patch){const c=cases.find(x=>x.id===id);if(!c)return;Object.assign(c,touch(patch),patch);render();
   if(db){const{id:_,...d}=c;try{await db.doc("cases/"+id).set(d)}catch(e){toast("Couldn't save. Try again.")}}}
-async function putClient(k,patch){const m=ofClient(k).filter(isOpen);m.forEach(c=>Object.assign(c,patch));render();
+async function putClient(k,patch){const m=ofClient(k).filter(isOpen);m.forEach(c=>Object.assign(c,touch(patch),patch));render();
   if(db)for(const c of m){const{id:_,...d}=c;try{await db.doc("cases/"+c.id).set(d)}catch(e){toast("Couldn't save. Try again.");return}}}
 function sheetClient(k){const all=ofClient(k);if(!all.length){closeSheet();return}openId=null;openClient=k;const s=shared(k),o=s.open;
   $("pane").innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><h3>${esc(k)} · ${o.length} open case${o.length===1?"":"s"}</h3><button class="sec" id="close">Close</button></div>
@@ -2937,6 +2944,8 @@ function sheetCase(id){const c=cases.find(x=>x.id===id);if(!c)return;openId=id;o
    <div><div style="font-size:13px;color:var(--mute);margin-bottom:4px">Push next move</div><div class="seg"><button data-push="1">+1d</button><button data-push="3">+3d</button><button data-push="7">+1w</button><button data-push="0">Clear</button></div></div>
    <label class="w">My move<input data-k="myMove" value="${esc(c.myMove)}"></label>
    <label class="w">Client next move<input data-k="clientMove" value="${esc(c.clientMove)}"></label>`}
+   <div class="w"><div style="font-size:13px;color:var(--mute);margin-bottom:4px">Waiting on</div><div class="seg">${WO.map(w=>`<button data-wo="${w}" class="${(c.waitingOn||"")===(w==="Nobody"?"":w)?"on":""}">${w}</button>`).join("")}</div></div>
+   <label>Last touch${dt(c.lastTouch)?` (${esc(ago(c.lastTouch))})`:""}<input type="date" data-k="lastTouch" value="${esc(dt(c.lastTouch)||"")}"></label>
    <label>Est. GDC, whole case ($)<input type="number" inputmode="decimal" data-k="gdc" value="${esc(num(c.gdc)??"")}" placeholder="NA"></label>
    <label>My split % (blank = 100)<input type="number" inputmode="decimal" data-k="split" value="${esc(num(c.split)??"")}" placeholder="100"></label>
    <label class="w">Joint work with<input data-k="partner" list="partners" value="${esc(c.partner)}" placeholder="e.g. Director, J."></label>
@@ -2968,7 +2977,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   if(b.dataset.client){const k=b.dataset.client;if(selMode&&view==="pipeline"&&b.classList.contains("cgh")){const m=ofClient(k).filter(c=>isOpen(c)||filt!=="Open");const on=m.every(c=>sel.has(c.id));m.forEach(c=>on?sel.delete(c.id):sel.add(c.id));render()}else sheetClient(k);return}
   if(b.dataset.cpush&&openClient){const n=+b.dataset.cpush,s=shared(openClient);await putClient(openClient,{next:n?plus(n,s.next&&s.next>TODAY?s.next:TODAY):""});sheetClient(openClient);return}
   if(b.id==="addForClient"&&openClient){const k=openClient,s=shared(k),id="c"+Date.now();cases.unshift({id,client:k,opp:k+" ",status:"Discovery",rating:3,next:s.next||plus(1),myMove:s.myMove,clientMove:s.clientMove,close:"",first:TODAY,source:"",solution:"",gdc:"",split:50,partner:"",summary:""});await put(id,{});sheetCase(id);return}
-  if(b.dataset.f){filt=b.dataset.f;render()}
+  if(b.dataset.w){wfilt=wfilt===b.dataset.w?"":b.dataset.w;render()}
+  else if(b.dataset.f){filt=b.dataset.f;render()}
   else if(b.classList.contains("cs")){const id=b.dataset.id;if(selMode&&view==="pipeline"){sel.has(id)?sel.delete(id):sel.add(id);render()}else sheetCase(id)}
   else if(b.id==="selBtn"){selMode=!selMode;sel.clear();render()}
   else if(b.id==="bulkX"){selMode=false;sel.clear();render()}
@@ -2977,7 +2987,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   else if(b.id==="close")closeSheet();
   else if(b.id==="setBtn")sheetSettings();
   else if(b.dataset.st&&openId){const c=cases.find(x=>x.id===openId),p={status:b.dataset.st};if((p.status==="Placed/Paid"||p.status==="Lost")&&(!dt(c.close)||c.close>TODAY))p.close=TODAY;const NX={"Discovery":["Book the plan presentation",7],"Plan Presented":["Follow up for a decision on the plan",3],"Submitted":["Check underwriting and paperwork status",5],"Issued":["Schedule delivery and signatures",3]},tm=grouped(c)?null:NX[p.status];if(tm&&p.status!==c.status){const known=Object.values(NX).map(x=>x[0]);if(!c.myMove||known.includes(c.myMove))p.myMove=tm[0];if(!dt(c.next)||c.next<=TODAY)p.next=plus(tm[1]);if(p.myMove||p.next)toast("Next move filled in. Edit it below if it's off.")}await put(openId,p);sheetCase(openId)}
-  else if(b.dataset.rt&&openId){await put(openId,{rating:+b.dataset.rt});sheetCase(openId)}
+  else if(b.dataset.wo&&openId){await put(openId,{waitingOn:b.dataset.wo==="Nobody"?"":b.dataset.wo});sheetCase(openId)}
+   else if(b.dataset.rt&&openId){await put(openId,{rating:+b.dataset.rt});sheetCase(openId)}
   else if(b.dataset.push&&openId){const n=+b.dataset.push,c=cases.find(x=>x.id===openId);await put(openId,{next:n?plus(n,dt(c.next)&&c.next>TODAY?c.next:TODAY):""});sheetCase(openId)}
   else if(b.id==="delC"){if(b.dataset.sure){const id=openId;closeSheet();cases=cases.filter(x=>x.id!==id);render();if(db)try{await db.doc("cases/"+id).delete()}catch(e){}}else{b.dataset.sure=1;b.textContent="Tap again to delete"}}});
 $("pane").addEventListener("change",async e=>{const t=e.target;
