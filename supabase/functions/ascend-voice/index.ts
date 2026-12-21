@@ -9,7 +9,7 @@
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
 
-const MODEL = "claude-opus-5-5";
+const MODEL = "claude-haiku-5-5"; // his pick Dec 21 (cheaper). Haiku has no server-side refusal fallback, so none is sent.
 const TABLE = "ascend_docs";
 const MAX_STEPS = 8; // tool rounds per spoken turn
 const CORS = {
@@ -225,11 +225,9 @@ Deno.serve(async (req) => {
   let end = false;
   try {
     for (let step = 0; step < MAX_STEPS; step++) {
-      const res = await client.beta.messages.create({
+      const res = await client.messages.create({
         model: MODEL,
         max_tokens: 4096,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
         output_config: { effort: "low" },
         cache_control: { type: "ephemeral" },
         system: SYSTEM,
