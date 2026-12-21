@@ -31,7 +31,13 @@
 #avc textarea{flex:1;min-height:48px;max-height:120px;border-radius:14px;border:1px solid #232327;background:#0f0f11;color:#f5f5f7;font:inherit;padding:12px;resize:none}
 #avc .send{padding:0 16px;border-radius:14px;background:#19e68c;color:#000;font-weight:600}
 #avc .row{display:flex;justify-content:center;gap:10px;margin-top:12px}
-#avc .row button{padding:10px 14px;border-radius:12px;background:#141416;color:#b9b9c0;font-size:14px}`;
+#avc .row button{padding:10px 14px;border-radius:12px;background:#141416;color:#b9b9c0;font-size:14px}
+#avcfab{display:none;position:fixed;left:max(14px,env(safe-area-inset-left));bottom:calc(var(--abh,62px) + 12px);z-index:14;width:50px;height:50px;border-radius:50%;border:0;
+  background:#0f0f11;color:#19e68c;box-shadow:0 0 0 2px #19e68c,0 8px 22px rgba(0,0,0,.5);align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#avcfab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#avcfab:active{transform:scale(.95)}
+body.tabbed #avcfab{display:flex}
+body.sheet-open #avcfab,body.ab-typing #avcfab,body.avc-open #avcfab{display:none}`;
   const el = document.createElement("div");
   el.id = "avc";
   el.setAttribute("role", "dialog");
@@ -42,7 +48,12 @@
 <div class="row"><button data-a="new">New chat</button><button data-a="kb">Keyboard</button><button data-a="old">Walkthrough</button></div>`;
   const q = (s) => el.querySelector(s);
   const ui = { orb: q(".orb"), st: q(".st"), you: q(".you"), hq: q(".hq"), chg: q(".chg"), box: q("textarea") };
-  const mount = () => { if (!el.isConnected) document.body.appendChild(el); };
+  // A mic on every tab (home already has its own), bottom left, opposite + Log. Talking never moves you off your screen.
+  const fab = document.createElement("button");
+  fab.id = "avcfab"; fab.type = "button"; fab.setAttribute("aria-label", "Talk with Ascend HQ");
+  fab.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
+  const mount = () => { if (!el.isConnected) document.body.appendChild(el); if (!fab.isConnected) document.body.appendChild(fab); };
+  const screenName = () => { const a = document.querySelector("#appbar a[aria-current]"); const t = a && a.textContent.replace(/\d+$/, "").trim(); return document.body.classList.contains("tabbed") && t ? t : "Home"; };
 
   let unlocked = false, history = [], open = false, state = "idle", rec = null, heard = "", kb = !SR, misses = 0, busy = false, wake = null, autoT = 0, voice = null;
   try { const s = JSON.parse(sessionStorage.getItem(KEY) || "null"); if (s && Date.now() - s.at < IDLE_MS) history = s.history || []; } catch (e) {}
@@ -93,7 +104,9 @@
   /* thinking: the edge function */
   const context = () => {
     const P = window.ascProgram, d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.toLocaleDateString("en-CA"); };
-    try { return P && P.plan ? { todayPlan: { date: d(0), ...P.plan(d(0)) }, tomorrowPlan: { date: d(1), ...P.plan(d(1)) } } : {}; } catch (e) { return {}; }
+    const c = { screen: screenName() };
+    try { if (P && P.plan) { c.todayPlan = { date: d(0), ...P.plan(d(0)) }; c.tomorrowPlan = { date: d(1), ...P.plan(d(1)) }; } } catch (e) {}
+    return c;
   };
   const send = async (text) => {
     if (busy) return; busy = true; stopRec(); clearTimeout(autoT);
@@ -129,13 +142,13 @@
 
   /* open, close */
   const openChat = async () => {
-    mount(); open = true; el.classList.add("on"); el.classList.toggle("kbm", kb); ui.you.textContent = ""; ui.chg.textContent = "";
+    mount(); open = true; el.classList.add("on"); document.body.classList.add("avc-open"); el.classList.toggle("kbm", kb); ui.you.textContent = ""; ui.chg.textContent = "";
     try { wake = navigator.wakeLock ? await navigator.wakeLock.request("screen") : null; } catch (e) { wake = null; }
     // Speaking inside the tap unlocks the phone's voice for the rest of the chat.
     await say(history.length ? "I'm here." : "Hey Shane. What's up?");
     listen();
   };
-  const close = () => { open = false; stopRec(); hush(); clearTimeout(autoT); el.classList.remove("on"); set("idle"); try { wake && wake.release(); } catch (e) {} wake = null; };
+  const close = () => { open = false; stopRec(); hush(); clearTimeout(autoT); el.classList.remove("on"); document.body.classList.remove("avc-open"); set("idle"); try { wake && wake.release(); } catch (e) {} wake = null; };
   q(".x").addEventListener("click", close);
   ui.orb.addEventListener("click", () => {
     if (!unlocked) { say("Hey Shane. What's up?").then(listen); return; } // first sound must come from a tap
@@ -150,8 +163,10 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden && open) { stopRec(); hush(); set("idle"); } });
 
   // The home mic opens voice chat. Capture phase, so it runs before the old walkthrough's handler.
+  fab.addEventListener("click", () => openChat());
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", mount) : mount();
   document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("#hmTalk"); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); openChat(); }, true);
   // ascend.html?talk (for a Siri shortcut): shows the chat; one tap on the circle starts it, because phones only allow sound after a tap.
-  if (/[?&]talk\b/.test(location.search)) { const go = () => { mount(); open = true; el.classList.add("on"); el.classList.toggle("kbm", kb); set("idle", "Tap the circle to start"); }; document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go(); }
+  if (/[?&]talk\b/.test(location.search)) { const go = () => { mount(); open = true; el.classList.add("on"); document.body.classList.add("avc-open"); el.classList.toggle("kbm", kb); set("idle", "Tap the circle to start"); }; document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go(); }
   window.ascendVoice = { open: openChat, close };
 })();
