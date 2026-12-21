@@ -11,7 +11,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=20"></script>
+<script src="ascend-cloud.js?v=21"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -5093,7 +5093,7 @@ route();
 <style id="asc-merge">
 #apps>.apphost{display:none}
 #apps>.apphost.on{display:block}
-body.tabbed>*:not(#apps):not(#appbar):not(#appbar-pad):not(#gs):not(#bf):not(#avc):not(#avcfab):not(script):not(style):not(link):not(template){display:none!important}
+body.tabbed>*:not(#apps):not(#appbar):not(#appbar-pad):not(#gs):not(#bf):not(#avc):not(#avcfab):not(#tabmenu):not(#tabmenuP):not(script):not(style):not(link):not(template){display:none!important}
 :root{--abh:calc(62px + env(safe-area-inset-bottom))}
 #appbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));padding:5px max(4px,env(safe-area-inset-left)) max(5px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-right));background:rgba(14,12,20,.88);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-top:1px solid rgba(255,255,255,.12);font:600 10.5px/1.1 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;transition:transform .2s ease}
 #appbar a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:2px 0;border-radius:12px;color:rgba(255,255,255,.62);text-decoration:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overflow:visible}
@@ -5158,7 +5158,7 @@ html.d2 h1,html.d2 h2,html.d2 h3{font-family:-apple-system,BlinkMacSystemFont,"S
 html.d2 .tour-bg{display:none!important}
 html.d2 header.why{background:#000!important;padding-top:max(16px,env(safe-area-inset-top))!important;border-bottom:1px solid #1c1c1f!important}
 html.d2 .pri{background:#19e68c!important;color:#000!important;border:0!important}
-html.d2 body:not(.tabbed):not(.full)>*:not(#home):not(#apps):not(#qd):not(#lookm):not(#vw):not(#ql):not(#qlt):not(#gs):not(#bf):not(#upd):not(#bld):not(.sheet):not(#avc):not(#avcfab):not(script):not(style):not(link):not(template){display:none!important}
+html.d2 body:not(.tabbed):not(.full)>*:not(#home):not(#apps):not(#qd):not(#lookm):not(#vw):not(#ql):not(#qlt):not(#gs):not(#bf):not(#upd):not(#bld):not(.sheet):not(#avc):not(#avcfab):not(#tabmenu):not(#tabmenuP):not(script):not(style):not(link):not(template){display:none!important}
 html.d2 body:not(.tabbed):not(.full) #home{display:block}
 html.d2 body:not(.tabbed):not(.full) #appbar,html.d2 body:not(.tabbed):not(.full) #appbar-pad{display:none!important}
 html.d2 body.full #fullbar{display:flex}
@@ -5407,6 +5407,25 @@ html.d2 #brf{background:#0f0f11!important;border-color:#232327!important}
 #bf .go[hidden]{display:none}
 @media (prefers-reduced-motion:no-preference){#bf.on .pn{animation:bfUp .22s ease-out}@keyframes bfUp{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}}</style>
 <div id="appbar-pad" aria-hidden="true"></div>
+<style id="asc-desk">
+/* Computer-width screens (his ask, Dec 21): no bottom bar; one menu button bottom right lists every tab. Phones keep the bottom bar. */
+#tabmenu,#tabmenuP{display:none}
+@media(min-width:901px) and (hover:hover) and (pointer:fine){
+body.tabbed{--abh:0px}
+html body.tabbed #appbar,html body.tabbed #appbar-pad{display:none!important}
+body.tabbed #tabmenu{display:flex;position:fixed;right:18px;bottom:18px;z-index:16;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:99px;border:1px solid #2a2a30;background:rgba(15,15,17,.96);color:#f5f5f7;font:600 15px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+body.tabbed #tabmenu:hover{border-color:#3a3a42}
+body.tabbed #tabmenu:focus-visible{outline:2px solid #19e68c;outline-offset:2px}
+#tabmenu svg,#tabmenuP svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#tabmenu .n,#tabmenuP .n{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#19e68c;color:#000;font:700 11px/18px -apple-system,system-ui,sans-serif;text-align:center}
+body.tabbed #tabmenuP:not([hidden]){display:flex;flex-direction:column;position:fixed;right:18px;bottom:72px;z-index:17;min-width:240px;max-height:calc(100vh - 100px);overflow:auto;padding:6px;border-radius:16px;border:1px solid #2a2a30;background:#0f0f11;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+#tabmenuP button{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#c9c9cf;font:500 15px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-align:left;cursor:pointer}
+#tabmenuP button span:first-of-type{flex:1}
+#tabmenuP button:hover,#tabmenuP button:focus-visible{background:#18181b;color:#fff;outline:none}
+#tabmenuP button[aria-current]{color:#19e68c;background:#121214}
+body.tabbed.sheet-open #tabmenu,body.tabbed.sheet-open #tabmenuP,body.tabbed.ab-typing #tabmenu{display:none!important}
+}
+</style>
 <nav id="appbar" aria-label="Ascend apps"></nav>
 <button id="qlfab" type="button" aria-haspopup="dialog">+ Log</button>
 <div id="ql" role="dialog" aria-modal="true" aria-labelledby="qlh"><div class="bk" data-ql="x"></div><div class="pn">
@@ -7068,6 +7087,23 @@ function go(k,hash){
 }
 realWin.ascendGo=go;
 bar.addEventListener("click",e=>{const a=e.target.closest("a[data-app]");if(!a)return;e.preventDefault();open[a.dataset.app]=true;go(a.dataset.app);try{if(a.dataset.app!=="hq"&&!realWin.localStorage.getItem("asc.swipeTip")){realWin.localStorage.setItem("asc.swipeTip","1");setTimeout(()=>typeof qlToast==="function"&&qlToast("Tip: swipe left or right to switch tabs."),400)}}catch(e){}});
+
+// Computer-width screens: one menu button lists every tab (the bottom bar is hidden there by asc-desk CSS).
+{const mb=document.createElement("button"),mp=document.createElement("div");
+  mb.type="button";mb.id="tabmenu";mb.setAttribute("aria-haspopup","menu");mb.setAttribute("aria-expanded","false");mb.setAttribute("aria-controls","tabmenuP");
+  mp.id="tabmenuP";mp.setAttribute("role","menu");mp.setAttribute("aria-label","Go to");mp.hidden=true;
+  document.body.appendChild(mb);document.body.appendChild(mp);
+  const MI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+  const cnt=k=>{const b=bar.querySelector('a[data-app="'+k+'"] b.n');return b&&b.textContent.trim()?'<span class="n">'+b.textContent.trim()+'</span>':""};
+  const paint=()=>{const cur=LABELS.find(x=>x[0]===active);mb.innerHTML=MI+'<span>'+(cur?cur[1]:"Menu")+'</span>';mb.setAttribute("aria-label","Tabs, now on "+(cur?cur[1]:"HQ"))};
+  const build=()=>{mp.innerHTML=LABELS.map(([k,l])=>'<button type="button" role="menuitem" data-k="'+k+'"'+(k===active?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg><span>'+l+'</span>'+cnt(k)+'</button>').join("")};
+  const shut=f=>{if(mp.hidden)return;mp.hidden=true;mb.setAttribute("aria-expanded","false");if(f)mb.focus()};
+  mb.addEventListener("click",e=>{e.stopPropagation();if(!mp.hidden){shut();return}build();mp.hidden=false;mb.setAttribute("aria-expanded","true");const c=mp.querySelector("[aria-current]")||mp.querySelector("button");if(c)c.focus()});
+  mp.addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;e.stopPropagation();shut();open[b.dataset.k]=true;go(b.dataset.k)});
+  realDoc.addEventListener("click",e=>{if(!mp.hidden&&!mp.contains(e.target)&&e.target!==mb)shut()});
+  realDoc.addEventListener("keydown",e=>{if(mp.hidden)return;if(e.key==="Escape"){e.preventDefault();shut(true);return}
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){const L=[...mp.querySelectorAll("button")],i=L.indexOf(realDoc.activeElement);e.preventDefault();(L[(i+(e.key==="ArrowDown"?1:L.length-1))%L.length]||L[0]).focus()}});
+  new MutationObserver(paint).observe(bar,{subtree:true,attributes:true,attributeFilter:["aria-current"]});paint()}
 // In-app links like #asks switch that app's own view, as they did on its own page.
 realWin.addEventListener("click",e=>{
   if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||active==="hq")return;
