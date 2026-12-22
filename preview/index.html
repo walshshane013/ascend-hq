@@ -11,7 +11,7 @@
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="../vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=28"></script>
+<script src="ascend-cloud.js?v=29"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -5504,6 +5504,7 @@ html body #appbar .abar{display:flex}
 #appbar .abar.l{left:0;background:linear-gradient(90deg,rgba(38,38,36,.98) 55%,rgba(38,38,36,0));margin-right:-26px}
 #appbar .abar.r{right:0;background:linear-gradient(270deg,rgba(38,38,36,.98) 55%,rgba(38,38,36,0));margin-left:-26px}
 #appbar.can-l .abar.l,#appbar.can-r .abar.r{opacity:1;pointer-events:auto}
+#nal li .t{background:none;border:0;border-top:0;padding:0;min-height:0;border-radius:0;display:block;position:static}
 #nal li.more{padding:8px 8px 4px;color:rgba(255,255,255,.55);font-size:13px;border-top:1px solid rgba(255,255,255,.08)}
 #nal .hd{min-height:42px}
 #nal{margin-top:max(8px,env(safe-area-inset-top))}
@@ -7129,8 +7130,8 @@ details.acc>summary .ac.bad{background:#3a1d1f;color:#ff8a8f}details.acc>summary
 details.acc>summary .as{flex:1;min-width:0;color:var(--mute,#9d9c98);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
 details.acc>.ab{padding:0 8px 8px}
 details.acc.flat{background:transparent;border:0;border-radius:0;border-top:1px solid var(--line,#444442)}details.acc.flat>.ab{padding:0 0 8px}
-.fbar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:10px;padding-bottom:2px}.fbar::-webkit-scrollbar{display:none}
-.fbar select{flex:0 0 auto;max-width:180px;min-height:38px;border-radius:99px;border:1px solid var(--line,#444442);background:var(--pn,#333331);color:var(--ink,#f5f5f7);padding:0 28px 0 12px;font-size:14px;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,#9d9c98 50%),linear-gradient(135deg,#9d9c98 50%,transparent 50%);background-position:calc(100% - 15px) 16px,calc(100% - 10px) 16px;background-size:5px 5px;background-repeat:no-repeat}
+.fbar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;padding-bottom:2px}.fbar::-webkit-scrollbar{display:none}
+.fbar select{width:100%;min-width:0;min-height:38px;border-radius:99px;border:1px solid var(--line,#444442);background:var(--pn,#333331);color:var(--ink,#f5f5f7);padding:0 28px 0 12px;font-size:14px;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,#9d9c98 50%),linear-gradient(135deg,#9d9c98 50%,transparent 50%);background-position:calc(100% - 15px) 16px,calc(100% - 10px) 16px;background-size:5px 5px;background-repeat:no-repeat}
 .fbar select.on{border-color:var(--ac,#19e68c);color:var(--ac,#19e68c)}`;
 realWin.__ascAcc={open:(k,d)=>{try{const v=realWin.localStorage.getItem("asc.acc."+k);return v===null?!!d:v==="1"}catch(e){return !!d}},
   set:(k,v)=>{try{realWin.localStorage.setItem("asc.acc."+k,v?"1":"0")}catch(e){}},
@@ -7523,7 +7524,7 @@ dictRouter().then(d=>{if(!d)return;const L=DL.ql={state:[],partial:[],final:[]};
   const greet=()=>{const h=new Date().getHours();H("hmHi").textContent=(h<5?"Late one":h<12?"Good morning":h<17?"Good afternoon":"Good evening");H("hmHi").innerHTML=esc(H("hmHi").textContent)+", <em>Shane</em>";
     H("hmDate").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})};
   H("hmNav").innerHTML=KEYS.filter(k=>k!=="hq").map(k=>'<button type="button" data-go="'+k+'"'+(k==="health"&&KEYS.length%2===0?' class="wide"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg><span class="tx"><b>'+esc(appName(k))+'</b><small>'+esc(SUB[k]||"")+'</small></span><span class="ch">›</span></button>').join("");
-  H("hmNav").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;open[b.dataset.go]=true;go(b.dataset.go)});
+  H("hmNav").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;go(b.dataset.go)});
   const qdOpen=()=>{const L=(Array.isArray(T.items)?T.items:[]).filter(x=>x&&x.text&&KEYS.includes(x.app)).sort((a,b)=>String(a.when||"9999").localeCompare(String(b.when||"9999")));
     let h="";const R=recovLast,nb=v=>typeof v==="number"&&isFinite(v)?v:(typeof v==="string"&&v.trim()!==""&&isFinite(+v)?+v:null);
     if(R){const sl=nb(R.sleepHours),hv=nb(R.hrv),bb=nb(R.bodyBattery),dt=String(R.date||R.id||"");
@@ -7532,7 +7533,7 @@ dictRouter().then(d=>{if(!d)return;const L=DL.ql={state:[],partial:[],final:[]};
     if(MT.length)h+='<h4>Today · '+MT.length+(MT.length===1?' meeting':' meetings')+'</h4><ul>'+MT.slice(0,6).map(x=>'<li><button type="button" data-qc="'+esc(x.id)+'"><span class="w now">'+esc(x.allDay||!x.start?"All day":CL.t12(x.start))+'</span><span class="t"><span class="a">'+esc(x.kind||"Calendar")+'</span>'+esc(x.title||"Meeting")+'</span></button></li>').join("")+'</ul>';
     h+='<h4>Needs a look'+(L.length?' · '+L.length:'')+'</h4>';
     h+=L.length?'<ul>'+L.slice(0,8).map((x,i)=>{const w=whenOf(x.when);return'<li><button type="button" data-qi="'+i+'"><span class="w '+w[0]+'">'+esc(w[1].replace("Late · ","Late "))+'</span><span class="t"><span class="a">'+esc(appName(x.app))+'</span>'+esc(x.text)+'</span></button></li>'}).join("")+'</ul>'+(L.length>8?'<p class="none">'+(L.length-8)+' more in the tabs.</p>':''):'<p class="none">Nothing waiting. Nice.</p>';
-    H("qdBody").innerHTML=h;H("qdBody").onclick=e=>{const c=e.target.closest("[data-qc]");if(c){qdClose();open.cal=true;go("cal","#rec-"+c.dataset.qc);return}const b=e.target.closest("[data-qi]");if(!b)return;const x=L[+b.dataset.qi];qdClose();open[x.app]=true;go(x.app,x.id?"#rec-"+x.id:"")};
+    H("qdBody").innerHTML=h;H("qdBody").onclick=e=>{const c=e.target.closest("[data-qc]");if(c){qdClose();go("cal","#rec-"+c.dataset.qc);return}const b=e.target.closest("[data-qi]");if(!b)return;const x=L[+b.dataset.qi];qdClose();go(x.app,x.id?"#rec-"+x.id:"")};
     H("qd").classList.add("on");document.body.classList.add("sheet-open")};
   const qdClose=()=>{H("qd").classList.remove("on");document.body.classList.remove("sheet-open")};
   H("hmQuick").onclick=qdOpen;H("hmRing").onclick=qdOpen;
@@ -7854,6 +7855,6 @@ Promise.resolve(W.claude&&W.claude.use?W.claude.use("db"):null).then(db=>{if(!db
   try{sub(q||col)}catch(e){sub(col)}}).catch(()=>{loaded=true;renderAll()});
 })();</script>
 
-<script src="ascend-assist.js?v=1"></script>
+<script src="ascend-assist.js?v=2"></script>
 </body>
 </html>

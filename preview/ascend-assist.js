@@ -57,7 +57,7 @@
 #asx .chips{display:flex;gap:6px;overflow-x:auto;padding:6px 8px 0;scrollbar-width:none}#asx .chips::-webkit-scrollbar{display:none}
 #asx .chips button{flex:none;min-height:32px;padding:0 12px;border-radius:99px;font-size:13px;background:#3a3a38;border:1px solid #4a4a48;color:#f5f5f7}
 #asx .last{padding:8px 12px 0;font-size:14px;color:#d6d5d1;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-#asx.full .last{display:none!important}#asx .last:empty{display:none!important}
+#asx.full .last{display:none!important}#asx:not(.full) .tabs,#asx.full #asxUp{display:none!important}#asx .last{width:100%;text-align:left;-webkit-line-clamp:1}#asx .last:empty{display:none!important}
 #asx .in{display:flex;align-items:flex-end;gap:6px;padding:8px}
 #asx textarea{flex:1;min-height:40px;max-height:96px;border-radius:12px;border:1px solid #4a4a48;background:#262624;color:#f5f5f7;font:16px/1.3 -apple-system,system-ui,sans-serif;padding:9px 10px;resize:none}
 #asx .mic,#asx .go{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;flex:none}
@@ -80,6 +80,7 @@
 #asxfab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 body.tabbed #asxfab{display:flex}
 body.asx-on #asxfab,body.sheet-open #asxfab{display:none!important}
+body.tabbed:not(.asx-on) #appbar-pad{height:calc(var(--abh,62px) + 72px)!important}
 body.asx-on #appbar-pad{height:calc(var(--abh) + 12px + var(--asxh,0px))!important}
 html body.tabbed #qlfab,html body #avcfab{display:none!important}
 html.d2 body:not(.tabbed):not(.full) #asx{bottom:max(10px,env(safe-area-inset-bottom))}
