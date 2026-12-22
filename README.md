@@ -24,6 +24,12 @@ Open the site with `?signout` on the end of the address. `?import` reopens the o
 ## Roadmap tab
 `apps/roadmap/items/rm-01..rm-45` is the 2027 plan. The tab opens on Now (the item being worked on, then anything late or due within 7 days, then the rest in roadmap order), then Next 7 days, then the rest grouped by its `group` field ("part of", named by him; no group goes under Other; done at the bottom) (dates further out are not shown; quarter and theme stay in the data but not on screen), and shows only the business-plan items. An item with `hidden: true` is kept but not shown; an item with no `hidden` field falls back to the ids in `HIDE` (script `asc-roadmap-js`); `hidden: false` always shows it. Hidden items stay on the calendar and sit behind a "Show" button. "+ Add" creates `rm-<next>`; the due date is optional. With a date, the order slots in by date, quarter and theme come from the date, and it gets an event; without one it joins the Anytime group at the end with no event (adding a date later creates the event, clearing it deletes the event); Remove deletes both, with Undo. Every status, title or date change also updates the item's all-day event `apps/cal/events/<calId>`, so the Calendar and home screen stay in step.
 
+## Roadmap search
+A search box under the Roadmap progress bar filters as you type. It looks at every roadmap item, hidden and done ones too (hidden ones say "Not in plan"); every word has to match the title, the group, the lane or the due date. Tap a result to open it; the × or Escape clears it.
+
+## Colors
+The dark look uses a warm dark gray, close to the Claude app's own, not pure black: background `#262624`, panels `#333331`, raised `#3a3a38`, lines `#444442`, muted text `#9d9c98` (Dec 22, v26). Black stays only as text on the green buttons. The Classic look keeps its own colors.
+
 ## Computer screens
 On a screen 901px or wider with a mouse or trackpad, the bottom bar is hidden and one menu button (bottom right, `#tabmenu`) lists every tab. Phones and tablets keep the bottom bar. CSS in `<style id="asc-desk">`; any new body-level element still needs adding to the two allow-rules.
 

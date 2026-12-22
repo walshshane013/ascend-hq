@@ -10,7 +10,7 @@
   "use strict";
   if (window.claude && window.claude.use) return; // running inside Claude: leave the real runtime alone
 
-  const ADAPTER = "25";
+  const ADAPTER = "26";
   const CFG = {
     url: "https://sydpdrhkvwrztadrvirp.supabase.co",
     key: "sb_publishable_l-GkeoKCHpkqoQ1dTjQ00Q_ZJrM3J88",
@@ -44,15 +44,15 @@
   const ready = new Promise((r) => (readyResolve = r)); // resolves once signed in, approved and loaded
 
   const CSS = `html.asc-gated body>*:not(#asc-gate){display:none!important}
-html.asc-gated,html.asc-gated body{background:#000!important}
-#asc-gate::backdrop{background:#000}
-#asc-gate{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;box-sizing:border-box;z-index:2147483647;background:#000;color:#f5f5f7;display:flex;align-items:center;justify-content:center;font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:24px}
+html.asc-gated,html.asc-gated body{background:#262624!important}
+#asc-gate::backdrop{background:#262624}
+#asc-gate{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;box-sizing:border-box;z-index:2147483647;background:#262624;color:#f5f5f7;display:flex;align-items:center;justify-content:center;font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:24px}
 #asc-gate .box{width:100%;max-width:360px}
 #asc-gate h1{font-size:28px;margin:0 0 4px;letter-spacing:-.02em}
-#asc-gate p{color:#8b8b93;margin:0 0 20px}
-#asc-gate input{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:14px;border-radius:12px;border:1px solid #232327;background:#0f0f11;color:#f5f5f7;font:inherit}
+#asc-gate p{color:#9d9c98;margin:0 0 20px}
+#asc-gate input{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:14px;border-radius:12px;border:1px solid #444442;background:#333331;color:#f5f5f7;font:inherit}
 #asc-gate button{width:100%;padding:14px;border:0;border-radius:12px;background:#19e68c;color:#000;font:600 16px/1 inherit;font-family:inherit;cursor:pointer;margin-top:4px}
-#asc-gate button.ghost{background:transparent;color:#8b8b93;border:1px solid #232327}
+#asc-gate button.ghost{background:transparent;color:#9d9c98;border:1px solid #444442}
 #asc-gate .msg{min-height:22px;color:#ffb547;font-size:14px;margin:8px 0 0}`;
 
   function gate(mode, note) {

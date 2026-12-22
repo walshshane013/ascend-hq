@@ -15,30 +15,30 @@
   const IOS_APP = navigator.standalone === true || (/iPhone|iPad|iPod/.test(navigator.userAgent) && !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches));
   const crumb = (stage, extra) => { try { window.__ascCrumb && window.__ascCrumb("voice_" + stage, extra); } catch (e) {} };
 
-  const css = `#avc{position:fixed;inset:0;z-index:2147483000;background:#000;color:#f5f5f7;display:none;flex-direction:column;
+  const css = `#avc{position:fixed;inset:0;z-index:2147483000;background:#262624;color:#f5f5f7;display:none;flex-direction:column;
   font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}
 #avc.on{display:flex}#avc .top{display:flex;justify-content:space-between;align-items:center}
-#avc .top b{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#8b8b93}
+#avc .top b{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#9d9c98}
 #avc button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-#avc .x{width:40px;height:40px;border-radius:20px;background:#141416;font-size:22px;line-height:40px}
+#avc .x{width:40px;height:40px;border-radius:20px;background:#373735;font-size:22px;line-height:40px}
 #avc .mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center}
-#avc .orb{width:148px;height:148px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#2b2b30,#0c0c0e);box-shadow:0 0 0 2px #232327;transition:box-shadow .25s,transform .25s}
+#avc .orb{width:148px;height:148px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#4b4b49,#30302e);box-shadow:0 0 0 2px #444442;transition:box-shadow .25s,transform .25s}
 #avc[data-s=listening] .orb{box-shadow:0 0 0 3px #19e68c,0 0 48px #19e68c55;animation:avcp 1.6s ease-in-out infinite}
-#avc[data-s=thinking] .orb{box-shadow:0 0 0 3px #8b8b93;animation:avcp .9s ease-in-out infinite}
+#avc[data-s=thinking] .orb{box-shadow:0 0 0 3px #9d9c98;animation:avcp .9s ease-in-out infinite}
 #avc[data-s=speaking] .orb{box-shadow:0 0 0 3px #4aa8ff,0 0 48px #4aa8ff55}
 @keyframes avcp{50%{transform:scale(1.06)}}
-#avc .st{font-size:14px;color:#8b8b93;min-height:20px}
+#avc .st{font-size:14px;color:#9d9c98;min-height:20px}
 #avc .you{font-size:17px;color:#b9b9c0;min-height:24px;max-width:520px}
 #avc .hq{font-size:22px;font-weight:600;line-height:1.35;max-width:520px;min-height:30px}
 #avc .chg{font-size:13px;color:#19e68c;min-height:18px}
 #avc .kb{display:none;gap:8px}#avc.kbm .kb{display:flex}
-#avc textarea{flex:1;min-height:48px;max-height:120px;border-radius:14px;border:1px solid #232327;background:#0f0f11;color:#f5f5f7;font:inherit;padding:12px;resize:none}
+#avc textarea{flex:1;min-height:48px;max-height:120px;border-radius:14px;border:1px solid #444442;background:#333331;color:#f5f5f7;font:inherit;padding:12px;resize:none}
 #avc .send{padding:0 16px;border-radius:14px;background:#19e68c;color:#000;font-weight:600}
 #avc .row{display:flex;justify-content:center;gap:10px;margin-top:12px}
-#avc .row button{padding:10px 14px;border-radius:12px;background:#141416;color:#b9b9c0;font-size:14px}
+#avc .row button{padding:10px 14px;border-radius:12px;background:#373735;color:#b9b9c0;font-size:14px}
 #avc .mcl,#avc.kbm .kbl{display:none}#avc.kbm .mcl{display:inline}
 #avcfab{display:none;position:fixed;left:max(14px,env(safe-area-inset-left));bottom:calc(var(--abh,62px) + 12px);z-index:14;width:46px;height:46px;border-radius:50%;border:0;
-  background:#141416;color:#19e68c;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 6px 16px rgba(0,0,0,.45);align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  background:#373735;color:#19e68c;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 6px 16px rgba(0,0,0,.45);align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #avcfab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #avcfab:active{transform:scale(.95)}
 body.tabbed #avcfab{display:flex}
