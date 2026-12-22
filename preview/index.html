@@ -366,6 +366,7 @@ function editTile(t){editing="tile:"+t.id;openS(`<h3>${t.name?"Edit station":"Ne
 
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
   const t=b.dataset.id?tiles.find(x=>x.id===b.dataset.id):null;
+  if(b.id==="tellBtn"&&window.ascendAssist){const t=$("tellTxt").value.trim();if(!t)return;window.ascendAssist.send(t);$("tellTxt").value="";return} // Launch 1: one assistant
   if(b.id==="tellBtn"){const t=$("tellTxt").value.trim();if(!t)return;const id=await send(t);if(id){$("tellTxt").value="";const sc=scoreFrom(t);for(const[k,n]of sc)await bump(k,n);lastLog={id,sc};flash("Sent to HQ.",true)}}
   else if(b.dataset.log){const id=await send(b.dataset.log);if(id){const sc=b.dataset.k?[[b.dataset.k,+b.dataset.n||1]]:[];for(const[k,n]of sc)await bump(k,n);lastLog={id,sc};flash("Logged: "+b.textContent.trim()+".",true)}}
   else if(b.id==="undoLog")undoLog();
@@ -2637,6 +2638,7 @@ function creatorForm(id){const c=id?S.creators[id]:{stage:"target"};S.sheet={typ
    <button class="btn pri w" type="submit">Save</button>${id?btn("cr-del",S.confirmDel===id?"Confirm delete":"Delete",{id},"danger w"):""}</form>`)}
 /* ---------- quick log (type or say it) ---------- */
 async function readQuickLog(){const t=$("#qlTxt");const txt=(t?t.value:S.qlText||"").trim();S.qlText=txt;if(!txt)return;
+  if(window.ascendAssist){window.ascendAssist.send(txt);S.qlText="";if(t)t.value="";render();return} // Launch 1: one assistant
   if(!sample){S.qlHint="Reading a note needs the Claude app. Tap Log on a person to log by hand.";render();return}
   S.qlHint="Reading that…";render();
   try{const list=people().map(p=>`${p.id}|${p.name}|${p.profession||""}`).join("\n");
@@ -3334,7 +3336,8 @@ function parseShort(s){const tok=s.split(",").map(x=>x.trim());if(tok.length<11)
   tok.forEach((t,i)=>{if(i>=N)return;if(i===CRM){form.m[i]=/^y/i.test(t)?1:0;return}const n=parseFloat(t);form.m[i]=isFinite(n)?n:0;if(i===PROS){let k,re=/(\d+)\s*([DCO])/gi;while(k=re.exec(t))d[k[2].toUpperCase()]+=+k[1]}});
   if(d.D+d.C+d.O===form.m[PROS])form.d=d;else form.d={D:0,C:0,O:form.m[PROS]};return true}
 
-async function countWords(){const txt=$("words").value.trim();if(!txt)return;if(!sample){$("qs").textContent="Counting in words needs the Claude app. Use the steppers or shorthand.";return}
+async function countWords(){const txt=$("words").value.trim();if(!txt)return;
+  if(window.ascendAssist){window.ascendAssist.send("Pod numbers for today: "+txt);$("words").value="";$("qs").textContent="Sent to Ascend.";return} // Launch 1: one assistantif(!sample){$("qs").textContent="Counting in words needs the Claude app. Use the steppers or shorthand.";return}
   $("qs").textContent="Counting…";
   try{const v=await sample.json(`You are a direct, brief accountability coach. Count one day of a financial advisor's activity into these metrics (0-based index): ${M.map((m,i)=>i+"="+m[0]+" ("+m[1]+")").join("; ")}.
 Rules: never invent numbers; if something isn't stated it is 0. Prospect/Growth meetings (6) are client-facing discovery (fact finder) = D, close = C, other growth = O; client-service calls do NOT count. A networking-group call or COI event counts as BOTH 2 (Networking) and 3 (Event), not 6. Introductions Sent (4) = intros he made between two others; Introduction Asks (5) = times he asked for a referral or intro. CRM (7) is 1 if any CRM cleanup happened. Reading in pages, podcasts in minutes. If anything could count two ways or a number is unclear, add a short question instead of guessing. Never repeat client names.
@@ -3703,7 +3706,9 @@ function move(){const ts=sortT(mine(tasks).filter(t=>t.status!=="Done")),m=$("mo
 function vPlan(){const ts=mine(tasks).filter(t=>who==="All"||has(t,who));
   const chips=`<div class="chips">${["All",...partners].map(p=>`<button data-who="${esc(p)}" aria-pressed="${p===who}">${p==="All"?"Everyone":esc(p)}</button>`).join("")}</div>`;
   const groups=PHASES.map(ph=>{const g=sortT(ts.filter(t=>(t.phase||PHASES[0])===ph));if(!g.length)return"";const dn=g.filter(t=>t.status==="Done").length;
-    return`<div class="ph"><span>${esc(ph)}</span><span>${dn}/${g.length}</span></div><div class="list">${g.map(row).join("")}</div>`}).join("");
+    // Launch 1 (item 14): each phase opens and closes; phases with open tasks start open, finished ones closed.
+    const late=g.filter(t=>dueLabel(t).late).length,A=window.__ascAcc;
+    return`<details class="acc" data-acc="seminars:ph-${esc(ph)}"${A?A.attr("seminars:ph-"+ph,dn<g.length):" open"}><summary><span class="at">${esc(ph)}</span><span class="ac${late?" bad":""}">${dn}/${g.length}</span><span class="as">${late?late+" late":dn===g.length?"all done":""}</span></summary><div class="ab"><div class="list">${g.map(row).join("")}</div></div></details>`}).join("");
   const others=ts.filter(t=>!PHASES.includes(t.phase||PHASES[0]));
   return chips+(groups||`<p class="mute">No tasks here yet.</p>`)+(others.length?`<div class="ph"><span>Other</span></div><div class="list">${sortT(others).map(row).join("")}</div>`:"")
    +`<div class="btns"><button class="pri" data-a="newTask">+ Add a task</button></div>`+(n1()?"":`<p class="mute" style="font-size:13px">Due dates count back from night 1. They show as "days before" until the date is set.</p>`)}
@@ -3712,7 +3717,7 @@ function vRoles(){const e=E(),rs=[...mine(roles)].sort((a,b)=>(a.order||0)-(b.or
   const chips=`<div class="chips">${["All","Open",...partners].map(p=>`<button data-rwho="${esc(p)}" aria-pressed="${p===rwho}">${p==="All"?"Every role":esc(p)}</button>`).join("")}</div>`;
   const sel=rs.filter(r=>rwho==="All"||(rwho==="Open"?!(r.by||[]).length:(r.by||[]).includes(rwho)));
   const groups=[...RPH,...new Set(sel.map(r=>r.phase).filter(p=>!RPH.includes(p)))].map(ph=>{const g=sel.filter(r=>(r.phase||RPH[0])===ph);if(!g.length)return"";const c=g.filter(r=>(r.by||[]).length).length;
-    return`<div class="ph"><span>${esc(ph)}</span><span>${c}/${g.length} claimed</span></div><div class="list">${g.map(r=>{const by=r.by||[];return`<div class="it ro"><div class="tx"><b>${esc(r.role)}${by.length?"":' <span class="who" style="background:color-mix(in srgb,var(--hot) 22%,var(--pn2))">Open</span>'}</b><small>${esc(r.what||"")}${r.suggested?" · Suggested: "+esc(r.suggested):""}</small></div><div class="claim">${partners.map(p=>`<button class="tg" aria-pressed="${by.includes(p)}" data-claim="${esc(p)}" data-id="${esc(r.id)}">${esc(p)}</button>`).join("")}</div></div>`}).join("")}</div>`}).join("");
+    return`<details class="acc" data-acc="seminars:rl-${esc(ph)}"${window.__ascAcc?window.__ascAcc.attr("seminars:rl-"+ph,c<g.length):" open"}><summary><span class="at">${esc(ph)}</span><span class="ac">${c}/${g.length}</span><span class="as">claimed</span></summary><div class="ab"><div class="list">${g.map(r=>{const by=r.by||[];return`<div class="it ro"><div class="tx"><b>${esc(r.role)}${by.length?"":' <span class="who" style="background:color-mix(in srgb,var(--hot) 22%,var(--pn2))">Open</span>'}</b><small>${esc(r.what||"")}${r.suggested?" · Suggested: "+esc(r.suggested):""}</small></div><div class="claim">${partners.map(p=>`<button class="tg" aria-pressed="${by.includes(p)}" data-claim="${esc(p)}" data-id="${esc(r.id)}">${esc(p)}</button>`).join("")}</div></div>`}).join("")}</div></div></details>`}).join("");
   return stats+chips+(groups||`<p class="mute">${rs.length?"No roles match.":"No roles yet."}</p>`)+`<p class="mute" style="font-size:13px">Copied from your <a href="${SHEET}" target="_blank" rel="noopener">First-Time Homebuyer Seminar Dashboard</a> on Dec 11. Partners claim roles in that sheet, so their claims there don't show here on their own.</p>`}
 function row(t){const l=dueLabel(t),done=t.status==="Done";
   return`<div class="it${done?" done":""}"><button class="ck" role="checkbox" aria-checked="${done}" aria-label="Mark ${esc(t.title)} done" data-ck="${esc(t.id)}"><span>${done?"✓":""}</span></button>
@@ -4005,7 +4010,11 @@ function poolsView(){const L=[...pools].sort((a,b)=>a.closes.localeCompare(b.clo
 
 function calView(){const L=tasks.filter(t=>(ctype==="All"||t.type===ctype)&&(showDone||t.status==="To do")).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||"").localeCompare(b.time||""));
   $("v-cal").innerHTML=`<div class="chips">${["All",...TYPES].map(t=>`<button class="chip${t===ctype?" on":""}" data-ct="${t}">${t}</button>`).join("")}<button class="chip${showDone?" on":""}" id="sdBtn">${showDone?"Hide done":"Show done"}</button></div>
-  ${L.map(t=>(t.date<TODAY&&t.status==="To do"?taskRow(t).replace('<span class="tag">','<span class="tag late">Overdue</span><span class="tag">'):taskRow(t))).join("")||`<p class="hint">Nothing here.</p>`}
+  ${(()=>{// Launch 1 (item 14): the campaign list in sections that open and close: Overdue, Next 7 days, Later, Done.
+    const wk=(()=>{const d=new Date(TODAY+"T12:00:00");d.setDate(d.getDate()+7);return d.toLocaleDateString("en-CA")})(),A=window.__ascAcc;
+    const S2=[["over","Overdue",t=>t.status==="To do"&&t.date<TODAY,true,"bad"],["wk","Next 7 days",t=>t.status==="To do"&&t.date>=TODAY&&t.date<=wk,true,"hot"],["later","Later",t=>t.status==="To do"&&t.date>wk,false,""],["done","Done or skipped",t=>t.status!=="To do",false,""]];
+    const out=S2.map(([k,l,f,d,c])=>{const G=L.filter(f);if(!G.length)return"";return`<details class="acc" data-acc="fundraising:${k}"${A?A.attr("fundraising:"+k,d):" open"}><summary><span class="at">${l}</span><span class="ac ${c}">${G.length}</span></summary><div class="ab">${G.map(t=>(k==="over"?taskRow(t).replace('<span class="tag">','<span class="tag late">Overdue</span><span class="tag">'):taskRow(t))).join("")}</div></details>`}).join("");
+    return out||`<p class="hint">Nothing here.</p>`})()}
   <div class="box"><b>Add a task</b><div class="g2" style="margin-top:6px"><label>Date<input id="tDate" type="date" value="${TODAY}"></label><label>Type<select id="tType">${TYPES.map(t=>`<option>${t}</option>`).join("")}</select></label></div><label class="fl" style="margin-top:6px">Task<input id="tTask"></label><div class="row"><button class="pri" id="tAdd">Add</button></div></div><div class="pad"></div>`}
 
 function scriptsView(){const nm=($("sName")&&$("sName").value)||"[name]",amt=($("sAmt")&&$("sAmt").value)||"$50 or $100",link=S.givenGainUrl||"[GivenGain link]",why=S.why||"[Your why line]",ven=S.venmo?"@"+S.venmo.replace(/^@/,""):"@[handle]";
@@ -4030,7 +4039,8 @@ async function put(col,arr,id,patch){const x=arr.find(y=>y.id===id);if(!x)return
 async function create(col,arr,d){const id=col[0]+Date.now()+Math.floor(Math.random()*99);arr.push({id,...d});render();if(db)try{await db.doc(col+"/"+id).set(d)}catch(e){toast("Couldn't save. Try again.")}return id}
 async function logGift(d){await create("gifts",gifts,{date:TODAY,thanked:"Not yet",notes:"",...d});toast("Logged. Thank them within 24h, then the matching ask.")}
 
-async function parseWords(){const txt=$("words").value.trim();if(!txt)return;if(!sample){$("prev").textContent="Logging in words needs the Claude app. Use the tabs.";return}
+async function parseWords(){const txt=$("words").value.trim();if(!txt)return;
+  if(window.ascendAssist){window.ascendAssist.send("Fundraising: "+txt);$("words").value="";$("prev").textContent="Sent to Ascend.";return} // Launch 1: one assistantif(!sample){$("prev").textContent="Logging in words needs the Claude app. Use the tabs.";return}
   $("prev").textContent="Reading that…";
   try{const v=await sample.json(`You update a charity fundraising tracker from one note. Today is ${TODAY}. Existing asks (id|name|network|status): ${asks.map(a=>a.id+"|"+a.name+"|"+a.network+"|"+a.status).join("; ")}. Gifts not yet thanked (id|donor): ${owed().map(g=>g.id+"|"+g.donor).join("; ")||"none"}. Networks: ${NETS.join(", ")}. Channels: ${Object.keys(CH).join(", ")}.
 Note: """${txt}"""

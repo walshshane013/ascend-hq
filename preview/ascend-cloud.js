@@ -684,7 +684,10 @@ html.asc-gated,html.asc-gated body{background:#262624!important}
   document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
   if (DEMO) {
     fetch("demo-seed.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()).then((rows) => {
-      for (const row of rows) put(row.path, row.data);
+      // Sample dates are written as "@+3" (days from today), so the preview always looks current.
+      const iso = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+      const fix = (v) => typeof v === "string" ? v.replace(/@ym\b/g, () => iso(0).slice(0, 7)).replace(/@([+-]\d+)/g, (m, n) => iso(+n)) : Array.isArray(v) ? v.map(fix) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)])) : v;
+      for (const row of rows) put(fix(row.path), fix(row.data));
       session = { user: { id: "demo" }, access_token: "" };
       booted = true;
       whenBody(ungate);
