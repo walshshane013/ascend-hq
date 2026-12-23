@@ -8,6 +8,8 @@
 //
 // Request (chat): { said, history, now, tz, context?, run?, voice? }
 // Response:       { say, history, changes:[{path, summary, log}], end?, usage:{turn, month, cap}, run? }
+// Launch 3: features:["food"] adds log_food and food_today, which read and write his athletedata food log
+// (needs ATHLETEDATA_API_KEY, the secret ascend-mcp uses). Clients that don't send it get the same tools as before.
 // Other ops:      { op:"undo", id } · { op:"push_key" } · { op:"push_subscribe", sub, tz } · { op:"push_test" } · { action:"cron", key }
 import Anthropic from "npm:@anthropic-ai/sdk@1.22.0";
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.120.1";
@@ -159,6 +161,73 @@ const TOOLS = [
     input_schema: { type: "object", properties: {}, additionalProperties: false } },
 ];
 
+const FOOD_TOOLS = [
+  { name: "log_food", description: "Log a meal, snack or drink he ate to his food log, the same one HQ's Health > Fuel tab shows, when he tells you what he ate (\"had chicken and rice\", \"protein shake after the gym\"). Estimate the portion and the macros yourself from his words, a normal adult portion unless he says how much, and list the items. Set eaten_day only when he says it was another day. If he is asking whether to eat something or what it contains, answer instead of logging. After logging, say in one or two sentences what you logged with its calories and protein, then where today stands against his targets (both are in the result). Undo works on it.",
+    input_schema: { type: "object", properties: {
+      description: { type: "string", description: "what he ate, in plain words, e.g. grilled chicken, white rice and broccoli" },
+      meal_type: { type: "string", enum: ["breakfast", "lunch", "dinner", "snack"] },
+      calories: { type: "number" }, protein_g: { type: "number" }, carbs_g: { type: "number" }, fat_g: { type: "number" },
+      items: { type: "array", items: { type: "object", properties: { name: { type: "string", description: "item with its portion, e.g. 6 oz grilled chicken" }, calories: { type: "number" }, protein: { type: "number" }, carbs: { type: "number" }, fat: { type: "number" } }, required: ["name"], additionalProperties: false } },
+      eaten_day: { type: "string", description: "YYYY-MM-DD or yesterday, only when it wasn't today" } },
+      required: ["description", "meal_type", "calories", "protein_g", "carbs_g", "fat_g"], additionalProperties: false } },
+  { name: "food_today", description: "Read what he has logged to eat today (or on another day), with the day's totals and his calorie and protein targets.",
+    input_schema: { type: "object", properties: { day: { type: "string", description: "YYYY-MM-DD, default today" } }, additionalProperties: false } },
+];
+
+/* athletedata (food log), the same MCP server ascend-mcp talks to */
+const MCP_URL = "https://mcp.athletedata.health/mcp";
+let rpcId = 0;
+async function rpc(key: string, session: string | null, method: string, params?: unknown, notify = false) {
+  const headers: Record<string, string> = { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: "Bearer " + key, "mcp-protocol-version": "2025-06-18" };
+  if (session) headers["mcp-session-id"] = session;
+  const body: any = { jsonrpc: "2.0", method };
+  if (params !== undefined) body.params = params;
+  if (!notify) body.id = ++rpcId;
+  const r = await fetch(MCP_URL, { method: "POST", headers, body: JSON.stringify(body) });
+  const sid = r.headers.get("mcp-session-id") ?? session;
+  if (notify) { await r.body?.cancel(); return { sid, msg: null, status: r.status }; }
+  const raw = await r.text();
+  let msg: any = null;
+  if ((r.headers.get("content-type") ?? "").includes("text/event-stream")) {
+    for (const line of raw.split("\n")) { if (!line.startsWith("data:")) continue; try { const m = JSON.parse(line.slice(5).trim()); if (m && m.id === body.id) msg = m; } catch { /* keep looking */ } }
+  } else { try { msg = JSON.parse(raw); } catch { msg = null; } }
+  return { sid, msg, status: r.status };
+}
+async function athletedata(tool: string, args: unknown) {
+  const key = Deno.env.get("ATHLETEDATA_API_KEY");
+  if (!key) throw new Error("The food log isn't connected yet (the athletedata key is missing in Supabase).");
+  const init = await rpc(key, null, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "ascend-assist", version: "1.0" } });
+  if (init.status === 401 || init.status === 403) throw new Error("athletedata rejected the key, so the food log needs reconnecting.");
+  if (!init.msg || init.msg.error) throw new Error("athletedata didn't answer. Try again in a moment.");
+  await rpc(key, init.sid, "notifications/initialized", undefined, true);
+  const call = await rpc(key, init.sid, "tools/call", { name: tool, arguments: args ?? {} });
+  if (!call.msg) throw new Error("No answer from athletedata (HTTP " + call.status + ").");
+  if (call.msg.error) throw new Error(call.msg.error.message ?? "athletedata error");
+  const res = call.msg.result ?? {};
+  const text = (res.content ?? []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("");
+  let payload: unknown = res.structuredContent;
+  if (payload === undefined) { try { payload = JSON.parse(text); } catch { payload = text; } }
+  if (res.isError) throw new Error(typeof payload === "string" ? payload : text || "athletedata error");
+  return payload;
+}
+// The saved row's id, wherever athletedata puts it.
+function entryId(p: any): string {
+  const seen = new Set<any>();
+  const walk = (v: any, depth: number): string => {
+    if (!v || typeof v !== "object" || seen.has(v) || depth > 4) return "";
+    seen.add(v);
+    for (const k of ["entry", "saved", "row", "logged", "data", "result"]) if (v[k] && typeof v[k] === "object") { const r = walk(v[k], depth + 1); if (r) return r; }
+    if (typeof v.id === "string" || typeof v.id === "number") return String(v.id);
+    return "";
+  };
+  return walk(p, 0);
+}
+async function foodTargets(sb: SupabaseClient) {
+  const { data } = await sb.from(TABLE).select("data").eq("path", "apps/health/settings/main").maybeSingle();
+  const d = (data?.data ?? {}) as any, n = (v: unknown) => (Number(v) > 0 ? Number(v) : null);
+  return { calories_low: n(d.kcalMin) ?? n(d.kcal), calories_high: n(d.kcalMax) ?? n(d.kcal), protein_at_least_g: n(d.protein) };
+}
+
 const short = (v: unknown, n = 600): unknown => {
   if (typeof v === "string") return v.length > n ? v.slice(0, n) + "…" : v;
   if (Array.isArray(v)) return v.length > 40 ? [...v.slice(0, 40).map((x) => short(x, n)), `…${v.length - 40} more`] : v.map((x) => short(x, n));
@@ -222,6 +291,14 @@ async function undo(sb: SupabaseClient, logId: string | null, changes: Change[])
   if (!L) return { error: logId ? "That change isn't in the log." : "Nothing to undo." };
   const { path, before, after, summary, undone } = L.data as any;
   if (undone) return { error: "That change was already undone." };
+  if (String(path).startsWith("athletedata/food/")) { // a food log entry: delete it from the food log
+    const fid = String(path).slice("athletedata/food/".length);
+    try { await athletedata("food_log_delete", { id: fid }); } catch (e) { return { error: "Couldn't take that meal off the food log: " + String((e as Error).message ?? e) }; }
+    const now2 = new Date().toISOString();
+    await sb.from(TABLE).update({ data: { ...(L.data as object), undone: true, undoneAt: now2 }, updated_at: now2 }).eq("path", "apps/hq/voicelog/" + L.id);
+    changes.push({ path, summary: "undid: " + summary, log: L.id });
+    return { ok: true, undid: summary };
+  }
   const { data: cur } = await sb.from(TABLE).select("data").eq("path", path).maybeSingle();
   if (logId && cur && after && canon(cur.data) !== canon(after)) return { error: "That record changed again after this, so undo the later change first or edit it in the tab." };
   const now = new Date().toISOString();
@@ -310,6 +387,26 @@ async function runTool(sb: SupabaseClient, name: string, input: any, said: strin
     const base = (cur?.data ?? { ...RUNDOWNS[rid] }) as any;
     const sug = [...(base.suggestions || []), { id: "s" + Date.now().toString(36), text: String(input.text ?? "").slice(0, 200), why: String(input.why ?? "").slice(0, 200), at: new Date().toISOString() }].slice(-10);
     return await writeDoc(sb, path, cur ? "merge" : "set", cur ? { suggestions: sug } : { ...base, suggestions: sug }, "suggested for " + RUNDOWNS[rid].name + ": " + String(input.text ?? "").slice(0, 60), said, changes);
+  }
+  if (name === "log_food") {
+    const num = (v: unknown) => (isFinite(Number(v)) && Number(v) >= 0 ? Math.round(Number(v) * 10) / 10 : 0);
+    const desc = String(input.description ?? "").trim().slice(0, 300);
+    if (!desc) return { error: "Say what he ate." };
+    const meal = ["breakfast", "lunch", "dinner", "snack"].includes(input.meal_type) ? input.meal_type : "snack";
+    const args: Record<string, unknown> = { meal_type: meal, description: desc, calories: num(input.calories), protein_grams: num(input.protein_g), carbs_grams: num(input.carbs_g), fat_grams: num(input.fat_g) };
+    if (Array.isArray(input.items) && input.items.length) args.food_items = input.items.slice(0, 12).map((x: any) => ({ name: String(x?.name ?? "").slice(0, 120) || "item", ...(x?.calories != null ? { calories: num(x.calories) } : {}), ...(x?.protein != null ? { protein: num(x.protein) } : {}), ...(x?.carbs != null ? { carbs: num(x.carbs) } : {}), ...(x?.fat != null ? { fat: num(x.fat) } : {}), basis: "estimate" }));
+    if (typeof input.eaten_day === "string" && /^(\d{4}-\d\d-\d\d|yesterday)$/.test(input.eaten_day)) args.eaten_day = input.eaten_day;
+    const [res, targets] = await Promise.all([athletedata("food_log_entry", args), foodTargets(sb)]);
+    const fid = entryId(res);
+    const summary = `logged ${meal}: ${desc.slice(0, 60)} (${args.calories} kcal, ${args.protein_grams} g protein)`;
+    if (fid) await logged(sb, "athletedata/food/" + fid, null, { ...args, id: fid }, summary, said, changes);
+    else changes.push({ path: "athletedata/food", summary, log: "" });
+    return { ok: true, logged: { meal, description: desc, calories: args.calories, protein_g: args.protein_grams }, food_log: short(res, 300), targets, undo: fid ? "available" : "not available for this entry" };
+  }
+  if (name === "food_today") {
+    const day = typeof input.day === "string" && /^\d{4}-\d\d-\d\d$/.test(input.day) ? input.day : new Date().toLocaleDateString("en-CA", { timeZone: tz });
+    const [res, targets] = await Promise.all([athletedata("food_log_get", { start_date: day, end_date: day, timezone: tz }), foodTargets(sb)]);
+    return { day, food_log: short(res, 300), targets };
   }
   return { error: "unknown tool " + name };
 }
@@ -457,12 +554,13 @@ Deno.serve(async (req) => {
   if (lastMsg && lastMsg.role === "user" && Array.isArray(lastMsg.content)) messages[messages.length - 1] = { ...lastMsg, content: [...lastMsg.content, turn] };
   else messages.push({ role: "user", content: [turn] });
 
+  const food = Array.isArray(body.features) && body.features.includes("food");
   const client = new Anthropic({ apiKey: key });
   const changes: Change[] = [];
   const tot = { in: 0, out: 0, cr: 0, cw: 0, cost: 0 };
   let end = false, useFallbacks = true;
   const call = async () => {
-    const params = { model: MODEL, max_tokens: 8000, output_config: { effort: rd ? "medium" : "low" }, cache_control: { type: "ephemeral" }, system: SYSTEM, tools: TOOLS, messages };
+    const params = { model: MODEL, max_tokens: 8000, output_config: { effort: rd ? "medium" : "low" }, cache_control: { type: "ephemeral" }, system: SYSTEM, tools: food ? [...TOOLS, ...FOOD_TOOLS] : TOOLS, messages };
     if (useFallbacks) {
       try { return await (client.beta.messages.create as any)({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }); }
       catch (e) { if (e instanceof Anthropic.BadRequestError && /fallback/i.test(e.message)) { console.warn("fallbacks rejected:", e.message); useFallbacks = false; } else throw e; }
