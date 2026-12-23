@@ -20,7 +20,7 @@ document.querySelectorAll('meta[name="apple-mobile-web-app-status-bar-style"]').
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="../vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=38"></script>
+<script src="ascend-cloud.js?v=39"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -6499,6 +6499,7 @@ main{padding-bottom:120px}
 .mdc .ghost{min-height:38px;font-size:14px}
 .pane .tg{margin-top:10px}
 .opt2{display:block;width:100%;text-align:left;margin-top:8px;min-height:56px;background:var(--pn);border:1px solid var(--line)}.opt2 b{display:block}.opt2 small{display:block;color:var(--mute);font-weight:500;font-size:13px}
+.wnav{display:flex;align-items:center;gap:8px;margin-top:12px}.wnav b{flex:1;text-align:center;font-size:16px}.wnav button{min-height:38px;padding:0 12px}
 </style><div class="app-body">
 <header class="top"><div class="wrap">
   <div class="r1"><div><small id="ym"></small><h1>Calendar</h1></div><div class="vt" role="group" aria-label="View"><button type="button" data-v="list" aria-pressed="true">List</button><button type="button" data-v="week" aria-pressed="false">Week</button><button type="button" data-v="month" aria-pressed="false">Month</button><button type="button" data-v="models" aria-pressed="false">Models</button></div></div>
@@ -6612,7 +6613,7 @@ const strip=e=>{const o={...e};delete o.id;delete o.occ;delete o.key;return o};
 function head(){const d=L.pd(view==="month"?month+"-15":sel);$("ym").textContent=d.toLocaleDateString(undefined,{month:"long",year:"numeric"});
   document.querySelectorAll(".vt button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===view)));
   const m=monday(sel),days=Array.from({length:7},(_,i)=>L.addD(m,i)),occ=L.expand(events,days[0],days[6]),t=TODAY();
-  $("wk").hidden=view==="month"||view==="models";
+  $("wk").hidden=view!=="list";$("wk").style.display=view==="list"?"":"none";
   $("wk").innerHTML='<button type="button" data-wk="-7" aria-label="Previous week">‹</button>'+days.map(d=>{const n=occ.filter(x=>x.occ===d&&x.status!=="canceled").length;
     return'<button type="button" class="dy'+(d===t?" td":"")+(d<t?" past":"")+'" data-day="'+d+'" aria-pressed="'+(d===sel)+'" aria-label="'+esc(fmtDay(d,{weekday:"long",month:"long",day:"numeric"})+(n?", "+n+(n===1?" meeting":" meetings"):""))+'"><small>'+DN[L.pd(d).getDay()][0]+'</small><span class="n">'+(+d.slice(8))+'</span><i>'+'<b></b>'.repeat(Math.min(n,3))+'</i></button>'}).join("")+'<button type="button" data-wk="7" aria-label="Next week">›</button>'}
 function row(x){const c=KC[kindOf(x.kind)],dur=durOf(x),t=TODAY(),nowM=new Date().getHours()*60+new Date().getMinutes();
@@ -6812,13 +6813,14 @@ function grid(cols,items,allDay,slotPfx){const hrs=Array.from({length:H1-H0},(_,
   if(allDay&&allDay.length)g+='<div class="tgad"><span>all day</span>'+cols.map(c=>'<span>'+allDay.filter(x=>x.col===c.k).map(x=>'<button type="button" class="tgx" style="--c:'+x.c+'" '+x.at+'>'+esc(x.t)+'</button>').join("")+'</span>').join("")+'</div>';
   g+='<div class="tgb" style="height:'+h+'px"><div class="tgt">'+hrs.map(x=>'<span style="top:'+((x-H0)*PX)+'px">'+(x%12||12)+(x<12?"a":"p")+'</span>').join("")+'</div>';
   cols.forEach(c=>{const its=lanes(items.filter(x=>x.col===c.k).map(x=>({...x,s:Math.max(H0*60,x.s),e:Math.min(H1*60,Math.max(x.e,x.s+20))})).filter(x=>x.s<H1*60&&x.e>H0*60));
-    g+='<div class="tgc'+(c.td?" td":"")+'" data-slot="'+esc(slotPfx+c.k)+'">'+its.map(x=>'<button type="button" class="tge'+(x.cls?" "+x.cls:"")+'" style="--c:'+x.c+';top:'+((x.s-H0*60)/60*PX)+'px;height:'+Math.max(18,(x.e-x.s)/60*PX-2)+'px;left:calc('+(x.lane*100/x.n)+'% + 1px);width:calc('+(100/x.n)+'% - 2px)" '+x.at+'><b>'+esc(x.t)+'</b>'+((x.e-x.s)>=45?'<small>'+esc(L.t12(hm(x.s)))+'</small>':'')+'</button>').join("")+'</div>'});
+    g+='<div class="tgc'+(c.td?" td":"")+'" role="button" aria-label="'+esc((c.full||c.a)+": tap a time to add")+'" data-slot="'+esc(slotPfx+c.k)+'">'+its.map(x=>'<button type="button" class="tge'+(x.cls?" "+x.cls:"")+'" style="--c:'+x.c+';top:'+((x.s-H0*60)/60*PX)+'px;height:'+Math.max(18,(x.e-x.s)/60*PX-2)+'px;left:calc('+(x.lane*100/x.n)+'% + 1px);width:calc('+(100/x.n)+'% - 2px)" '+x.at+'><b>'+esc(x.t)+'</b>'+((x.e-x.s)>=45?'<small>'+esc(L.t12(hm(x.s)))+'</small>':'')+'</button>').join("")+'</div>'});
   return g+'</div></div>'}
 function weekView(){const m=monday(sel),t=TODAY(),days=Array.from({length:7},(_,i)=>L.addD(m,i)),occ=L.expand(events,days[0],days[6]).filter(x=>x.status!=="canceled");
-  const cols=days.map((d,i)=>({k:d,a:DN7[i][0],b:String(+d.slice(8)),td:d===t}));
+  const cols=days.map((d,i)=>({k:d,a:DN7[i][0],b:String(+d.slice(8)),td:d===t,full:fmtDay(d,{weekday:"long",month:"short",day:"numeric"})}));
+  const nav='<div class="wnav"><button type="button" class="ghost" data-wk="-7" aria-label="Previous week">‹</button><b>'+esc(fmtDay(days[0],{month:"short",day:"numeric"})+" to "+fmtDay(days[6],{month:"short",day:"numeric"}))+'</b><button type="button" class="ghost" data-wk="7" aria-label="Next week">›</button>'+(days.includes(t)?'':'<button type="button" class="ghost" data-day="'+t+'">Today</button>')+'</div>';
   const it=occ.filter(x=>!x.allDay&&mins(x.start)!==null).map(x=>({col:x.occ,s:mins(x.start),e:mins(x.end)??mins(x.start)+30,t:x.title||"Meeting",c:kcol(x.kind),cls:x.status==="done"?"done":"",at:'data-ev="'+esc(x.id)+'" data-occ="'+esc(x.occ)+'"'}));
   const ad=occ.filter(x=>x.allDay||mins(x.start)===null).map(x=>({col:x.occ,t:x.title||"Meeting",c:kcol(x.kind),at:'data-ev="'+esc(x.id)+'" data-occ="'+esc(x.occ)+'"'}));
-  return grid(cols,it,ad,"ev:")+'<p class="hint" style="margin-top:10px">Tap an empty time to add a meeting there. Tap a meeting to change it.</p>'}
+  return nav+grid(cols,it,ad,"ev:")+'<p class="hint" style="margin-top:10px">Tap an empty time to add a meeting there. Tap a meeting to change it.</p>'}
 const mHours=m=>(m.blocks||[]).reduce((a,b)=>a+Math.max(0,(mins(b.end)||0)-(mins(b.start)||0)),0)/60;
 function modelsView(){let h='<div class="mdh"><b>Model weeks</b><button type="button" class="pri" data-mnew="1">+ New</button></div><p class="hint" style="margin:2px 0 10px">Build your ideal week from blocks. Nothing goes on your calendar until you tap Put on my calendar.</p>';
   if(!models.length)h+='<p class="hint" style="margin-top:14px">No model weeks yet. Tap + New, then tap the empty grid to add blocks like Prospecting calls, Client meetings or Gym.</p>';
@@ -6826,7 +6828,7 @@ function modelsView(){let h='<div class="mdh"><b>Model weeks</b><button type="bu
   return h}
 // --- model editor (in the sheet) ---
 function mOpen(id){const m=id?models.find(x=>x.id===id):null;M={id:m?m.id:"m"+Date.now().toString(36),name:m?m.name:"",blocks:JSON.parse(JSON.stringify((m&&m.blocks)||[])),isNew:!m,blk:null};form=null;mDraw()}
-function mDraw(){const cols=DN7.map((d,i)=>({k:String(i),a:d}));
+function mDraw(){const cols=DN7.map((d,i)=>({k:String(i),a:d,full:["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][i]}));
   const it=M.blocks.map(b=>({col:String(b.d),s:mins(b.start)||0,e:mins(b.end)||0,t:b.title||"Block",c:kcol(b.kind),at:'data-mblk="'+esc(b.id)+'"'}));
   openSheet('<h3>'+(M.isNew?"New model week":"Model week")+'</h3><label class="fl">Name<input id="mN" value="'+esc(M.name)+'" placeholder="Prospecting week" autocomplete="off"></label>'+
     '<p class="hint" style="margin:8px 0 0">Tap an empty time to add a block. Tap a block to change or copy it to other days. '+M.blocks.length+' blocks · '+(Math.round(mHours(M)*10)/10)+' hrs.</p>'+
@@ -8058,6 +8060,6 @@ Promise.resolve(W.claude&&W.claude.use?W.claude.use("db"):null).then(db=>{if(!db
   try{sub(q||col)}catch(e){sub(col)}}).catch(()=>{loaded=true;renderAll()});
 })();</script>
 
-<script src="ascend-assist.js?v=38"></script>
+<script src="ascend-assist.js?v=39"></script>
 </body>
 </html>
