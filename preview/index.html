@@ -4567,8 +4567,8 @@ function vBody(){const ws=[...weighins].sort((a,b)=>a.date<b.date?1:-1),last=ws[
   <div><small>Goal weight</small><b class="n">${esc(gw??"—")}</b><span>${gw&&last&&num(last.lb)!==null?esc(r1(Math.abs(+last.lb-gw))+" lb to go"):"Set it below"}</span></div>
   <div><small>Body fat</small><b class="n">${esc(last&&num(last.bf)!==null?last.bf+"%":"—")}</b><span>latest</span></div>
   <div><small>Waist</small><b class="n">${esc(last&&num(last.waist)!==null?last.waist+'"':"—")}</b><span>latest</span></div></div>
-  ${l3BodyTrend()}<h2 class="sh">Weekly average weight</h2><div class="card">${WEEKS.map((m,i)=>`<div class="li"><span>${i===3?"This week":"Week of "+esc(fds(m))}</span><b class="n" style="font-size:14px">${wk[i]===null?"—":esc(r1(wk[i]))+" lb"}</b></div>`).join("")}
-  <p class="hint">Weigh in first thing, same conditions. The weekly average matters more than any one day.</p></div>
+  ${l3BodyTrend()}<details class="l3-det"><summary>Last 4 weeks, week by week</summary><div class="card">${WEEKS.map((m,i)=>`<div class="li"><span>${i===3?"This week":"Week of "+esc(fds(m))}</span><b class="n" style="font-size:14px">${wk[i]===null?"—":esc(r1(wk[i]))+" lb"}</b></div>`).join("")}
+  <p class="hint">Weigh in first thing, same conditions. The weekly average matters more than any one day.</p></div></details>
   <h2 class="sh">Check-in <span>weight and measurements</span></h2><div class="card"><div class="f3"><label class="fl">Weight (lb)<input id="bwLb" type="number" inputmode="decimal" step="0.1"></label><label class="fl">Body fat %<input id="bwBf" type="number" inputmode="decimal" step="0.1"></label><label class="fl">Waist (in)<input id="bwWaist" type="number" inputmode="decimal" step="0.1"></label></div><details class="l3-det"><summary>More measurements (optional)</summary><div class="f3"><label class="fl">Chest (in)<input id="bwChest" type="number" inputmode="decimal" step="0.1"></label><label class="fl">Arms (in)<input id="bwArms" type="number" inputmode="decimal" step="0.1"></label><label class="fl">Thigh (in)<input id="bwThigh" type="number" inputmode="decimal" step="0.1"></label><label class="fl">Hips (in)<input id="bwHips" type="number" inputmode="decimal" step="0.1"></label><label class="fl">Neck (in)<input id="bwNeck" type="number" inputmode="decimal" step="0.1"></label></div></details>
   <label class="fl" style="margin-top:8px">Date<input id="bwDate" type="date" value="${TODAY}"></label>
   <div class="chips"><button type="button" class="chip" data-tg="photos">Progress photos taken</button><button type="button" class="chip" data-tg="posing">Posing practice</button></div>
@@ -4627,7 +4627,7 @@ function l3InjChart(lg){const M=rowsAll(),D=Array.from({length:28},(_,i)=>add(TO
   D.forEach((d,i)=>{const v=ld[i];if(v!==null){const h=(bot-top)*v/mx;s+=`<rect x="${(i*bw+1).toFixed(1)}" y="${(bot-h).toFixed(1)}" width="${(bw-2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="${C.vi}" opacity=".5"/>`}
     const p=pm[d];if(p!=null){const y=bot-(bot-top)*p/10;s+=`<circle cx="${(i*bw+bw/2).toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${p>=5?C.pk:p>=3?C.am:C.tl}"/>`}});
   [0,9,18,27].forEach(i=>{s+=`<text x="${(i*bw+bw/2).toFixed(1)}" y="${H-3}" text-anchor="middle" font-size="10" fill="${C.mu}">${esc(fds(D[i]))}</text>`});s+="</svg>";
-  const A=actsAll(),why=Object.keys(pm).filter(d=>pm[d]>=3&&d>=D[0]).sort().reverse().slice(0,3).map(d=>{const a=A.filter(q=>q.d===d||q.d===add(d,-1)).map(q=>(q.d===d?"":"day before, ")+String(q.n||q.t||"session")+(num(q.sec)!==null?" "+Math.round(q.sec/60)+" min":""));return`<li>${esc(fds(d))}, pain ${esc(pm[d])}${a.length?": after "+esc(a.join("; ")):""}</li>`});
+  const A=actsAll(),why=Object.keys(pm).filter(d=>pm[d]>=3&&d>=D[0]).sort().reverse().slice(0,3).map(d=>{const nm=q=>String(q.n||q.t||"session")+(num(q.sec)!==null?" "+Math.round(q.sec/60)+" min":""),t0=A.filter(q=>q.d===d).map(nm),t1=A.filter(q=>q.d===add(d,-1)).map(nm);return`<li>${esc(fds(d))}, pain ${esc(pm[d])}. ${t0.length?"That day: "+esc(t0.join(", "))+". ":""}${t1.length?"Day before: "+esc(t1.join(", "))+".":t0.length?"":"Nothing logged the 2 days before."}</li>`});
   return`<div class="l3-inj"><p class="hint" style="margin:10px 0 4px">Last 4 weeks: bars are training load, dots are pain</p>${s}${why.length?`<ul class="l3-why">${why.join("")}</ul>`:Object.keys(pm).length?"":`<p class="hint" style="margin-top:4px">Tap a pain number on days it hurts and it shows here.</p>`}</div>`}
 function gconn(){const allow=srcState.btn==="Allow",loading=!srcState.err&&!allow&&mcp;
   const btn=!mcp?"":`<button type="button" class="pri gcbtn" data-gc="1">${allow?"Allow Garmin":loading?"Refresh":"Try again"}</button>`;
@@ -4668,7 +4668,7 @@ function l3Week(){const M=rowsAll();if(!Object.keys(M).length)return"";
   const A=(rs,k)=>avg(rs.map(r=>r[k])),S=(rs,k)=>{const v=rs.map(r=>num(r[k])).filter(x=>x!==null);return v.length?v.reduce((a,c)=>a+c,0):null};
   const row=(lab,c,p,fmt,better,tiny)=>{const d=c!==null&&p!==null?c-p:null,cls=d===null||Math.abs(d)<tiny||better===null?"eq":(d>0)===better?"up":"dn";
     return`<div class="l3-wr"><span>${esc(lab)}</span><b>${c===null?"—":esc(fmt(c))}</b><em class="${cls}">${d===null?"":esc((d>=0?"+":"−")+fmt(Math.abs(d)))}</em></div>`};
-  const fh=v=>fmtH(v/60),f0=v=>String(r0(v)),hb=avg(cur.map(r=>r.hb)),n=dow(TODAY)+1;
+  const fh=v=>v<60?r0(v)+"m":fmtH(v/60),f0=v=>String(r0(v)),hb=avg(cur.map(r=>r.hb)),n=dow(TODAY)+1;
   const days=Array.from({length:7},(_,i)=>add(M0,i));
   const mini=`<div class="l3-days">${days.map(d=>{const r=M[d];return`<div><small>${esc(DN[dow(d)])}</small><b>${r&&num(r.sl)!==null?esc(fmtH(r.sl/60)):"·"}</b><span>${r&&num(r.hrv)!==null?"HRV "+esc(r0(r.hrv)):""}</span><span>${r&&num(r.ld)!==null?"load "+esc(r0(r.ld)):""}</span></div>`}).join("")}</div>`;
   return`<div class="card l3-wk"><div class="sth"><h3>This week</h3><small>${n===7?"Mon to Sun":"Mon to "+esc(DN[dow(TODAY)])} · change vs the same days last week</small></div>
@@ -7718,7 +7718,9 @@ function todayPaint(){const el=document.getElementById("htd");if(!el)return;cons
       G.meet.push({k:"cal",id:x.id,t:String(x.title||"Event")+(x.where?" · "+x.where:""),s:x.allDay||!x.start?"All day":CL.t12(x.start),o:x.allDay||!x.start?-1:mm(x.start),done:x.status==="done"})});
     D("apps/oci/cases").forEach(c=>{if(/paid|lost/i.test(String(c.status||""))||!c.next||c.next>t)return;const mv=String(c.myMove||"").trim(),txt=mv&&mv!=="None"?mv:"Follow up",who=ociName(c),late=c.next<t;
       const k=/\b(call|calls|phone|dial|ring|vm|voicemail)\b/i.test(mv)?"call":/\b(e-?mail|emails?|send|text|texts|message|dm|docs?|forward|reply)\b/i.test(mv)?"mail":/\b(meet|meeting|zoom|lunch|coffee|present|review|appointment|sit down)\b/i.test(mv)?"meet":"other";
-      G[k].push({k:"oci",id:c.id,t:(who?who+": ":"")+txt,s:late?sd(c.next):"Today",late,o:late?-2:9e3})});
+      const key=k+"|"+who+"|"+txt.toLowerCase(),dup=G[k].find(x=>x.key===key);if(dup){dup.n=(dup.n||1)+1;if(c.next<dup.next){dup.next=c.next;dup.id=c.id;dup.late=late;dup.s=late?sd(c.next):"Today"}return}
+      G[k].push({k:"oci",id:c.id,key,next:c.next,t:(who?who+": ":"")+txt,s:late?sd(c.next):"Today",late,o:late?-2:9e3})});
+    G.call.concat(G.mail,G.other,G.meet).forEach(x=>{if(x.n>1)x.t+=" ("+x.n+" cases)"});
     Object.values(G).forEach(a=>a.sort((x,y)=>x.o-y.o));realWin.__ascToday=G;todayPaint()}
   function compute(){const t=isoDay(new Date()),out=[],D=c=>NDATA[c]||[];
     // Roadmap: late or due today, business-plan items only (same hidden rule as the tab).
