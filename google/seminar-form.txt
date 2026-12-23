@@ -1,0 +1,119 @@
+/**
+ * Seminar sign-up form for the Groton first-time homebuyer nights.
+ *
+ * Run buildSeminarForm() once. It:
+ *  - makes the Google Form "Seminars – Groton Sign-up Form – 2026-12" in
+ *    FTHB Seminars > Groton – 2027-03 > Materials,
+ *  - leaves it CLOSED to responses (a draft for the January team meeting and
+ *    compliance review; nothing goes out until Prudential, Fairway and EXIT sign off),
+ *  - copies every sign-up into the RSVPs tab of the Team Tracker sheet.
+ *
+ * Running it again is safe: it only shows the link of the form it already made.
+ * When the team is ready: open the form, Publish (or Settings > Responses >
+ * Accepting responses), then Send.
+ */
+var TRACKER_ID = '11V4tBPqGjcD4csEMNLk3Iwuz5iuMS9xqt5AcfW9uGZ4';
+var MATERIALS_ID = '1fPNJCg2m8TzYSLl0tYM9vWMO0-_KBHDl';
+var FORM_NAME = 'Seminars – Groton Sign-up Form – 2026-12';
+
+var Q = {
+  night: 'Which night would you like to come?',
+  name: 'Full name',
+  email: 'Email',
+  phone: 'Phone',
+  realtor: 'Are you working with a realtor right now?',
+  learn: 'What do you most want to learn?',
+  meeting: 'Would you like a free one-on-one planning meeting after the event?',
+  contact: 'Which of our hosts may contact you after the event?',
+  heard: 'How did you hear about us?'
+};
+
+function buildSeminarForm() {
+  var props = PropertiesService.getScriptProperties();
+  var have = props.getProperty('FORM_ID');
+  if (have) {
+    try {
+      var old = FormApp.openById(have);
+      Logger.log('Already made. Edit link: ' + old.getEditUrl());
+      return;
+    } catch (x) { /* it was deleted: make a new one */ }
+  }
+
+  var form = FormApp.create(FORM_NAME);
+  form.setTitle('Free First-Time Homebuyer Night in Groton');
+  form.setDescription(
+    'An educational evening for first-time buyers, hosted by a local realtor, a loan officer ' +
+    'and two financial advisors. Learn how buying works from offer to closing, what getting ' +
+    'pre-approved takes, and how to protect your biggest purchase. Free to attend.\n\n' +
+    'Dates and venue are being confirmed.');
+  form.setCollectEmail(false);
+  form.setAllowResponseEdits(false);
+  form.setLimitOneResponsePerUser(false);
+  form.setConfirmationMessage("You're signed up. We'll send you a reminder before the event. " +
+    'Thinking of bringing someone who is also looking to buy? Send them this form too.');
+
+  form.addMultipleChoiceItem().setTitle(Q.night).setRequired(true)
+    .setChoiceValues(['Wednesday, March 10', 'Thursday, March 11', 'Either night works']);
+  form.addTextItem().setTitle(Q.name).setRequired(true);
+  form.addTextItem().setTitle(Q.email).setRequired(true)
+    .setValidation(FormApp.createTextValidation().requireTextIsEmail().build());
+  form.addTextItem().setTitle(Q.phone).setHelpText('For a reminder text the day before.').setRequired(false);
+  form.addMultipleChoiceItem().setTitle(Q.realtor).setRequired(true)
+    .setChoiceValues(['Yes', 'No', 'Not sure yet']);
+  form.addCheckboxItem().setTitle(Q.learn).setRequired(false)
+    .setChoiceValues(['Getting pre-approved', 'Down payment and cash needed up front',
+      'The buying process from offer to closing', 'Protecting my mortgage and planning ahead'])
+    .showOtherOption(true);
+  form.addMultipleChoiceItem().setTitle(Q.meeting).setRequired(true)
+    .setChoiceValues(['Yes', 'Maybe later', 'No thanks']);
+  form.addCheckboxItem().setTitle(Q.contact).setRequired(false)
+    .setHelpText("Tick everyone who may reach out. We'll only contact you if you tick their name.")
+    .setChoiceValues(['Shane Walsh, financial advisor', 'Alec Duncan, financial advisor',
+      'Joey, loan officer', 'Austin, realtor']);
+  form.addMultipleChoiceItem().setTitle(Q.heard).setRequired(false)
+    .setChoiceValues(['Shane', 'Alec', 'Joey', 'Austin', 'Flyer or mailer',
+      'Social media', 'Town or library listing', 'A friend'])
+    .showOtherOption(true);
+
+  // Draft: closed until the team and compliance say go.
+  form.setAcceptingResponses(false);
+  try { form.setPublished(false); } catch (x) { /* older forms have no publish switch */ }
+
+  DriveApp.getFileById(form.getId()).moveTo(DriveApp.getFolderById(MATERIALS_ID));
+
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'onSignup') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('onSignup').forForm(form).onFormSubmit().create();
+
+  props.setProperty('FORM_ID', form.getId());
+  Logger.log('Made it. Edit link: ' + form.getEditUrl());
+}
+
+// Copies one sign-up into the RSVPs tab: A Name, B Night, C Email, D Phone,
+// E Invited by (how they heard), F Realtor?, G Planning meeting?, H OK to contact,
+// I Checked in, J Notes, K Wants to learn, L Signed up.
+function onSignup(e) {
+  var a = {};
+  e.response.getItemResponses().forEach(function (r) {
+    var v = r.getResponse();
+    a[r.getItem().getTitle()] = Array.isArray(v) ? v.join(', ') : String(v || '');
+  });
+  var sh = SpreadsheetApp.openById(TRACKER_ID).getSheetByName('RSVPs');
+  if (!sh.getRange('K1').getValue()) sh.getRange('K1').setValue('Wants to learn');
+  if (!sh.getRange('L1').getValue()) sh.getRange('L1').setValue('Signed up');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var last = Math.max(sh.getLastRow(), 1);
+    var names = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues() : [];
+    var row = last + 1;
+    for (var i = 0; i < names.length; i++) { if (!String(names[i][0]).trim()) { row = i + 2; break; } }
+    sh.getRange(row, 1, 1, 8).setValues([[a[Q.name] || '', a[Q.night] || '', a[Q.email] || '',
+      a[Q.phone] || '', a[Q.heard] || '', a[Q.realtor] || '', a[Q.meeting] || '', a[Q.contact] || '']]);
+    sh.getRange(row, 9).insertCheckboxes().setValue(false);
+    sh.getRange(row, 11, 1, 2).setValues([[a[Q.learn] || '', e.response.getTimestamp()]]);
+  } finally {
+    lock.releaseLock();
+  }
+}
