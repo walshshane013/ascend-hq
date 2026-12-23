@@ -372,8 +372,11 @@ html.d2 body:not(.tabbed):not(.full).asx-on #home{padding-bottom:var(--asxh,0px)
       await navigator.serviceWorker.ready;
       const k = await call({ op: "push_key" });
       if (!k.ok || !k.out.publicKey) throw new Error("key");
+      const key = b64u(k.out.publicKey);
       let sub = await reg.pushManager.getSubscription();
-      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(k.out.publicKey) });
+      // A subscription made with an older server key can't receive pushes, so replace it.
+      if (sub) { const old = sub.options && sub.options.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null; if (!old || old.length !== key.length || old.some((x, i) => x !== key[i])) { try { await sub.unsubscribe(); } catch (e) {} sub = null; } }
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
       const s = await call({ op: "push_subscribe", sub: sub.toJSON(), ua: navigator.userAgent });
       if (!s.ok) throw new Error("save");
       pushState = "on"; LS.set("asc.assist.push", "on"); paint();
