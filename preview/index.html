@@ -20,7 +20,7 @@ document.querySelectorAll('meta[name="apple-mobile-web-app-status-bar-style"]').
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="../vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=40"></script>
+<script src="ascend-cloud.js?v=41"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -6491,7 +6491,7 @@ main{padding-bottom:120px}
 .tgc{position:relative;border-left:1px solid var(--line);background-image:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 44px);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tgc.td{background-color:color-mix(in srgb,var(--ac) 6%,transparent)}
 .tge{position:absolute;min-height:0;padding:2px 3px;border-radius:6px;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 24%,var(--pn));color:var(--ink);text-align:left;overflow:hidden;display:block;font-weight:600;z-index:1}
-.tge b{display:block;font-size:10px;line-height:1.2;font-weight:600;overflow:hidden;word-break:break-word}.tge small{display:block;font-size:9px;color:var(--mute);font-weight:500}
+.tge b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:10px;line-height:1.2;font-weight:600;overflow:hidden;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}.tge small{display:block;font-size:9px;color:var(--mute);font-weight:500}
 .tge.done{opacity:.55}
 .mdh{display:flex;align-items:center;justify-content:space-between;margin-top:18px}.mdh b{font-size:18px}.mdh button{min-height:38px}
 .mdc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--pn)}
@@ -6860,7 +6860,7 @@ async function aApply(w){const m=M;if(!m||!db){toast("Open Ascend HQ in Claude t
     if(await put(id,{title:b.title||"Block",kind:kindOf(b.kind),date,start:b.start,end:b.end,allDay:false,where:"",note:"From model week: "+(m.name||""),repeat:"",status:"set",skip:[],via:"model",model:m.id,modelWeek:w,createdAt:now}))made.push(id)}
   closeSheet();M=null;sel=w<t?t:w;view="week";try{localStorage.setItem("view",view)}catch(e){}render();
   toast("Added "+made.length+(made.length===1?" block":" blocks")+". They reach Google Calendar in a minute or two.",async()=>{for(const id of made)await del(id);for(const e of old)await put(e.id,strip(e))});
-  try{gsSync()}catch(e){}}
+  try{const sb=SBX();if(sb&&sb.functions)sb.functions.invoke("ascend-gsync",{body:{action:"sync"}}).then(()=>{},()=>{})}catch(e){}}
 const strip0=e=>({...e});
 document.addEventListener("click",async e=>{const b=e.target.closest("button");const D=b?b.dataset:{};
   if(b){
@@ -8060,6 +8060,6 @@ Promise.resolve(W.claude&&W.claude.use?W.claude.use("db"):null).then(db=>{if(!db
   try{sub(q||col)}catch(e){sub(col)}}).catch(()=>{loaded=true;renderAll()});
 })();</script>
 
-<script src="ascend-assist.js?v=40"></script>
+<script src="ascend-assist.js?v=41"></script>
 </body>
 </html>
