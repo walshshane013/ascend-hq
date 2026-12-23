@@ -387,6 +387,7 @@ html.d2 body:not(.tabbed):not(.full).asx-on #home{padding-bottom:var(--asxh,0px)
   // (iPhones may not show a banner while HQ is open in front).
   async function pushTest() {
     if (!db) { note("Couldn't set the test. Try again in a moment."); return; }
+    try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update().catch(() => {}); const sub = reg && (await reg.pushManager.getSubscription()); crumb("push_state", { perm: typeof Notification !== "undefined" ? Notification.permission : "none", sw: reg ? (reg.active ? "active" : "waiting") : "none", scope: reg ? new URL(reg.scope).pathname : "", sub: sub ? new URL(sub.endpoint).host : "none" }); } catch (e) { crumb("push_state", { err: String(e && e.message || e).slice(0, 80) }); }
     const at = new Date(Date.now() + 60000).toISOString(), id = "rtest" + Date.now().toString(36);
     try { await db.doc("apps/hq/reminders/" + id).set({ text: "Test: reminders from Ascend reach this phone.", at, status: "pending", kind: "test", via: "settings", createdAt: new Date().toISOString() }); note("Test set for about a minute from now. Lock your phone or go to the home screen and watch for it."); }
     catch (e) { note("Couldn't set the test. Try again in a moment."); }
