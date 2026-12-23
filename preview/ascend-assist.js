@@ -253,7 +253,7 @@ html.d2 body:not(.tabbed):not(.full).asx-on #home{padding-bottom:var(--asxh,0px)
     }).join("");
   }
   function remindersView() {
-    const L = reminders.filter((r) => r.status !== "done").sort((a, b) => String(a.at).localeCompare(String(b.at)));
+    const L = reminders.filter((r) => r.status !== "done" && r.kind !== "test").sort((a, b) => String(a.at).localeCompare(String(b.at)));
     const when = (r) => { const d = new Date(r.at); return isNaN(d) ? r.local || "" : d.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
     return (pushState === "on" ? "" : `<div class="sug">Get these as phone notifications.${IOS && !STANDALONE ? " On iPhone, open HQ from your home screen first." : ""}<div class="row" style="border:0;padding:6px 0 0"><button class="sm pri" data-push="on">Turn on notifications</button></div></div>`) +
       (L.length ? L.map((r) => `<div class="row"><div class="tx"><b>${esc(r.text)}</b><small>${esc(when(r))}${r.status === "sent" ? " · sent" : ""}</small></div><button class="sm" data-rdone="${esc(r.id)}">Done</button></div>`).join("")
@@ -383,7 +383,14 @@ html.d2 body:not(.tabbed):not(.full).asx-on #home{padding-bottom:var(--asxh,0px)
       pushTest();
     } catch (e) { crumb("push_err", { m: String(e && e.message || e).slice(0, 80) }); note("Couldn't turn notifications on. Try again in a minute."); }
   }
-  async function pushTest() { const r = await call({ op: "push_test" }).catch(() => ({ ok: false })); note(r.ok ? "Sent a test notification." : "Couldn't reach this phone. Turn notifications off and on again in Settings."); }
+  // The test goes out through the same 1-minute reminder check as real reminders, so he can lock the phone first
+  // (iPhones may not show a banner while HQ is open in front).
+  async function pushTest() {
+    if (!db) { note("Couldn't set the test. Try again in a moment."); return; }
+    const at = new Date(Date.now() + 60000).toISOString(), id = "rtest" + Date.now().toString(36);
+    try { await db.doc("apps/hq/reminders/" + id).set({ text: "Test: reminders from Ascend reach this phone.", at, status: "pending", kind: "test", via: "settings", createdAt: new Date().toISOString() }); note("Test set for about a minute from now. Lock your phone or go to the home screen and watch for it."); }
+    catch (e) { note("Couldn't set the test. Try again in a moment."); }
+  }
   (async () => { try { if ("serviceWorker" in navigator && typeof Notification !== "undefined" && Notification.permission === "granted") { const reg = await navigator.serviceWorker.getRegistration(); const s = reg && (await reg.pushManager.getSubscription()); pushState = s ? "on" : ""; } else if (typeof Notification !== "undefined" && Notification.permission === "denied") pushState = "denied"; } catch (e) {} })();
 
   /* ---------------- mic test (Launch 1, item 48) ---------------- */

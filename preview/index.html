@@ -11,7 +11,7 @@
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="../vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=33"></script>
+<script src="ascend-cloud.js?v=34"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -6969,11 +6969,8 @@ function render(){
   const U=undated();
   let h='<div class="vt" role="group" aria-label="Group by"><button type="button" data-view="date" aria-pressed="'+(VIEW==="date")+'">By due date</button><button type="button" data-view="area" aria-pressed="'+(VIEW==="area")+'">By area</button>'+
     (U.length?'<button type="button" class="sw" data-a="sweep">Date sweep · '+U.length+'</button>':'')+'</div>';
-  if(f){const doing=f.status==="doing",late=isLate(f);
-    h+='<section class="now sm'+(doing?" doing":"")+'" aria-label="Now"><div class="kk">'+(doing?'<span class="wk">Working on this</span>':'<span>Now</span>')+(gOf(f)?'<span>·</span><span>'+esc(gOf(f))+'</span>':"")+(late?'<span class="bd late">Late</span>':f.due?chip(f):"")+'</div>'+
-      '<button type="button" class="nt" data-ed="'+esc(f.id)+'">'+esc(f.title)+'</button>'+
-      '<div class="btns3">'+(doing?'':'<button type="button" class="pri" data-a="doing" data-id="'+esc(f.id)+'">Working on it</button>')+'<button type="button" data-a="done" data-id="'+esc(f.id)+'"'+(doing?' class="pri"':'')+'>Done</button><button type="button" class="ghost" data-a="skip">Not now</button></div></section>'}
-  else if(P.length)h+='<div class="empty">Everything on the roadmap is done.</div>';
+  // Launch 1 follow-up (Dec 23, his ask): no "Working on this / Done / Not now" card at the top.
+  if(!f&&P.length)h+='<div class="empty">Everything on the roadmap is done.</div>';
   const O=P.filter(x=>x.status!=="done"),D=P.filter(x=>x.status==="done").sort((a,b)=>String(b.doneAt||"").localeCompare(String(a.doneAt||"")));
   if(VIEW==="date"){
     for(const[k,l]of WIN){const L=O.filter(x=>winOf(x)===k).sort(byDue);if(!L.length)continue;
@@ -7855,6 +7852,6 @@ Promise.resolve(W.claude&&W.claude.use?W.claude.use("db"):null).then(db=>{if(!db
   try{sub(q||col)}catch(e){sub(col)}}).catch(()=>{loaded=true;renderAll()});
 })();</script>
 
-<script src="ascend-assist.js?v=4"></script>
+<script src="ascend-assist.js?v=5"></script>
 </body>
 </html>

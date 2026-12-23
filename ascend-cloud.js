@@ -10,7 +10,7 @@
   "use strict";
   if (window.claude && window.claude.use) return; // running inside Claude: leave the real runtime alone
 
-  const ADAPTER="32";
+  const ADAPTER="33";
   // Demo mode (?demo): made-up sample data held in memory only, for screenshots. Nothing is read from or written to Supabase.
   const DEMO = (() => { try { if (new URLSearchParams(location.search).has("demo")) sessionStorage.setItem("asc.demo", "1"); return sessionStorage.getItem("asc.demo") === "1"; } catch (e) { return false; } })();
   window.__ascDemo = DEMO;
