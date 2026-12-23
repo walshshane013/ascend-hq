@@ -10,7 +10,10 @@
   "use strict";
   if (window.claude && window.claude.use) return; // running inside Claude: leave the real runtime alone
 
-  const ADAPTER = "27";
+  const ADAPTER="31";
+  // Demo mode (?demo): made-up sample data held in memory only, for screenshots. Nothing is read from or written to Supabase.
+  const DEMO = (() => { try { if (new URLSearchParams(location.search).has("demo")) sessionStorage.setItem("asc.demo", "1"); return sessionStorage.getItem("asc.demo") === "1"; } catch (e) { return false; } })();
+  window.__ascDemo = DEMO;
   const CFG = {
     url: "https://sydpdrhkvwrztadrvirp.supabase.co",
     key: "sb_publishable_l-GkeoKCHpkqoQ1dTjQ00Q_ZJrM3J88",
@@ -23,6 +26,7 @@
   const SA = !!(window.navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches));
   const T0 = Date.now();
   const crumb = (stage, extra) => {
+    if (DEMO) return;
     try {
       const q = new URLSearchParams({ a: ADAPTER, sa: SA ? "1" : "0", t: String(Date.now() - T0), s: stage, ...(extra || {}) });
       fetch(CFG.url + "/functions/v1/ascend-diag?" + q, { method: "POST", keepalive: true, headers: { "content-type": "text/plain" }, body: "" }).catch(() => {});
@@ -253,10 +257,12 @@ html.asc-gated,html.asc-gated body{background:#262624!important}
   }
   const dbErr = (code, message) => ({ code, message });
   async function remoteSet(path, data) {
+    if (DEMO) return;
     const { error } = await sb.from(CFG.table).upsert({ path, parent: parentOf(path), id: lastSeg(path), data, updated_at: new Date().toISOString() });
     if (error) throw dbErr(/quota|size/i.test(error.message) ? "quota_exceeded" : "unavailable", error.message);
   }
   async function remoteDelete(path) {
+    if (DEMO) return;
     const { error } = await sb.from(CFG.table).delete().eq("path", path);
     if (error) throw dbErr("unavailable", error.message);
   }
@@ -676,6 +682,19 @@ html.asc-gated,html.asc-gated body{background:#262624!important}
   }
   checkUpdate();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
+  if (DEMO) {
+    fetch("demo-seed.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()).then((rows) => {
+      // Sample dates are written as "@+3" (days from today), so the preview always looks current.
+      const iso = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+      const fix = (v) => typeof v === "string" ? v.replace(/@ym\b/g, () => iso(0).slice(0, 7)).replace(/@([+-]\d+)/g, (m, n) => iso(+n)) : Array.isArray(v) ? v.map(fix) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)])) : v;
+      for (const row of rows) put(fix(row.path), fix(row.data));
+      session = { user: { id: "demo" }, access_token: "" };
+      booted = true;
+      whenBody(ungate);
+      readyResolve();
+    });
+    return;
+  }
   if (new URLSearchParams(location.search).has("signout")) sb.auth.signOut().then(() => location.replace(location.pathname));
   sb.auth.onAuthStateChange((event, s) => {
     crumb("auth", { ev: event, has: !!s });

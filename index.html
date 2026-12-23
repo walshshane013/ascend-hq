@@ -11,7 +11,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=27"></script>
+<script src="ascend-cloud.js?v=31"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -366,6 +366,7 @@ function editTile(t){editing="tile:"+t.id;openS(`<h3>${t.name?"Edit station":"Ne
 
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
   const t=b.dataset.id?tiles.find(x=>x.id===b.dataset.id):null;
+  if(b.id==="tellBtn"&&window.ascendAssist){const t=$("tellTxt").value.trim();if(!t)return;window.ascendAssist.send(t);$("tellTxt").value="";return} // Launch 1: one assistant
   if(b.id==="tellBtn"){const t=$("tellTxt").value.trim();if(!t)return;const id=await send(t);if(id){$("tellTxt").value="";const sc=scoreFrom(t);for(const[k,n]of sc)await bump(k,n);lastLog={id,sc};flash("Sent to HQ.",true)}}
   else if(b.dataset.log){const id=await send(b.dataset.log);if(id){const sc=b.dataset.k?[[b.dataset.k,+b.dataset.n||1]]:[];for(const[k,n]of sc)await bump(k,n);lastLog={id,sc};flash("Logged: "+b.textContent.trim()+".",true)}}
   else if(b.id==="undoLog")undoLog();
@@ -698,6 +699,15 @@ ol.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;f
 details summary{cursor:pointer;color:var(--mute);min-height:40px;display:flex;align-items:center}
 @media(min-width:900px){.wrap{max-width:900px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.walk{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin-top:12px;padding:12px 14px;min-height:56px;border-radius:14px;border:1px solid #1f4a37;background:#173326;color:#f5f5f7;text-align:left;cursor:pointer}
+.walk b{font-size:16px;color:#19e68c}.walk small{font-size:13px;color:#b9c9bf;font-weight:500}
+.rr{display:flex;align-items:center;gap:8px;padding:6px 4px;border-top:1px solid rgba(255,255,255,.06)}.rr:first-child{border-top:0}
+.rrn{all:unset;flex:1;min-width:0;cursor:pointer;display:flex;flex-direction:column;padding:4px 2px}
+.rrn b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rrn small{font-size:12px;color:#9d9c98;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrn .mi{color:#ffb547}.rrt{flex:none;font-size:12px;color:#9d9c98;font-variant-numeric:tabular-nums}.rrt.late{color:#ff8a8f;font-weight:600}
+.rrb{flex:none;min-height:34px;padding:0 10px;border-radius:10px;font-size:13px;background:#3a3a38;border:1px solid #444442;color:#f5f5f7}
+.lnkb{all:unset;cursor:pointer;color:#19e68c;font-weight:600}
 </style><div class="app-body">
 <div class="wrap">
   <header class="band">
@@ -2394,21 +2404,39 @@ function personCard(p){const d=dueInfo(p),c=cad(p),sg=suggest(p),fl=flags(p);
    <div class="meta"><span>${esc(p.profession||"No profession")}${p.location?" · "+esc(p.location):""}</span></div>
    <div class="meta num"><span class="${d.late&&c?"late":""}">${d.days===null?"Never touched":d.days+"d ago"}${c?" · every "+c+"d":""}</span><span>Bal ${fmtBal(p)}</span>${p.lead?`<span>${esc(p.lead)}</span>`:""}</div>
    <div class="row">${dropped(p)?"":btn("touch","Touch",{id:p.id})}${btn("log","Log",{id:p.id})}${btn("edit","Edit",{id:p.id})}</div></article>`}
+// Launch 1 (items 27-28): the roster in 30 seconds. Groups by focus (Push, Grow, Hold...) that open and close, filter dropdowns
+// for tier, profession, missing info and overdue, short rows (name, profession, last touch), and the full card one tap away.
+// "COI Roster Walk" starts the assistant walk-through that asks for whatever is missing, person by person.
+const MISS=[["serves","Who they serve"],["location","Location"],["notes","Notes"],["profession","Profession"],["lastTouch","A logged touch"]];
+const missOf=p=>MISS.filter(([k])=>k==="lastTouch"?!p.lastTouch:!String(p[k]||"").trim()).map(x=>x[1]);
+const RG=[["push","Push"],["grow","Grow"],["hold","Hold"],["next","Next chance"],["demote","Demote"],["","Not set"]];
+function rosterRow(p){const d=dueInfo(p),c=cad(p),mi=missOf(p);
+  const lt=d.days===null?"Never touched":d.days===0?"Today":d.days+"d ago";
+  return `<div class="rr"><button class="rrn" data-act="open" data-id="${p.id}"><b>${esc(p.name)}</b><small>${esc([p.profession||"No profession",TIER_LABEL[p.tier]||p.tier||""].filter(Boolean).join(" · "))}${mi.length?` · <span class="mi">${mi.length} missing</span>`:""}</small></button>
+   <span class="rrt ${d.late&&c?"late":""}">${lt}</span>${dropped(p)?"":`<button class="rrb" data-act="touch" data-id="${p.id}" aria-label="Log a light touch with ${esc(p.name)}">Touch</button>`}</div>`}
 function viewCois(){if(S.loaded&&S.db&&!Object.keys(S.people).length&&!diagRun)setTimeout(runDiag,0);
-  const ps=people();const promo=ps.filter(p=>grp(p.tier)==="2"&&(capital(p)>0||gotFrom(p)>0));const sf=S.standingFilter;const C=CFG();
-  const cnt=k=>ps.filter(p=>fitStand(p,k)).length;const pc=pushCount();
-  const block=t=>{const rows=ps.filter(p=>p.tier===t&&fitStand(p,sf)).sort((a,b)=>(dueInfo(a).due??-999)-(dueInfo(b).due??-999));if(!rows.length)return "";
-    return `<div class="tierh"><h3>${TIER_LABEL[t]} <span class="mute num" style="font-weight:500">${rows.length}</span></h3><span class="mute xs">${C.cad[t]?"Base: every "+C.cad[t]+" days":t==="3C"?"No touchpoints":"Give these a tier"}</span></div>${rows.map(personCard).join("")}`};
-  return `<div class="row sp"><div><div class="eb">COI roster</div><h2>Every relationship, by tier</h2></div>${btn("new-person","Add",{},"pri")}</div>
-   <div class="chips" role="group" aria-label="Filter">${STAND_FILTERS.map(([k,l])=>`<button data-act="sfilter" data-k="${k}" class="${sf===k?"on":""}">${l} ${cnt(k)}</button>`).join("")}</div>
-   ${sf==="push"||sf==="grow"?`<div class="banner ${pc>C.pushMax?"w":""} sm">Push: ${pc} of ${C.pushMax}. ${esc(STANDING_HINT[sf])}</div>`:STANDING_HINT[sf]?`<p class="mute sm">${esc(STANDING_HINT[sf])}</p>`:""}
-   ${promo.length&&sf==="all"?`<div class="banner sm"><b>Promotion queue:</b> ${promo.map(p=>esc(p.name)).join(", ")} ${promo.length>1?"have":"has"} traded value with you. Check whether they touch HNW clients and belong in Tier 1.</div>`:""}
+  const F=S.rf||(S.rf={tier:"",prof:"",miss:"",due:""});
+  const all=people(),fit=p=>(!F.tier||p.tier===F.tier)&&(!F.prof||(p.profession||"")===F.prof)&&(!F.miss||(F.miss==="any"?missOf(p).length>0:missOf(p).includes(F.miss)))&&(!F.due||(F.due==="overdue"?(!!cad(p)&&dueInfo(p).late):F.due==="notmet"?notMet(p):true));
+  const ps=all.filter(fit),C=CFG(),pc=pushCount(),nf=Object.values(F).filter(Boolean).length;
+  const profs=[...new Set(all.map(p=>p.profession||"").filter(Boolean))].sort();
+  const sel=(k,label,opts)=>`<select class="rf-sel ${F[k]?"on":""}" data-k="${k}" aria-label="${label}"><option value="">${label}</option>${opts.map(([v,l])=>`<option value="${esc(v)}" ${F[k]===v?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
+  const promo=all.filter(p=>grp(p.tier)==="2"&&(capital(p)>0||gotFrom(p)>0));
+  const ordP=(a,b)=>(dueInfo(a).due??-999)-(dueInfo(b).due??-999)||String(a.name).localeCompare(String(b.name));
+  const groupsH=RG.map(([k,l])=>{const L=ps.filter(p=>stand(p)===k).sort(ordP);if(!L.length)return"";const od=L.filter(p=>cad(p)&&dueInfo(p).late).length;
+    const sub=k==="push"?`${pc} of ${C.pushMax}`:od?od+" overdue":"";
+    return `<details class="acc" data-acc="ascend:rg-${k||"unset"}"${(window.__ascAcc?window.__ascAcc.attr("ascend:rg-"+(k||"unset"),k==="push"||nf>0):" open")}><summary><span class="at">${l}</span><span class="ac ${od?"bad":""}">${L.length}</span><span class="as">${esc(sub)}</span></summary><div class="ab">${L.map(rosterRow).join("")}</div></details>`}).join("");
+  const miss=all.filter(p=>missOf(p).length).length;
+  return `<div class="row sp"><div><div class="eb">COI roster · ${all.length}</div><h2>Every relationship</h2></div>${btn("new-person","Add",{},"pri")}</div>
+   <button class="walk" data-act="roster-walk"><b>COI Roster Walk</b><small>${miss?miss+" people are missing info. Talk it through and it fills them in.":"Go through each person out loud."}</small></button>
+   <div class="fbar" role="group" aria-label="Filters">${sel("tier","All tiers",TIERS.map(t=>[t,TIER_LABEL[t]]))}${sel("prof","All professions",profs.map(x=>[x,x]))}${sel("miss","Missing info",[["any","Anything missing"],...MISS.map(([k,l])=>[l,l])])}${sel("due","Touches",[["overdue","Overdue"],["notmet","Not met yet"]])}</div>
+   ${nf?`<p class="mute xs" style="margin:8px 2px 0">${ps.length} of ${all.length} showing. <button class="lnkb" data-act="rf-clear">Clear filters</button></p>`:""}
+   ${promo.length&&!nf?`<div class="banner sm"><b>Promotion queue:</b> ${promo.map(p=>esc(p.name)).join(", ")} ${promo.length>1?"have":"has"} traded value with you. Check whether they touch HNW clients and belong in Tier 1.</div>`:""}
    ${!S.loaded&&!S.loadErr?`<div class="empty">Loading your COIs…</div>`:""}
-   ${S.loaded&&ps.length&&!ps.some(p=>fitStand(p,sf))?`<div class="empty">No one here yet.</div>`:""}
-   ${S.loaded&&!ps.length?`<div class="empty">No COIs showing. ${btn("retry-load","Try again")}<div class="mute xs" style="margin-top:6px">${esc(diagLine())}</div>${D.check?`<div class="mute xs" style="margin-top:6px;word-break:break-word">Check: ${esc(D.check)}</div>`:""}</div>`:""}
-   ${TIERS.map(block).join("")}
-   ${customProfs().length?`<section class="panel"><h3>Professions you added</h3><div class="list">${Object.entries(S.professions).map(([pid,c])=>`<div class="it"><div class="gr"><b>${esc(PROF_FIX(c.name))}</b>${c.seat?' <span class="pill t1">Tier 1 seat</span>':""}<div class="mute xs">${(c.worksWith||[]).length?"Works with "+esc(c.worksWith.map(PROF_FIX).join(", ")):"No work-with list"}</div></div>
-    ${btn("prof-seat",c.seat?"Remove seat":"Make seat",{id:pid})}${btn("prof-del",S.confirmDel===pid?"Confirm":"Remove",{id:pid},"danger")}</div>`).join("")}</div><p class="mute xs">Removing a profession keeps anyone already tagged with it.</p></section>`:""}`;
+   ${S.loaded&&all.length&&!ps.length?`<div class="empty">No one matches these filters.</div>`:""}
+   ${S.loaded&&!all.length?`<div class="empty">No COIs showing. ${btn("retry-load","Try again")}<div class="mute xs" style="margin-top:6px">${esc(diagLine())}</div>${D.check?`<div class="mute xs" style="margin-top:6px;word-break:break-word">Check: ${esc(D.check)}</div>`:""}</div>`:""}
+   ${groupsH}
+   ${customProfs().length?`<details class="acc" data-acc="ascend:profs"${window.__ascAcc?window.__ascAcc.attr("ascend:profs",false):""}><summary><span class="at">Professions you added</span><span class="ac">${customProfs().length}</span></summary><div class="ab"><div class="list">${Object.entries(S.professions).map(([pid,c])=>`<div class="it"><div class="gr"><b>${esc(PROF_FIX(c.name))}</b>${c.seat?' <span class="pill t1">Tier 1 seat</span>':""}<div class="mute xs">${(c.worksWith||[]).length?"Works with "+esc(c.worksWith.map(PROF_FIX).join(", ")):"No work-with list"}</div></div>
+    ${btn("prof-seat",c.seat?"Remove seat":"Make seat",{id:pid})}${btn("prof-del",S.confirmDel===pid?"Confirm":"Remove",{id:pid},"danger")}</div>`).join("")}</div><p class="mute xs">Removing a profession keeps anyone already tagged with it.</p></div></details>`:""}`;
 }
 
 /* ---------- CREATORS ---------- */
@@ -2610,6 +2638,7 @@ function creatorForm(id){const c=id?S.creators[id]:{stage:"target"};S.sheet={typ
    <button class="btn pri w" type="submit">Save</button>${id?btn("cr-del",S.confirmDel===id?"Confirm delete":"Delete",{id},"danger w"):""}</form>`)}
 /* ---------- quick log (type or say it) ---------- */
 async function readQuickLog(){const t=$("#qlTxt");const txt=(t?t.value:S.qlText||"").trim();S.qlText=txt;if(!txt)return;
+  if(window.ascendAssist){window.ascendAssist.send(txt);S.qlText="";if(t)t.value="";render();return} // Launch 1: one assistant
   if(!sample){S.qlHint="Reading a note needs the Claude app. Tap Log on a person to log by hand.";render();return}
   S.qlHint="Reading that…";render();
   try{const list=people().map(p=>`${p.id}|${p.name}|${p.profession||""}`).join("\n");
@@ -2668,6 +2697,8 @@ document.addEventListener("click",async e=>{
    case "close":case "close-bg":closeSheet();break;
    case "retry-load":diagRun=false;D.check=null;S.loaded=false;render();subscribeAll();break;
    case "tier":S.tierFilter=a.dataset.k;render();break;
+   case "rf-clear":S.rf={tier:"",prof:"",miss:"",due:""};render();break;
+   case "roster-walk":if(window.ascendAssist)window.ascendAssist.run("coi-walk");else toast("The assistant isn't ready yet. Try again in a moment.");break;
    case "open":openProfile(id);break;
    case "new-person":S.confirmDel=null;personForm(null);break;
    case "edit":S.confirmDel=null;personForm(id);break;
@@ -2744,6 +2775,7 @@ document.addEventListener("change",e=>{const t=e.target;
   if(t.id==="pf-prof"){const box=$("#pf-newprof");if(box){box.hidden=t.value!=="__new";if(!box.hidden)$("#np-name").focus()}}
   if(t.id==="pf-me"){const s=$("#pf-standing");if(s){const o=s.querySelector('option[value="next"]');if(o){o.disabled=t.value!=="met";if(t.value!=="met"&&s.value==="next")s.value=""}}}
   if(t.classList&&t.classList.contains("st-sel"))setStanding(t.dataset.id,t.value,t);
+  if(t.classList&&t.classList.contains("rf-sel")){S.rf=S.rf||{};S.rf[t.dataset.k]=t.value;render()}
   if(t.id==="ghostToggle"){S.ghosts=t.checked;render()}
   if(t.id==="sv-target"){S.solver.target=t.value;render()}
   if(t.id==="sv-prof"){S.solver.prof=t.value;render()}
@@ -2820,8 +2852,14 @@ let db=null,S={...DEF},cases=[],view="pipeline",filt="Open",wfilt="",selMode=fal
 
 const isOpen=c=>c.status!=="Placed/Paid"&&c.status!=="Lost";
 /* Cases group by client (initials). case.client wins; else the first word of the opportunity. Added Dec 14. */
-const ckey=c=>{const v=String(c.client||"").trim();if(v)return v.toUpperCase();const m=/^\s*([A-Za-z]{1,4})\b/.exec(c.opp||"");return m?m[1].toUpperCase():"#"+c.id};
+// Launch 1 (item 31): a client name (first name and last initial) shows and searches in place of initials. Cases group by the
+// name when one is set, else by initials as before. The old initials stay in the data.
+const nmOf=c=>String(c.name||"").replace(/\s+/g," ").trim();
+const ckey=c=>{const n=nmOf(c);if(n)return"N:"+n.toLowerCase();const v=String(c.client||"").trim();if(v)return v.toUpperCase();const m=/^\s*([A-Za-z]{1,4})\b/.exec(c.opp||"");return m?m[1].toUpperCase():"#"+c.id};
 const ofClient=k=>cases.filter(c=>ckey(c)===k);
+const cl=k=>{if(!String(k).startsWith("N:"))return String(k).startsWith("#")?"No client":k;const c=cases.find(x=>ckey(x)===k);return c?nmOf(c):String(k).slice(2)};
+// The opportunity with the client's initials swapped for the name: "CT 1035" becomes "Chris T · 1035".
+const oppL=c=>{const n=nmOf(c),op=String(c.opp||"");if(!n)return op;const ini=String(c.client||"").trim();const rest=ini&&op.toUpperCase().startsWith(ini.toUpperCase()+" ")?op.slice(ini.length+1):op;return n+" · "+rest};
 const grouped=c=>ofClient(ckey(c)).filter(isOpen).length>1;
 const FO={over:0,soon:1,none:2,ok:3};
 function shared(k){const o=ofClient(k).filter(isOpen);const w=[...o].sort((a,b)=>(dt(a.next)||"9").localeCompare(dt(b.next)||"9"))[0]||{};
@@ -2855,19 +2893,19 @@ function pipeline(G){const counts={Open:0,Attention:0,Paid:0,Lost:0,All:G.C.leng
   const q=$("q").value.trim().toLowerCase(),srt=$("sort").value;
   let r=G.C.filter(c=>filt==="All"||(filt==="Open"&&isOpen(c))||(filt==="Attention"&&c.flag&&c.flag!=="ok")||(filt==="Paid"&&c.status==="Placed/Paid")||(filt==="Lost"&&c.status==="Lost")||c.status===filt)
    .filter(c=>!wfilt||(c.waitingOn||"")===wfilt)
-   .filter(c=>!q||[ckey(c),c.opp,c.myMove,c.clientMove,c.summary,c.partner,c.source,c.solution,c.waitingOn].join(" ").toLowerCase().includes(q));
+   .filter(c=>!q||[ckey(c),nmOf(c),c.client,c.opp,c.myMove,c.clientMove,c.summary,c.partner,c.source,c.solution,c.waitingOn].join(" ").toLowerCase().includes(q));
   const fo={over:0,soon:1,none:2,ok:3},by={next:(a,b)=>((fo[a.flag]??4)-(fo[b.flag]??4))||(dt(a.next)||"9").localeCompare(dt(b.next)||"9"),status:(a,b)=>ST.indexOf(a.status)-ST.indexOf(b.status),source:(a,b)=>(a.source||"").localeCompare(b.source||""),
    first:(a,b)=>(dt(b.first)||"0").localeCompare(dt(a.first)||"0"),rating:(a,b)=>(num(b.rating)||0)-(num(a.rating)||0),gdc:(a,b)=>(num(b.gdc)||0)-(num(a.gdc)||0),wtake:(a,b)=>(b.wt||0)-(a.wt||0)};
   r.sort(by[srt]||by.next);
   const row=c=>{const f=FL[c.flag]||["Closed","var(--line)"];return `<button class="cs${sel.has(c.id)?" sel":""}" style="--f:${f[1]}" data-id="${esc(c.id)}">
-   <span><b>${esc(c.opp)}</b><small><span class="pill">${esc(c.status)}</span><span class="pill">${"★".repeat(num(c.rating)||0)||"—"}</span>${c.partner?`<span class="pill">w/ ${esc(c.partner)}</span>`:""}${c.waitingOn?`<span class="pill">Waiting: ${esc(c.waitingOn)}</span>`:""}</small>
+   <span><b>${esc(oppL(c))}</b><small><span class="pill">${esc(c.status)}</span><span class="pill">${"★".repeat(num(c.rating)||0)||"—"}</span>${c.partner?`<span class="pill">w/ ${esc(c.partner)}</span>`:""}${c.waitingOn?`<span class="pill">Waiting: ${esc(c.waitingOn)}</span>`:""}</small>
    <small>${c.flag?`<span class="dot"></span>${f[0]} · ${esc(dt(c.next)||"NA")} · `:""}${esc(c.myMove||"No move set")}${dt(c.lastTouch)?` · touched ${esc(ago(c.lastTouch))}`:""}</small></span>
    <span class="r"><b class="n">${$$(c.wt)}</b><small class="n">${pct(c.cp)} of ${$$(c.take)}</small><small>${esc(c.solution||"")}</small></span></button>`};
   const G2=new Map();r.forEach(c=>{const k=ckey(c);if(!G2.has(k))G2.set(k,[]);G2.get(k).push(c)});
   $("list").innerHTML=r.length?[...G2.entries()].map(([k,m])=>{if(m.length<2||!grouped(m[0]))return m.map(row).join("");
     const s=shared(k),f=FL[s.flag]||["Closed","var(--line)"],allSel=m.every(c=>sel.has(c.id));
-    return `<div class="cg${allSel&&selMode?" sel":""}" style="--f:${f[1]}"><button class="cgh" data-client="${esc(k)}"><span><b>${esc(k)}</b> <span class="pill">${m.length} cases</span><small>${s.flag?`<span class="dot"></span>${f[0]} · ${esc(s.next||"NA")} · `:""}${esc(s.myMove||"No move set")}</small></span><span class="r"><b class="n">${$$(sum(m,"wt"))}</b><small>weighted take</small></span></button>
-    <div class="cgl">${m.map(c=>{const g=FL[c.flag]||["Closed","var(--line)"];return `<button class="cs${sel.has(c.id)?" sel":""}" style="--f:${g[1]}" data-id="${esc(c.id)}"><span><b>${esc(c.opp)}</b><small><span class="pill">${esc(c.status)}</span><span class="pill">${"★".repeat(num(c.rating)||0)||"—"}</span>${c.partner?`<span class="pill">w/ ${esc(c.partner)}</span>`:""}</small>${isOpen(c)&&differs(c,s)?`<small>Own: ${esc(dt(c.next)||"NA")} · ${esc(c.myMove||"No move set")}</small>`:""}</span><span class="r"><b class="n">${$$(c.wt)}</b><small>${esc(c.solution||"")}</small></span></button>`}).join("")}</div></div>`}).join(""):`<p style="color:var(--mute)">${cases.length?"No cases match.":"No cases yet. Tap + Case."}</p>`;
+    return `<div class="cg${allSel&&selMode?" sel":""}" style="--f:${f[1]}"><button class="cgh" data-client="${esc(k)}"><span><b>${esc(cl(k))}</b> <span class="pill">${m.length} cases</span><small>${s.flag?`<span class="dot"></span>${f[0]} · ${esc(s.next||"NA")} · `:""}${esc(s.myMove||"No move set")}</small></span><span class="r"><b class="n">${$$(sum(m,"wt"))}</b><small>weighted take</small></span></button>
+    <div class="cgl">${m.map(c=>{const g=FL[c.flag]||["Closed","var(--line)"];return `<button class="cs${sel.has(c.id)?" sel":""}" style="--f:${g[1]}" data-id="${esc(c.id)}"><span><b>${esc(oppL(c))}</b><small><span class="pill">${esc(c.status)}</span><span class="pill">${"★".repeat(num(c.rating)||0)||"—"}</span>${c.partner?`<span class="pill">w/ ${esc(c.partner)}</span>`:""}</small>${isOpen(c)&&differs(c,s)?`<small>Own: ${esc(dt(c.next)||"NA")} · ${esc(c.myMove||"No move set")}</small>`:""}</span><span class="r"><b class="n">${$$(c.wt)}</b><small>${esc(c.solution||"")}</small></span></button>`}).join("")}</div></div>`}).join(""):`<p style="color:var(--mute)">${cases.length?"No cases match.":"No cases yet. Tap + Case."}</p>`;
   $("bulk").classList.toggle("on",selMode);$("bulkN").textContent=sel.size+" selected";$("selBtn").textContent=selMode?"Cancel":"Select"}
 
 const T=(head,rows,tot)=>`<div class="tbl"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td${i?' class="n"':""}>${esc(v)}</td>`).join("")}</tr>`).join("")}${tot?`<tr class="tot">${tot.map((v,i)=>`<td${i?' class="n"':""}>${esc(v)}</td>`).join("")}</tr>`:""}</tbody></table></div>`;
@@ -2881,7 +2919,7 @@ function dashboard(G){const O=G.C.filter(isOpen),cnt=k=>O.filter(c=>c.flag===k).
   const qt=qs.reduce((t,r)=>t,null);
   const bs=ST.map(s=>{const a=G.C.filter(c=>c.status===s);return[s,a.length,$$(sum(a,"sg")),$$(sum(a,"wg")),$$(sum(a,"wt"))]});
   $("v-dashboard").innerHTML=`<div class="kp">${k.map(([l,v,h])=>`<div class="${h?"hi":""}"><small>${l}</small><b class="n">${esc(v)}</b></div>`).join("")}</div>
-  <h2 class="sh">Needs attention</h2><div class="att">${att.length?att.map(c=>{const k=ckey(c);if(grouped(c)){const m=ofClient(k).filter(isOpen),s=shared(k);return `<button class="cs" style="--f:${FL[s.flag||c.flag][1]}" data-client="${esc(k)}"><span><b>${esc(m.map(x=>x.opp).join(" + "))}</b><small><span class="dot"></span>${FL[s.flag||c.flag][0]} · ${esc(s.next||"NA")}</small><small>Me: ${esc(s.myMove||"NA")} · Them: ${esc(s.clientMove||"NA")}</small></span><span class="r"><b class="n">${$$(sum(m.map(x=>({...x,...calc(x)})),"wt"))}</b></span></button>`}return `<button class="cs" style="--f:${FL[c.flag][1]}" data-id="${esc(c.id)}"><span><b>${esc(c.opp)}</b><small><span class="dot"></span>${FL[c.flag][0]} · ${esc(dt(c.next)||"NA")}</small><small>Me: ${esc(c.myMove||"NA")} · Them: ${esc(c.clientMove||"NA")}</small></span><span class="r"><b class="n">${$$(c.wt)}</b></span></button>`}).join(""):`<p>All clear.</p>`}</div>
+  <h2 class="sh">Needs attention</h2><div class="att">${att.length?att.map(c=>{const k=ckey(c);if(grouped(c)){const m=ofClient(k).filter(isOpen),s=shared(k);return `<button class="cs" style="--f:${FL[s.flag||c.flag][1]}" data-client="${esc(k)}"><span><b>${esc(m.map(x=>oppL(x)).join(" + "))}</b><small><span class="dot"></span>${FL[s.flag||c.flag][0]} · ${esc(s.next||"NA")}</small><small>Me: ${esc(s.myMove||"NA")} · Them: ${esc(s.clientMove||"NA")}</small></span><span class="r"><b class="n">${$$(sum(m.map(x=>({...x,...calc(x)})),"wt"))}</b></span></button>`}return `<button class="cs" style="--f:${FL[c.flag][1]}" data-id="${esc(c.id)}"><span><b>${esc(oppL(c))}</b><small><span class="dot"></span>${FL[c.flag][0]} · ${esc(dt(c.next)||"NA")}</small><small>Me: ${esc(c.myMove||"NA")} · Them: ${esc(c.clientMove||"NA")}</small></span><span class="r"><b class="n">${$$(c.wt)}</b></span></button>`}).join(""):`<p>All clear.</p>`}</div>
   <h2 class="sh">Quarterly goal vs pipeline · ${esc(S.year)}</h2>${T(["Quarter","Goal","Paid","Weighted open","Projected","Gap"],qs)}
   <p style="font-size:13px;color:var(--mute)">Gap: positive = short, negative = ahead. Open cases with no Close Date are left out of quarters.</p>
   <h2 class="sh">By status</h2>${T(["Status","Cases","Split GDC","Weighted GDC","Wtd take home"],bs,["Total",G.C.length,$$(sum(G.C,"sg")),$$(sum(G.C,"wg")),$$(sum(G.C,"wt"))])}<div class="pad"></div>`}
@@ -2917,29 +2955,30 @@ async function put(id,patch){const c=cases.find(x=>x.id===id);if(!c)return;Objec
 async function putClient(k,patch){const m=ofClient(k).filter(isOpen);m.forEach(c=>Object.assign(c,touch(patch),patch));render();
   if(db)for(const c of m){const{id:_,...d}=c;try{await db.doc("cases/"+c.id).set(d)}catch(e){toast("Couldn't save. Try again.");return}}}
 function sheetClient(k){const all=ofClient(k);if(!all.length){closeSheet();return}openId=null;openClient=k;const s=shared(k),o=s.open;
-  $("pane").innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><h3>${esc(k)} · ${o.length} open case${o.length===1?"":"s"}</h3><button class="sec" id="close">Close</button></div>
-  <p style="font-size:13px;color:var(--mute)">One next move for this client. Saving here sets it on every open case for ${esc(k)}.</p>
+  $("pane").innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><h3>${esc(cl(k))} · ${o.length} open case${o.length===1?"":"s"}</h3><button class="sec" id="close">Close</button></div>
+  <p style="font-size:13px;color:var(--mute)">One next move for this client. Saving here sets it on every open case for ${esc(cl(k))}.</p>
   <div class="fg">
    <label>Next move date<input type="date" data-ck="next" value="${esc(s.next)}"></label>
    <div><div style="font-size:13px;color:var(--mute);margin-bottom:4px">Push next move</div><div class="seg"><button data-cpush="1">+1d</button><button data-cpush="3">+3d</button><button data-cpush="7">+1w</button><button data-cpush="0">Clear</button></div></div>
    <label class="w">My move<input data-ck="myMove" value="${esc(s.myMove)}"></label>
    <label class="w">Client next move<input data-ck="clientMove" value="${esc(s.clientMove)}"></label>
   </div>
-  <h2 class="sh">Cases</h2><div class="att">${all.map(c=>{const x={...c,...calc(c)},f=FL[x.flag]||["Closed","var(--line)"];return `<button class="cs" style="--f:${f[1]}" data-id="${esc(c.id)}"><span><b>${esc(c.opp)}</b><small><span class="pill">${esc(c.status)}</span><span class="pill">${"★".repeat(num(c.rating)||0)||"—"}</span>${esc(c.solution||"")}</small>${isOpen(c)&&differs(c,s)?`<small>Own: ${esc(dt(c.next)||"NA")} · ${esc(c.myMove||"No move set")}. Saving above replaces it.</small>`:""}</span><span class="r"><b class="n">${$$(x.wt)}</b><small>${esc(c.summary||"")}</small></span></button>`}).join("")}</div>
-  <div class="row"><button class="sec" id="addForClient">+ Case for ${esc(k)}</button></div>`;
+  <h2 class="sh">Cases</h2><div class="att">${all.map(c=>{const x={...c,...calc(c)},f=FL[x.flag]||["Closed","var(--line)"];return `<button class="cs" style="--f:${f[1]}" data-id="${esc(c.id)}"><span><b>${esc(oppL(c))}</b><small><span class="pill">${esc(c.status)}</span><span class="pill">${"★".repeat(num(c.rating)||0)||"—"}</span>${esc(c.solution||"")}</small>${isOpen(c)&&differs(c,s)?`<small>Own: ${esc(dt(c.next)||"NA")} · ${esc(c.myMove||"No move set")}. Saving above replaces it.</small>`:""}</span><span class="r"><b class="n">${$$(x.wt)}</b><small>${esc(c.summary||"")}</small></span></button>`}).join("")}</div>
+  <div class="row"><button class="sec" id="addForClient">+ Case for ${esc(cl(k))}</button></div>`;
   $("sheet").classList.add("on")}
 function toast(m){const t=document.createElement("div");t.textContent=m;t.style.cssText="position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;z-index:20";document.body.append(t);setTimeout(()=>t.remove(),2600)}
 
 const opts=(a,v,extra)=>[...new Set([...(a||[]),...(v&&!(a||[]).includes(v)?[v]:[])])].map(o=>`<option${o===v?" selected":""}>${esc(o)}</option>`).join("")+(extra?`<option value="__add">+ Add option…</option>`:"");
 function sheetCase(id){const c=cases.find(x=>x.id===id);if(!c)return;openId=id;openClient=null;const k=calc(c);
-  $("pane").innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><h3>${esc(c.opp||"New case")}</h3><button class="sec" id="close">Close</button></div>
+  $("pane").innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><h3>${esc(oppL(c)||"New case")}</h3><button class="sec" id="close">Close</button></div>
   <div class="calcs"><div>Split GDC<b class="n">${$$(k.sg)}</b></div><div>Take home<b class="n">${$$(k.take)}</b></div><div>Weighted take<b class="n">${$$(k.wt)}</b></div><div>Close %<b class="n">${pct(k.cp)}</b></div><div>Weighted GDC<b class="n">${$$(k.wg)}</b></div><div>Days open<b class="n">${k.dOpen??"NA"}</b></div></div>
   <div class="fg">
    <label class="w">Opportunity (initials + product)<input data-k="opp" value="${esc(c.opp)}"></label>
    <div class="w"><div style="font-size:13px;color:var(--mute);margin-bottom:4px">Status</div><div class="seg">${ST.map(s=>`<button data-st="${esc(s)}" class="${s===c.status?"on":""}">${esc(s)}</button>`).join("")}</div></div>
    <div class="w"><div style="font-size:13px;color:var(--mute);margin-bottom:4px">Rating (5 = hottest)</div><div class="seg">${[1,2,3,4,5].map(r=>`<button data-rt="${r}" class="${num(c.rating)===r?"on":""}">${r}</button>`).join("")}</div></div>
-   <label>Client (initials; cases with the same initials group together)<input data-k="client" value="${esc(ckey(c).startsWith("#")?"":ckey(c))}" autocapitalize="characters" maxlength="6"></label>
-   ${isOpen(c)&&grouped(c)?(()=>{const s=shared(ckey(c));return `<div class="w shared"><small>Next move, shared with ${esc(ckey(c))}'s ${s.open.length} open cases</small><b>${esc(s.next||"No date")} · ${esc(s.myMove||"No move set")}</b>${s.clientMove?`<small>Them: ${esc(s.clientMove)}</small>`:""}${differs(c,s)?`<small>This case still has its own: ${esc(dt(c.next)||"NA")} · ${esc(c.myMove||"No move set")}</small>`:""}<div class="row" style="margin-top:8px"><button class="sec" data-client="${esc(ckey(c))}">Edit for all ${esc(ckey(c))} cases</button></div></div>`})():`
+   <label>Client name (first name and last initial)<input data-k="name" value="${esc(nmOf(c))}" autocapitalize="words" maxlength="40" placeholder="Chris T"></label>
+   <label>Initials (cases with the same name or initials group together)<input data-k="client" value="${esc(String(c.client||"").trim())}" autocapitalize="characters" maxlength="6"></label>
+   ${isOpen(c)&&grouped(c)?(()=>{const s=shared(ckey(c));return `<div class="w shared"><small>Next move, shared with ${esc(cl(ckey(c)))}'s ${s.open.length} open cases</small><b>${esc(s.next||"No date")} · ${esc(s.myMove||"No move set")}</b>${s.clientMove?`<small>Them: ${esc(s.clientMove)}</small>`:""}${differs(c,s)?`<small>This case still has its own: ${esc(dt(c.next)||"NA")} · ${esc(c.myMove||"No move set")}</small>`:""}<div class="row" style="margin-top:8px"><button class="sec" data-client="${esc(ckey(c))}">Edit for all ${esc(cl(ckey(c)))} cases</button></div></div>`})():`
    <label>Next move date<input type="date" data-k="next" value="${esc(dt(c.next)||"")}"></label>
    <div><div style="font-size:13px;color:var(--mute);margin-bottom:4px">Push next move</div><div class="seg"><button data-push="1">+1d</button><button data-push="3">+3d</button><button data-push="7">+1w</button><button data-push="0">Clear</button></div></div>
    <label class="w">My move<input data-k="myMove" value="${esc(c.myMove)}"></label>
@@ -2976,7 +3015,7 @@ function closeSheet(){openId=null;openClient=null;setOpen=false;$("sheet").class
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.client){const k=b.dataset.client;if(selMode&&view==="pipeline"&&b.classList.contains("cgh")){const m=ofClient(k).filter(c=>isOpen(c)||filt!=="Open");const on=m.every(c=>sel.has(c.id));m.forEach(c=>on?sel.delete(c.id):sel.add(c.id));render()}else sheetClient(k);return}
   if(b.dataset.cpush&&openClient){const n=+b.dataset.cpush,s=shared(openClient);await putClient(openClient,{next:n?plus(n,s.next&&s.next>TODAY?s.next:TODAY):""});sheetClient(openClient);return}
-  if(b.id==="addForClient"&&openClient){const k=openClient,s=shared(k),id="c"+Date.now();cases.unshift({id,client:k,opp:k+" ",status:"Discovery",rating:3,next:s.next||plus(1),myMove:s.myMove,clientMove:s.clientMove,close:"",first:TODAY,source:"",solution:"",gdc:"",split:50,partner:"",summary:""});await put(id,{});sheetCase(id);return}
+  if(b.id==="addForClient"&&openClient){const k=openClient,s=shared(k),id="c"+Date.now(),b0=ofClient(k)[0]||{},ini=String(b0.client||"").trim()||(String(k).startsWith("N:")?"":k);cases.unshift({id,client:ini,name:nmOf(b0),opp:(ini||nmOf(b0))+" ",status:"Discovery",rating:3,next:s.next||plus(1),myMove:s.myMove,clientMove:s.clientMove,close:"",first:TODAY,source:"",solution:"",gdc:"",split:50,partner:"",summary:""});await put(id,{});sheetCase(id);return}
   if(b.dataset.w){wfilt=wfilt===b.dataset.w?"":b.dataset.w;render()}
   else if(b.dataset.f){filt=b.dataset.f;render()}
   else if(b.classList.contains("cs")){const id=b.dataset.id;if(selMode&&view==="pipeline"){sel.has(id)?sel.delete(id):sel.add(id);render()}else sheetCase(id)}
@@ -2994,6 +3033,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
 $("pane").addEventListener("change",async e=>{const t=e.target;
   if(t.dataset.ck&&openClient){await putClient(openClient,{[t.dataset.ck]:t.value});return}
   if(t.dataset.k==="client"&&openId){await put(openId,{client:t.value.trim().toUpperCase()});sheetCase(openId);return}
+  if(t.dataset.k==="name"&&openId){await put(openId,{name:t.value.replace(/\s+/g," ").trim().slice(0,40)});sheetCase(openId);return}
   if(t.dataset.k&&openId){if(t.value==="__add"){const box=document.createElement("input");box.placeholder="New option, then Enter";box.style.cssText="margin-top:6px;border:1px solid var(--line);border-radius:10px;padding:9px;width:100%";t.after(box);box.focus();
       box.addEventListener("keydown",async ev=>{if(ev.key==="Enter"&&box.value.trim()){const v=box.value.trim(),L=t.dataset.list;await saveS({[L]:[...(S[L]||[]),v]});await put(openId,{[t.dataset.k]:v});sheetCase(openId)}});return}
     let v=t.value;if(t.dataset.k==="gdc"||t.dataset.k==="split")v=v===""?"":+v;await put(openId,{[t.dataset.k]:v})}
@@ -3296,7 +3336,8 @@ function parseShort(s){const tok=s.split(",").map(x=>x.trim());if(tok.length<11)
   tok.forEach((t,i)=>{if(i>=N)return;if(i===CRM){form.m[i]=/^y/i.test(t)?1:0;return}const n=parseFloat(t);form.m[i]=isFinite(n)?n:0;if(i===PROS){let k,re=/(\d+)\s*([DCO])/gi;while(k=re.exec(t))d[k[2].toUpperCase()]+=+k[1]}});
   if(d.D+d.C+d.O===form.m[PROS])form.d=d;else form.d={D:0,C:0,O:form.m[PROS]};return true}
 
-async function countWords(){const txt=$("words").value.trim();if(!txt)return;if(!sample){$("qs").textContent="Counting in words needs the Claude app. Use the steppers or shorthand.";return}
+async function countWords(){const txt=$("words").value.trim();if(!txt)return;
+  if(window.ascendAssist){window.ascendAssist.send("Pod numbers for today: "+txt);$("words").value="";$("qs").textContent="Sent to Ascend.";return} // Launch 1: one assistantif(!sample){$("qs").textContent="Counting in words needs the Claude app. Use the steppers or shorthand.";return}
   $("qs").textContent="Counting…";
   try{const v=await sample.json(`You are a direct, brief accountability coach. Count one day of a financial advisor's activity into these metrics (0-based index): ${M.map((m,i)=>i+"="+m[0]+" ("+m[1]+")").join("; ")}.
 Rules: never invent numbers; if something isn't stated it is 0. Prospect/Growth meetings (6) are client-facing discovery (fact finder) = D, close = C, other growth = O; client-service calls do NOT count. A networking-group call or COI event counts as BOTH 2 (Networking) and 3 (Event), not 6. Introductions Sent (4) = intros he made between two others; Introduction Asks (5) = times he asked for a referral or intro. CRM (7) is 1 if any CRM cleanup happened. Reading in pages, podcasts in minutes. If anything could count two ways or a number is unclear, add a short question instead of guessing. Never repeat client names.
@@ -3665,7 +3706,9 @@ function move(){const ts=sortT(mine(tasks).filter(t=>t.status!=="Done")),m=$("mo
 function vPlan(){const ts=mine(tasks).filter(t=>who==="All"||has(t,who));
   const chips=`<div class="chips">${["All",...partners].map(p=>`<button data-who="${esc(p)}" aria-pressed="${p===who}">${p==="All"?"Everyone":esc(p)}</button>`).join("")}</div>`;
   const groups=PHASES.map(ph=>{const g=sortT(ts.filter(t=>(t.phase||PHASES[0])===ph));if(!g.length)return"";const dn=g.filter(t=>t.status==="Done").length;
-    return`<div class="ph"><span>${esc(ph)}</span><span>${dn}/${g.length}</span></div><div class="list">${g.map(row).join("")}</div>`}).join("");
+    // Launch 1 (item 14): each phase opens and closes; phases with open tasks start open, finished ones closed.
+    const late=g.filter(t=>dueLabel(t).late).length,A=window.__ascAcc;
+    return`<details class="acc" data-acc="seminars:ph-${esc(ph)}"${A?A.attr("seminars:ph-"+ph,dn<g.length):" open"}><summary><span class="at">${esc(ph)}</span><span class="ac${late?" bad":""}">${dn}/${g.length}</span><span class="as">${late?late+" late":dn===g.length?"all done":""}</span></summary><div class="ab"><div class="list">${g.map(row).join("")}</div></div></details>`}).join("");
   const others=ts.filter(t=>!PHASES.includes(t.phase||PHASES[0]));
   return chips+(groups||`<p class="mute">No tasks here yet.</p>`)+(others.length?`<div class="ph"><span>Other</span></div><div class="list">${sortT(others).map(row).join("")}</div>`:"")
    +`<div class="btns"><button class="pri" data-a="newTask">+ Add a task</button></div>`+(n1()?"":`<p class="mute" style="font-size:13px">Due dates count back from night 1. They show as "days before" until the date is set.</p>`)}
@@ -3674,7 +3717,7 @@ function vRoles(){const e=E(),rs=[...mine(roles)].sort((a,b)=>(a.order||0)-(b.or
   const chips=`<div class="chips">${["All","Open",...partners].map(p=>`<button data-rwho="${esc(p)}" aria-pressed="${p===rwho}">${p==="All"?"Every role":esc(p)}</button>`).join("")}</div>`;
   const sel=rs.filter(r=>rwho==="All"||(rwho==="Open"?!(r.by||[]).length:(r.by||[]).includes(rwho)));
   const groups=[...RPH,...new Set(sel.map(r=>r.phase).filter(p=>!RPH.includes(p)))].map(ph=>{const g=sel.filter(r=>(r.phase||RPH[0])===ph);if(!g.length)return"";const c=g.filter(r=>(r.by||[]).length).length;
-    return`<div class="ph"><span>${esc(ph)}</span><span>${c}/${g.length} claimed</span></div><div class="list">${g.map(r=>{const by=r.by||[];return`<div class="it ro"><div class="tx"><b>${esc(r.role)}${by.length?"":' <span class="who" style="background:color-mix(in srgb,var(--hot) 22%,var(--pn2))">Open</span>'}</b><small>${esc(r.what||"")}${r.suggested?" · Suggested: "+esc(r.suggested):""}</small></div><div class="claim">${partners.map(p=>`<button class="tg" aria-pressed="${by.includes(p)}" data-claim="${esc(p)}" data-id="${esc(r.id)}">${esc(p)}</button>`).join("")}</div></div>`}).join("")}</div>`}).join("");
+    return`<details class="acc" data-acc="seminars:rl-${esc(ph)}"${window.__ascAcc?window.__ascAcc.attr("seminars:rl-"+ph,c<g.length):" open"}><summary><span class="at">${esc(ph)}</span><span class="ac">${c}/${g.length}</span><span class="as">claimed</span></summary><div class="ab"><div class="list">${g.map(r=>{const by=r.by||[];return`<div class="it ro"><div class="tx"><b>${esc(r.role)}${by.length?"":' <span class="who" style="background:color-mix(in srgb,var(--hot) 22%,var(--pn2))">Open</span>'}</b><small>${esc(r.what||"")}${r.suggested?" · Suggested: "+esc(r.suggested):""}</small></div><div class="claim">${partners.map(p=>`<button class="tg" aria-pressed="${by.includes(p)}" data-claim="${esc(p)}" data-id="${esc(r.id)}">${esc(p)}</button>`).join("")}</div></div>`}).join("")}</div></div></details>`}).join("");
   return stats+chips+(groups||`<p class="mute">${rs.length?"No roles match.":"No roles yet."}</p>`)+`<p class="mute" style="font-size:13px">Copied from your <a href="${SHEET}" target="_blank" rel="noopener">First-Time Homebuyer Seminar Dashboard</a> on Dec 11. Partners claim roles in that sheet, so their claims there don't show here on their own.</p>`}
 function row(t){const l=dueLabel(t),done=t.status==="Done";
   return`<div class="it${done?" done":""}"><button class="ck" role="checkbox" aria-checked="${done}" aria-label="Mark ${esc(t.title)} done" data-ck="${esc(t.id)}"><span>${done?"✓":""}</span></button>
@@ -3967,7 +4010,11 @@ function poolsView(){const L=[...pools].sort((a,b)=>a.closes.localeCompare(b.clo
 
 function calView(){const L=tasks.filter(t=>(ctype==="All"||t.type===ctype)&&(showDone||t.status==="To do")).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||"").localeCompare(b.time||""));
   $("v-cal").innerHTML=`<div class="chips">${["All",...TYPES].map(t=>`<button class="chip${t===ctype?" on":""}" data-ct="${t}">${t}</button>`).join("")}<button class="chip${showDone?" on":""}" id="sdBtn">${showDone?"Hide done":"Show done"}</button></div>
-  ${L.map(t=>(t.date<TODAY&&t.status==="To do"?taskRow(t).replace('<span class="tag">','<span class="tag late">Overdue</span><span class="tag">'):taskRow(t))).join("")||`<p class="hint">Nothing here.</p>`}
+  ${(()=>{// Launch 1 (item 14): the campaign list in sections that open and close: Overdue, Next 7 days, Later, Done.
+    const wk=(()=>{const d=new Date(TODAY+"T12:00:00");d.setDate(d.getDate()+7);return d.toLocaleDateString("en-CA")})(),A=window.__ascAcc;
+    const S2=[["over","Overdue",t=>t.status==="To do"&&t.date<TODAY,true,"bad"],["wk","Next 7 days",t=>t.status==="To do"&&t.date>=TODAY&&t.date<=wk,true,"hot"],["later","Later",t=>t.status==="To do"&&t.date>wk,false,""],["done","Done or skipped",t=>t.status!=="To do",false,""]];
+    const out=S2.map(([k,l,f,d,c])=>{const G=L.filter(f);if(!G.length)return"";return`<details class="acc" data-acc="fundraising:${k}"${A?A.attr("fundraising:"+k,d):" open"}><summary><span class="at">${l}</span><span class="ac ${c}">${G.length}</span></summary><div class="ab">${G.map(t=>(k==="over"?taskRow(t).replace('<span class="tag">','<span class="tag late">Overdue</span><span class="tag">'):taskRow(t))).join("")}</div></details>`}).join("");
+    return out||`<p class="hint">Nothing here.</p>`})()}
   <div class="box"><b>Add a task</b><div class="g2" style="margin-top:6px"><label>Date<input id="tDate" type="date" value="${TODAY}"></label><label>Type<select id="tType">${TYPES.map(t=>`<option>${t}</option>`).join("")}</select></label></div><label class="fl" style="margin-top:6px">Task<input id="tTask"></label><div class="row"><button class="pri" id="tAdd">Add</button></div></div><div class="pad"></div>`}
 
 function scriptsView(){const nm=($("sName")&&$("sName").value)||"[name]",amt=($("sAmt")&&$("sAmt").value)||"$50 or $100",link=S.givenGainUrl||"[GivenGain link]",why=S.why||"[Your why line]",ven=S.venmo?"@"+S.venmo.replace(/^@/,""):"@[handle]";
@@ -3992,7 +4039,8 @@ async function put(col,arr,id,patch){const x=arr.find(y=>y.id===id);if(!x)return
 async function create(col,arr,d){const id=col[0]+Date.now()+Math.floor(Math.random()*99);arr.push({id,...d});render();if(db)try{await db.doc(col+"/"+id).set(d)}catch(e){toast("Couldn't save. Try again.")}return id}
 async function logGift(d){await create("gifts",gifts,{date:TODAY,thanked:"Not yet",notes:"",...d});toast("Logged. Thank them within 24h, then the matching ask.")}
 
-async function parseWords(){const txt=$("words").value.trim();if(!txt)return;if(!sample){$("prev").textContent="Logging in words needs the Claude app. Use the tabs.";return}
+async function parseWords(){const txt=$("words").value.trim();if(!txt)return;
+  if(window.ascendAssist){window.ascendAssist.send("Fundraising: "+txt);$("words").value="";$("prev").textContent="Sent to Ascend.";return} // Launch 1: one assistantif(!sample){$("prev").textContent="Logging in words needs the Claude app. Use the tabs.";return}
   $("prev").textContent="Reading that…";
   try{const v=await sample.json(`You update a charity fundraising tracker from one note. Today is ${TODAY}. Existing asks (id|name|network|status): ${asks.map(a=>a.id+"|"+a.name+"|"+a.network+"|"+a.status).join("; ")}. Gifts not yet thanked (id|donor): ${owed().map(g=>g.id+"|"+g.donor).join("; ")||"none"}. Networks: ${NETS.join(", ")}. Channels: ${Object.keys(CH).join(", ")}.
 Note: """${txt}"""
@@ -5104,7 +5152,7 @@ route();
 <style id="asc-merge">
 #apps>.apphost{display:none}
 #apps>.apphost.on{display:block}
-body.tabbed>*:not(#apps):not(#appbar):not(#appbar-pad):not(#lookm):not(#lookfab):not(#gs):not(#bf):not(#avc):not(#avcfab):not(#tabmenu):not(#tabmenuP):not(script):not(style):not(link):not(template){display:none!important}
+body.tabbed>*:not(#apps):not(#appbar):not(#appbar-pad):not(#lookm):not(#lookfab):not(#gs):not(#bf):not(#avc):not(#avcfab):not(#tabmenu):not(#tabmenuP):not(#asx):not(#asxfab):not(.demo-tag):not(script):not(style):not(link):not(template){display:none!important}
 :root{--abh:calc(62px + env(safe-area-inset-bottom))}
 #appbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));padding:5px max(4px,env(safe-area-inset-left)) max(5px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-right));background:rgba(14,12,20,.88);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-top:1px solid rgba(255,255,255,.12);font:600 10.5px/1.1 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;transition:transform .2s ease}
 #appbar a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:2px 0;border-radius:12px;color:rgba(255,255,255,.62);text-decoration:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overflow:visible}
@@ -5169,7 +5217,7 @@ html.d2 h1,html.d2 h2,html.d2 h3{font-family:-apple-system,BlinkMacSystemFont,"S
 html.d2 .tour-bg{display:none!important}
 html.d2 header.why{background:#262624!important;padding-top:max(16px,env(safe-area-inset-top))!important;border-bottom:1px solid #3e3e3c!important}
 html.d2 .pri{background:#19e68c!important;color:#000!important;border:0!important}
-html.d2 body:not(.tabbed):not(.full)>*:not(#home):not(#apps):not(#qd):not(#lookm):not(#lookfab):not(#vw):not(#ql):not(#qlt):not(#gs):not(#bf):not(#upd):not(#bld):not(.sheet):not(#avc):not(#avcfab):not(#tabmenu):not(#tabmenuP):not(script):not(style):not(link):not(template){display:none!important}
+html.d2 body:not(.tabbed):not(.full)>*:not(#home):not(#apps):not(#qd):not(#lookm):not(#lookfab):not(#vw):not(#ql):not(#qlt):not(#gs):not(#bf):not(#upd):not(#bld):not(.sheet):not(#avc):not(#avcfab):not(#tabmenu):not(#tabmenuP):not(#asx):not(#asxfab):not(.demo-tag):not(script):not(style):not(link):not(template){display:none!important}
 html.d2 body:not(.tabbed):not(.full) #home{display:block}
 html.d2 body:not(.tabbed):not(.full) #appbar,html.d2 body:not(.tabbed):not(.full) #appbar-pad{display:none!important}
 html.d2 body.full #fullbar{display:flex}
@@ -5444,6 +5492,23 @@ body.tabbed.sheet-open #tabmenu,body.tabbed.sheet-open #tabmenuP,body.tabbed.ab-
 #tabmenuP .em{color:#92918d;font-size:14px;padding:10px 12px}
 body.tabbed #tabmenuP:not([hidden]){width:min(380px,calc(100vw - 36px))}
 }
+</style>
+<style id="asc-l1">
+/* Launch 1 (Dec 22): bottom bar slides, Needs a look tidier, one collapsible pattern. */
+@media(max-width:900px){
+html body #appbar{scroll-snap-type:none!important;scroll-behavior:auto;touch-action:pan-x;-webkit-mask-image:none}
+html body #appbar a{flex:0 0 calc((100% - 8px) / 4.4)!important;scroll-snap-align:none!important;touch-action:pan-x}
+html body #appbar .abar{display:flex}
+}
+#appbar .abar{display:none;position:sticky;z-index:2;flex:0 0 26px;min-height:52px;width:26px;margin:0;padding:0;border:0;border-radius:10px;align-items:center;justify-content:center;font:600 22px/1 -apple-system,system-ui,sans-serif;color:#f5f5f7;opacity:0;pointer-events:none;transition:opacity .15s}
+#appbar .abar.l{left:0;background:linear-gradient(90deg,rgba(38,38,36,.98) 55%,rgba(38,38,36,0));margin-right:-26px}
+#appbar .abar.r{right:0;background:linear-gradient(270deg,rgba(38,38,36,.98) 55%,rgba(38,38,36,0));margin-left:-26px}
+#appbar.can-l .abar.l,#appbar.can-r .abar.r{opacity:1;pointer-events:auto}
+#nal li .t{background:none;border:0;border-top:0;padding:0;min-height:0;border-radius:0;display:block;position:static}
+#nal li.more{padding:8px 8px 4px;color:rgba(255,255,255,.55);font-size:13px;border-top:1px solid rgba(255,255,255,.08)}
+#nal .hd{min-height:42px}
+#nal{margin-top:max(8px,env(safe-area-inset-top))}
+.demo-tag{position:fixed;top:max(6px,env(safe-area-inset-top));right:8px;z-index:2147480000;background:#ffb547;color:#000;font:700 11px/1 -apple-system,system-ui,sans-serif;padding:5px 8px;border-radius:99px;pointer-events:none}
 </style>
 <nav id="appbar" aria-label="Ascend apps"></nav>
 <button id="qlfab" type="button" aria-haspopup="dialog">+ Log</button>
@@ -6816,6 +6881,16 @@ main{padding-bottom:140px}
 #toast{position:fixed;left:50%;bottom:calc(var(--abh,70px) + 26px);transform:translate(-50%,40px);opacity:0;pointer-events:none;transition:.2s;z-index:40;background:#3e3e3c;color:var(--ink);border:1px solid #4b4b49;border-radius:14px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;font-size:14px;max-width:calc(100vw - 32px)}
 #toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
 #toast button{min-height:34px;font-size:14px;color:var(--ac);background:transparent}
+.vt{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}.vt button{min-height:36px;padding:0 12px;border-radius:99px;font-size:14px;font-weight:600;background:var(--pn);border:1px solid var(--line);color:var(--mute)}
+.vt button[aria-pressed=true]{background:var(--ink);color:#000;border-color:var(--ink)}.vt .sw{margin-left:auto;color:var(--ac);border-color:#1f4a37}
+.now.sm{margin-top:12px;padding:12px 12px 12px;border-radius:16px}.now .nt{all:unset;display:block;cursor:pointer;font-size:19px;font-weight:700;line-height:1.25;margin:6px 0 10px}
+.btns3{display:flex;gap:6px}.btns3 button{flex:1;min-height:42px;font-size:15px}
+.it.sr{min-height:48px;padding:8px 10px;margin:4px 0 0;background:var(--bg);border-color:transparent;grid-template-columns:22px minmax(0,1fr) auto}
+.it.sr .ck{width:18px;height:18px}.it.sr .tx b{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.it.sr .tx small{font-size:12px}
+.wl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:10px 4px 2px}
+.swt{font-size:20px;font-weight:700;line-height:1.3;margin:12px 0 10px}
+.swp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.swp button{min-height:58px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;background:var(--pn);border:1px solid var(--line)}
+.swp b{font-size:15px}.swp small{color:var(--mute);font-size:12px;font-weight:500}
 .hq-back{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style><div class="app-body">
@@ -6868,33 +6943,79 @@ function srow(x){const late=isLate(x),cls=["it",x.status==="done"?"done":"",x.st
   const bd=isHid(x)?'<span class="bd out">Not in plan</span>':x.status==="doing"?'<span class="bd wk">Working</span>':late?'<span class="bd late">Late</span>':"";
   const sub=[gOf(x)||"",x.due?fmt(x.due):""].filter(Boolean).join(" · ");
   return'<button type="button" class="'+cls+'" data-ed="'+esc(x.id)+'"><span class="ck" aria-hidden="true"></span><span class="tx"><b>'+esc(x.title)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':"")+'</span>'+bd+'</button>'}
+// Launch 1 (items 19-21, 44): due date first. Late, Next 7 days, Next 30 days, By end of next quarter, Later, No date, each a
+// collapsible header that remembers if you left it open. A toggle groups by what it's part of instead, with the same windows inside.
+// Rows are short: title, a due chip and the area. Undated items can be swept one at a time.
+let VIEW=(()=>{try{return localStorage.getItem("view")==="area"?"area":"date"}catch(e){return"date"}})();
+const ACC=window.__ascAcc||{attr:(k,d)=>d?" open":"",open:(k,d)=>!!d,set(){}};
+const endOfMonthAfter=n=>{const d=pd(TODAY());d.setDate(d.getDate()+n);return iso(d)};
+const endNextQ=()=>{const d=pd(TODAY()),q=Math.floor(d.getMonth()/3)+1;const e=new Date(d.getFullYear(),q*3+3,0,12);return iso(e)};
+const WIN=[["late","Late"],["d7","Next 7 days"],["d30","Next 30 days"],["q","By end of next quarter"],["later","Later"],["none","No date"]];
+function winOf(x){if(!x.due)return"none";const n=daysTo(x.due);if(n<0)return"late";if(n<=7)return"d7";if(n<=30)return"d30";if(x.due<=endNextQ())return"q";return"later"}
+const byDue=(a,b)=>(a.due||"9999").localeCompare(b.due||"9999")||ord(a,b);
+function chip(x){if(x.status==="done")return'<span class="bd">Done</span>';if(x.status==="doing")return'<span class="bd wk">Working</span>';if(!x.due)return'<span class="bd out">No date</span>';
+  const n=daysTo(x.due);if(n<0)return'<span class="bd late">'+(-n===1?"1 day late":-n+" days late")+'</span>';if(n===0)return'<span class="bd wk">Today</span>';if(n===1)return'<span class="bd">Tomorrow</span>';
+  return'<span class="bd">'+esc(pd(x.due).toLocaleDateString(undefined,n<=6?{weekday:"short"}:{month:"short",day:"numeric"}))+'</span>'}
+function srow2(x,showArea){const cls=["it","sr",x.status==="done"?"done":"",x.status==="doing"?"doing":"",isLate(x)?"late":""].join(" ");
+  return'<button type="button" class="'+cls+'" data-ed="'+esc(x.id)+'"><span class="ck" aria-hidden="true"></span><span class="tx"><b>'+esc(x.title)+'</b>'+(showArea&&gOf(x)?'<small>'+esc(gOf(x))+'</small>':"")+'</span>'+chip(x)+'</button>'}
+function acc(key,title,n,sub,body,dflt,cls){return'<details class="acc" data-acc="roadmap:'+esc(key)+'"'+ACC.attr("roadmap:"+key,dflt)+'><summary><span class="at">'+esc(title)+'</span><span class="ac'+(cls?" "+cls:"")+'">'+n+'</span><span class="as">'+esc(sub||"")+'</span></summary><div class="ab">'+body+'</div></details>'}
+const undated=()=>plan().filter(x=>x.status!=="done"&&!x.due&&!x.sweptAt);
 function render(){
-  const P=plan(),done=P.filter(x=>x.status==="done").length,f=focus(),S=P.filter(soon).sort((a,b)=>a.due.localeCompare(b.due)||ord(a,b));
+  const P=plan(),done=P.filter(x=>x.status==="done").length,f=focus(),S=P.filter(soon);
   if(!loaded){$("prog").textContent="Loading…";$("view").innerHTML="";return}
   $("prog").innerHTML=P.length?(f?'<b>'+done+' of '+P.length+' done</b>'+(S.length?' · '+S.length+' due in the next 7 days':''):'<b>All '+P.length+' done.</b>'):"Nothing on the roadmap yet.";
   $("barI").style.width=(P.length?Math.round(done/P.length*100):0)+"%";
   const q=qv();if($("rqX"))$("rqX").hidden=!q;if(q){$("view").innerHTML=results(q);return}
-  let h="";
-  if(f){const nx=nextAfter(f),doing=f.status==="doing",late=isLate(f),wh=when(f);
-    h+='<section class="now'+(doing?" doing":"")+'" aria-label="Now"><div class="kk">'+(doing?'<span class="wk">Working on this</span>':'<span>Now</span>')+(gOf(f)?'<span>·</span><span>'+esc(gOf(f))+'</span>':"")+(late?'<span class="bd late">Late</span>':"")+'</div>'+
-      '<h2>'+esc(f.title)+'</h2>'+(wh?'<div class="meta'+(late?" late":"")+'">'+esc(wh)+'</div>':"")+
-      '<div class="btns">'+(doing?'<div class="on-it">You\'re on it</div>':'<button type="button" class="pri" data-a="doing" data-id="'+esc(f.id)+'">Working on this</button>')+
-      '<button type="button" data-a="done" data-id="'+esc(f.id)+'"'+(doing?' class="pri" style="grid-column:auto"':'')+'>Done</button><button type="button" class="ghost" data-a="skip">Not now</button></div></section>';
-    if(nx)h+='<button type="button" class="nx" data-a="skip"><span><small>Up next</small><b>'+esc(nx.title)+'</b></span></button>';
-  }else if(P.length)h+='<div class="empty">Everything on the roadmap is done.</div>';
-  h+='<h3 class="qh"><span><b>Next 7 days</b></span><em>'+(S.length?S.length+(S.length===1?" item":" items"):"")+'</em></h3>'+(S.length?S.map(x=>row(x,f)).join(""):'<p class="hidnote">Nothing due in the next 7 days.</p>');
-  const O=P.filter(x=>!soon(x)&&x.status!=="done"),D=P.filter(x=>x.status==="done");
-  // Everything else, grouped by what it's part of (his own group names). No group goes under Other; done items sit at the bottom.
-  const G=groups(O);for(const g of G){const L=O.filter(x=>gOf(x)===g);h+='<h3 class="qh"><span><b>'+esc(g||"Other")+'</b></span><em>'+L.length+' open</em></h3>'+L.map(x=>row(x,f)).join("")}
-  if(D.length)h+='<h3 class="qh"><span><b>Done</b></span><em>'+D.length+'</em></h3>'+D.map(x=>row(x,f)).join("");
+  const U=undated();
+  let h='<div class="vt" role="group" aria-label="Group by"><button type="button" data-view="date" aria-pressed="'+(VIEW==="date")+'">By due date</button><button type="button" data-view="area" aria-pressed="'+(VIEW==="area")+'">By area</button>'+
+    (U.length?'<button type="button" class="sw" data-a="sweep">Date sweep · '+U.length+'</button>':'')+'</div>';
+  if(f){const doing=f.status==="doing",late=isLate(f);
+    h+='<section class="now sm'+(doing?" doing":"")+'" aria-label="Now"><div class="kk">'+(doing?'<span class="wk">Working on this</span>':'<span>Now</span>')+(gOf(f)?'<span>·</span><span>'+esc(gOf(f))+'</span>':"")+(late?'<span class="bd late">Late</span>':f.due?chip(f):"")+'</div>'+
+      '<button type="button" class="nt" data-ed="'+esc(f.id)+'">'+esc(f.title)+'</button>'+
+      '<div class="btns3">'+(doing?'':'<button type="button" class="pri" data-a="doing" data-id="'+esc(f.id)+'">Working on it</button>')+'<button type="button" data-a="done" data-id="'+esc(f.id)+'"'+(doing?' class="pri"':'')+'>Done</button><button type="button" class="ghost" data-a="skip">Not now</button></div></section>'}
+  else if(P.length)h+='<div class="empty">Everything on the roadmap is done.</div>';
+  const O=P.filter(x=>x.status!=="done"),D=P.filter(x=>x.status==="done").sort((a,b)=>String(b.doneAt||"").localeCompare(String(a.doneAt||"")));
+  if(VIEW==="date"){
+    for(const[k,l]of WIN){const L=O.filter(x=>winOf(x)===k).sort(byDue);if(!L.length)continue;
+      const sub=k==="q"?"through "+fmt(endNextQ()):k==="none"?"tap Date sweep to give them dates":"";
+      h+=acc("w-"+k,l,L.length,sub,L.map(x=>srow2(x,true)).join(""),k==="late"||k==="d7",k==="late"?"bad":k==="d7"?"hot":"")}
+  }else{
+    for(const g of groups(O)){const L=O.filter(x=>gOf(x)===g).sort(byDue),late=L.filter(isLate).length,d7=L.filter(x=>winOf(x)==="d7").length;
+      let body="";for(const[k,l]of WIN){const W=L.filter(x=>winOf(x)===k);if(!W.length)continue;body+='<div class="wl">'+esc(l)+'</div>'+W.map(x=>srow2(x,false)).join("")}
+      h+=acc("g-"+(g||"other"),g||"Other",L.length,late?late+" late":d7?d7+" due this week":"",body,false,late?"bad":"")}
+  }
+  if(D.length)h+=acc("done","Done",D.length,"",D.map(x=>srow2(x,true)).join(""),false);
   const H=items.filter(isHid).sort(ord);
   if(H.length){h+='<button type="button" class="hid" data-a="hid" aria-expanded="'+showHidden+'">'+(showHidden?"Hide":"Show")+' the '+H.length+(H.length===1?' item':' items')+' not in the business plan</button>';
-    if(showHidden)h+='<p class="hidnote">OCI, Ascend, fitness, life and side projects. They stay on your calendar and don\'t count toward the plan.</p><div class="hidden-list">'+H.map(x=>row(x,null)).join("")+'</div>'}
+    if(showHidden)h+='<p class="hidnote">OCI, Ascend, fitness, life and side projects. They stay on your calendar and don\'t count toward the plan.</p><div class="hidden-list">'+H.map(x=>srow2(x,true)).join("")+'</div>'}
   $("view").innerHTML=h}
-function row(x,f){const late=isLate(x),sn=soon(x),cls=["it",x.status==="done"?"done":"",x.status==="doing"?"doing":"",late?"late":"",f&&f.id===x.id?"cur":""].join(" ");
-  const bd=x.status==="doing"?'<span class="bd wk">Working</span>':late?'<span class="bd late">Late</span>':"";
-  const sub=[sn?when(x):"",sn&&gOf(x)?gOf(x):""].filter(Boolean).join(" · ");
-  return'<button type="button" class="'+cls+'" data-ed="'+esc(x.id)+'"><span class="ck" aria-hidden="true"></span><span class="tx"><b>'+esc(x.title)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':"")+'</span>'+bd+'</button>'}
+function row(x,f){return srow2(x,true)}
+// Date sweep (44): one undated item at a time with quick picks. "No date" keeps it undated and stops asking.
+let swQ=[],swI=0;
+const fri=w=>{const d=pd(TODAY());const add=((5-d.getDay())+7)%7+7*w;d.setDate(d.getDate()+add);return iso(d)};
+const eom=()=>{const d=pd(TODAY());return iso(new Date(d.getFullYear(),d.getMonth()+1,0,12))};
+const eoq=()=>{const d=pd(TODAY()),q=Math.floor(d.getMonth()/3)+1;return iso(new Date(d.getFullYear(),q*3,0,12))};
+function sweep(start){if(start){swQ=undated().map(x=>x.id);swI=0}const x=items.find(y=>y.id===swQ[swI]);
+  if(!x){closeSheet();toast(swQ.length?"Date sweep done.":"Nothing left without a date.");swQ=[];return}
+  editing="sweep";const pk=[["This week",fri(0)],["Next week",fri(1)],["End of month",eom()],["End of quarter",eoq()]];
+  openSheet('<h3>Date sweep</h3><p>'+(swI+1)+' of '+swQ.length+(gOf(x)?' · '+esc(gOf(x)):'')+'</p><div class="swt">'+esc(x.title)+'</div>'+
+    '<div class="swp">'+pk.map(([l,d])=>'<button type="button" data-sw="'+d+'"><b>'+l+'</b><small>'+esc(fmt(d))+'</small></button>').join("")+'</div>'+
+    '<label class="fl">Pick a date<input id="swD" type="date"></label>'+
+    '<div class="acts"><button type="button" class="pri" data-sw="pick">Use this date</button><button type="button" data-sw="none">No date</button><button type="button" class="ghost" data-sw="skip">Skip</button></div>'+
+    '<div class="acts"><button type="button" class="ghost" data-a="x">Stop the sweep</button></div>')}
+async function setDue(x,due){const Q=qOf(due),p={due,quarter:Q,theme:THEME[Q]||""};const id=x.calId||("roadmap-"+x.id),y={...x,...p};
+  await saveItem(x,x.calId?p:{...p,calId:id});
+  if(cal[id])await root.doc("apps/cal/events/"+id).update({date:due,note:evNote(y),status:x.status==="done"?"done":"set",updatedAt:new Date().toISOString()});
+  else await root.doc("apps/cal/events/"+id).set(evDoc(y,x.id,new Date().toISOString()))}
+document.addEventListener("click",async ev=>{const b=ev.target.closest&&ev.target.closest("button");if(!b)return;
+  if(b.dataset.view){VIEW=b.dataset.view;try{localStorage.setItem("view",VIEW)}catch(e){}render();return}
+  if(b.dataset.a==="sweep"){sweep(true);return}
+  const k=b.dataset.sw;if(!k||editing!=="sweep")return;const x=items.find(y=>y.id===swQ[swI]);if(!x)return;
+  if(busy)return;busy=true;
+  try{if(k==="skip"){}else if(k==="none")await saveItem(x,{sweptAt:new Date().toISOString()});
+    else{const d=k==="pick"?($("swD")&&$("swD").value):k;if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(d)){toast("Pick a date first.");return}await setDue(x,d)}
+    swI++;sweep(false)}catch(e){toast("Couldn't save. Try again.")}finally{busy=false}});
+window.__ascRoadmapSweep=()=>sweep(true);
 // Writes: the item, then its calendar event, so the HQ Calendar and home screen stay in step.
 async function saveItem(x,patch){await db.doc("items/"+x.id).update({...patch,updatedAt:new Date().toISOString()})}
 async function saveEvent(x,patch){const id=x.calId||("roadmap-"+x.id);const ev=cal[id];if(!ev)return false;
@@ -6996,6 +7117,25 @@ const realDoc=document, realWin=window, realLoc=location, realHist=history;
 const apps={}; let active="hq"; const scrollAt={};
 const APP_SKIN=":host{color-scheme:dark!important;--bg:#262624!important;--bg2:#262624!important;--pn:#333331!important;--card:#333331!important;--pn2:#3a3a38!important;--card2:#3a3a38!important;--ink:#f5f5f7!important;--mute:#9d9c98!important;--line:#444442!important;--hot:#19e68c!important;--ac:#19e68c!important;--mg:#19e68c!important;--pl:#19e68c!important;--co:#19e68c!important;--sp:#333331!important;--sp2:#19e68c!important;--pr:#19e68c!important;--gr:#19e68c!important;--vi:#19e68c!important;--ox:#333331!important;--sb:transparent!important}.app-body{background:#262624!important;color:#f5f5f7!important;font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",system-ui,sans-serif!important}.tour-bg{display:none!important}h1,h2,h3,h4{font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Display\",system-ui,sans-serif!important;letter-spacing:-.02em!important}.num,.n,.nm,b.n{font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Display\",system-ui,sans-serif!important;letter-spacing:-.02em}header,header.band,.band{background:#262624!important;color:#f5f5f7!important;border-bottom:1px solid #3e3e3c!important}header.band{padding-top:max(18px,env(safe-area-inset-top))!important}.band small{color:#9d9c98!important}.pri,button.pri{background:#19e68c!important;color:#000!important;border:0!important}.tabs a{color:#9d9c98!important}.tabs a.on{background:#4a4a48!important;color:#f5f5f7!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)!important}.tour-bg .sun,.m-stage .sun,.m-stage .far,.m-stage .laser{animation:none!important}.tabs:has(>a:nth-child(4)){display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;scroll-snap-type:x mandatory;scrollbar-width:none}.tabs:has(>a:nth-child(4))::-webkit-scrollbar{display:none}.tabs:has(>a:nth-child(4))>a{flex:0 0 auto!important;min-width:calc((100% - 16px) / 3.25)!important;scroll-snap-align:start;text-align:center!important;justify-content:center!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}input,select,textarea{color-scheme:dark}.scene{display:none!important}.hero{background:#262624!important}.hero .over{position:static!important;padding:14px 0 12px!important}.kick{color:#9d9c98!important;text-shadow:none!important}.hero h1,.band h1{text-shadow:none!important}.counts div{background:#333331!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-color:#444442!important}.ov{background:#262624!important}.flash{display:none!important}.ph-hero{background:#262624!important}",skins=[];
 let LOOK=(()=>{let v="";try{v=new URLSearchParams(realLoc.search).get("v")||""}catch(e){}v=v.toLowerCase();if(["a","b","classic"].includes(v)){try{realWin.localStorage.setItem("asc.look",v)}catch(e){}}else{try{v=realWin.localStorage.getItem("asc.look")||""}catch(e){}}return["a","b","classic"].includes(v)?v:"a"})();
+// One dropdown pattern for every tab (Launch 1, item 14): <details class="acc" data-acc="tab:section">, a summary row with a
+// title, a count and an arrow. Each section remembers whether you left it open.
+const ACC_CSS=`details.acc{margin:10px 0 0;border:1px solid var(--line,#444442);border-radius:14px;background:var(--pn,#333331);overflow:hidden}
+details.acc>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary::after{content:"";flex:none;width:8px;height:8px;margin-left:4px;border:solid var(--mute,#9d9c98);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}
+details.acc[open]>summary::after{transform:rotate(45deg) translate(-2px,-2px)}
+details.acc>summary .at{font-weight:700;font-size:15px;color:var(--ink,#f5f5f7)}
+details.acc>summary .ac{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--pn2,#3a3a38);color:var(--ink,#f5f5f7);font:600 12px/22px -apple-system,system-ui,sans-serif;text-align:center}
+details.acc>summary .ac.bad{background:#3a1d1f;color:#ff8a8f}details.acc>summary .ac.hot{background:#0f2a1f;color:#19e68c}
+details.acc>summary .as{flex:1;min-width:0;color:var(--mute,#9d9c98);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+details.acc>.ab{padding:0 8px 8px}
+details.acc.flat{background:transparent;border:0;border-radius:0;border-top:1px solid var(--line,#444442)}details.acc.flat>.ab{padding:0 0 8px}
+.fbar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;padding-bottom:2px}.fbar::-webkit-scrollbar{display:none}
+.fbar select{width:100%;min-width:0;min-height:38px;border-radius:99px;border:1px solid var(--line,#444442);background:var(--pn,#333331);color:var(--ink,#f5f5f7);padding:0 28px 0 12px;font-size:14px;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,#9d9c98 50%),linear-gradient(135deg,#9d9c98 50%,transparent 50%);background-position:calc(100% - 15px) 16px,calc(100% - 10px) 16px;background-size:5px 5px;background-repeat:no-repeat}
+.fbar select.on{border-color:var(--ac,#19e68c);color:var(--ac,#19e68c)}`;
+realWin.__ascAcc={open:(k,d)=>{try{const v=realWin.localStorage.getItem("asc.acc."+k);return v===null?!!d:v==="1"}catch(e){return !!d}},
+  set:(k,v)=>{try{realWin.localStorage.setItem("asc.acc."+k,v?"1":"0")}catch(e){}},
+  attr:(k,d)=>realWin.__ascAcc.open(k,d)?" open":""};
 const ON=k=>k===active||(k==="training"&&active==="health"&&!!apps.training&&!!apps.training.vis)||(k==="book"&&active==="oci"&&!!apps.book);
 // Other tabs can read any part of HQ's data, not just their own folder.
 realWin.__ascRootDb=()=>Promise.resolve(realWin.claude&&realWin.claude.use?realWin.claude.use("db"):null);
@@ -7039,6 +7179,8 @@ function boot(k,h0,par,before){
   root.appendChild(document.getElementById("tpl-"+k).content.cloneNode(true));
   const bodyEl=root.querySelector(".app-body");
   A.host=host;A.root=root;A.body=bodyEl;
+  {const ac=document.createElement("style");ac.className="acc-css";ac.textContent=ACC_CSS;root.appendChild(ac);
+    root.addEventListener("toggle",e=>{const d=e.target;if(d&&d.classList&&d.classList.contains("acc")&&d.dataset.acc)realWin.__ascAcc.set(d.dataset.acc,d.open)},true)}
   {const sk=document.createElement("style");sk.className="d2skin";sk.textContent=APP_SKIN;sk.media=LOOK==="classic"?"not all":"all";root.appendChild(sk);skins.push(sk);setTimeout(()=>root.appendChild(sk),0);setTimeout(()=>root.appendChild(sk),800)}
   const th=()=>{const t=realDoc.documentElement.getAttribute("data-theme");if(t)host.setAttribute("data-theme",t);else host.removeAttribute("data-theme")};
   th();new MutationObserver(th).observe(realDoc.documentElement,{attributes:true,attributeFilter:["data-theme"]});
@@ -7178,7 +7320,26 @@ function go(k,hash){
   setTimeout(()=>realWin.dispatchEvent(new Event("resize")),30);
 }
 realWin.ascendGo=go;
-bar.addEventListener("click",e=>{const a=e.target.closest("a[data-app]");if(!a)return;e.preventDefault();open[a.dataset.app]=true;go(a.dataset.app);try{if(a.dataset.app!=="hq"&&!realWin.localStorage.getItem("asc.swipeTip")){realWin.localStorage.setItem("asc.swipeTip","1");setTimeout(()=>typeof qlToast==="function"&&qlToast("Tip: swipe left or right to switch tabs."),400)}}catch(e){}});
+// Bottom bar (Launch 1, item 15): the bar itself slides sideways under your finger to reach every tab. The phone's own scrolling
+// does it where it can; a drag handler moves it too, so it works even where a page gesture would otherwise take the swipe.
+// Arrows at each end page it left or right, and show only when there's more that way.
+let abDrag=0;const barDragged=()=>Date.now()-abDrag<350;
+{let x0=0,y0=0,l0=0,dir=0;
+  bar.insertAdjacentHTML("afterbegin",'<button type="button" class="abar l" data-abar="-1" aria-label="More tabs to the left" tabindex="-1">‹</button>');
+  bar.insertAdjacentHTML("beforeend",'<button type="button" class="abar r" data-abar="1" aria-label="More tabs to the right" tabindex="-1">›</button>');
+  const ends=()=>{const max=bar.scrollWidth-bar.clientWidth;bar.classList.toggle("can-l",bar.scrollLeft>4);bar.classList.toggle("can-r",max>4&&bar.scrollLeft<max-4)};
+  bar.addEventListener("scroll",ends,{passive:true});realWin.addEventListener("resize",ends);setTimeout(ends,300);
+  bar.addEventListener("click",e=>{const b=e.target.closest("[data-abar]");if(!b)return;e.preventDefault();e.stopPropagation();bar.scrollBy({left:+b.dataset.abar*bar.clientWidth*.8,behavior:"smooth"})},true);
+  bar.addEventListener("touchstart",e=>{if(e.touches.length!==1)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;l0=bar.scrollLeft;dir=0},{passive:true});
+  bar.addEventListener("touchmove",e=>{if(e.touches.length!==1)return;const dx=e.touches[0].clientX-x0,dy=e.touches[0].clientY-y0;
+    if(!dir&&(Math.abs(dx)>6||Math.abs(dy)>6))dir=Math.abs(dx)>=Math.abs(dy)?1:2;
+    if(dir===1){e.preventDefault();e.stopPropagation();bar.scrollLeft=l0-dx;abDrag=Date.now()}},{passive:false});
+  bar.addEventListener("touchend",()=>{if(dir===1)abDrag=Date.now();dir=0},{passive:true});
+  // A mouse or trackpad drag works the same on a computer-size window narrowed to phone width.
+  let md=false;bar.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse")return;md=true;x0=e.clientX;l0=bar.scrollLeft;dir=0});
+  realWin.addEventListener("pointermove",e=>{if(!md)return;const dx=e.clientX-x0;if(Math.abs(dx)>6){dir=1;bar.scrollLeft=l0-dx;abDrag=Date.now()}});
+  realWin.addEventListener("pointerup",()=>{md=false})}
+bar.addEventListener("click",e=>{const a=e.target.closest("a[data-app]");if(!a)return;e.preventDefault();if(barDragged()){return}go(a.dataset.app);try{if(a.dataset.app!=="hq"&&!realWin.localStorage.getItem("asc.swipeTip")){realWin.localStorage.setItem("asc.swipeTip","1");setTimeout(()=>typeof qlToast==="function"&&qlToast("Tip: swipe left or right to switch tabs."),400)}}catch(e){}});
 
 // Computer-width screens: one menu button lists every tab (the bottom bar is hidden there by asc-desk CSS).
 // Type to search: tab names first, then matching items across HQ, each labeled with its tab.
@@ -7195,7 +7356,7 @@ bar.addEventListener("click",e=>{const a=e.target.closest("a[data-app]");if(!a)r
   // What can be searched: [tab, collection, title, detail, opens that record]
   const SRC=[["roadmap","apps/roadmap/items",d=>d.title,d=>d.status==="done"?"Done":d.lane,true],
     ["ascend","apps/ascend/people",d=>d.name,d=>d.profession,false],
-    ["oci","apps/oci/cases",d=>d.opp,d=>[d.client,d.status].filter(Boolean).join(" · "),true],
+    ["oci","apps/oci/cases",d=>d.name?d.name+" · "+d.opp:d.opp,d=>[d.name?"":d.client,d.status].filter(Boolean).join(" · "),true],
     ["cal","apps/cal/events",d=>/^Roadmap: /.test(d.title||"")?"":d.title,d=>d.date,true],
     ["seminars","apps/seminars/tasks",d=>d.title,d=>d.owner,true],
     ["linkedin","apps/linkedin/posts",d=>d.title,d=>d.status,true],
@@ -7213,7 +7374,7 @@ bar.addEventListener("click",e=>{const a=e.target.closest("a[data-app]");if(!a)r
     let h=tabs.map(tabRow).join("")+its.slice(0,25).map(([,r])=>'<button type="button" role="menuitem" data-k="'+r.k+'"'+(r.rec?' data-rec="'+ESC(r.id)+'"':'')+'><span><span>'+ESC(r.t)+'</span>'+(r.s?'<small>'+ESC(r.s)+'</small>':'')+'</span><span class="tg">'+ESC(LB[r.k]||r.k)+'</span></button>').join("");
     tl.innerHTML=h||'<p class="em">Nothing matches "'+ESC(q.value.trim())+'".</p>'}
   const shut=f=>{if(mp.hidden)return;mp.hidden=true;q.value="";mb.setAttribute("aria-expanded","false");if(f)mb.focus()};
-  const pick=b=>{shut();open[b.dataset.k]=true;if(b.dataset.rec)go(b.dataset.k,"#rec-"+b.dataset.rec);else go(b.dataset.k)};
+  const pick=b=>{shut();if(b.dataset.rec)go(b.dataset.k,"#rec-"+b.dataset.rec);else go(b.dataset.k)};
   mb.addEventListener("click",e=>{e.stopPropagation();if(!mp.hidden){shut();return}wire();q.value="";list();mp.hidden=false;mb.setAttribute("aria-expanded","true");q.focus()});
   q.addEventListener("input",list);
   mp.addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;e.stopPropagation();pick(b)});
@@ -7246,8 +7407,9 @@ if(matchMedia("(pointer: coarse)").matches){
   document.addEventListener("focusin",()=>{if(typing(document.activeElement))document.body.classList.add("ab-typing")});
   document.addEventListener("focusout",()=>setTimeout(()=>{if(!typing(document.activeElement))document.body.classList.remove("ab-typing")},60))}
 
-// Counts on each tab and the "Needs a look" list come from the same Today items, so they always agree.
-let T={};const open={};
+// Needs a look (Launch 1, items 12-13): each tab's list is worked out here, live, from the same records and dates the tab shows,
+// so it never lags behind the tab. It opens closed and shows at most 3 items. The bar counts come from the same lists.
+let T={items:[]};const open={};
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const isoDay=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const itemsOf=k=>(Array.isArray(T.items)?T.items:[]).filter(x=>x&&x.app===k&&x.text).sort((a,b)=>String(a.when||"9999").localeCompare(String(b.when||"9999")));
@@ -7258,18 +7420,52 @@ function paint(){bar.querySelectorAll("a[data-app]").forEach(a=>{const k=a.datas
   if(!n){if(b)b.remove();a.setAttribute("aria-label",l);return}
   if(!b){b=document.createElement("b");b.className="n";a.appendChild(b)}
   b.textContent=n>99?"99+":String(n);a.setAttribute("aria-label",l+", "+n+" to look at")})}
+const NAL_MAX=3;
 function strip(){const k=active,L=k==="hq"?[]:itemsOf(k);nal.classList.toggle("show",L.length>0);if(!L.length){nal.innerHTML="";return}
-  const shut=open[k]===false,s0=T.badges&&T.badges[k]?String(T.badges[k]):"",m0=/^\s*(\d+)/.exec(s0),sum=m0&&+m0[1]!==L.length?"":s0;
+  const shut=open[k]!==true,late=L.filter(x=>whenOf(x.when)[0]==="late").length,sum=late?late+" late":L.length===1?"1 due":L.length+" due";
   nal.classList.toggle("closed",shut);
+  const show=L.slice(0,NAL_MAX),more=L.length-show.length;
   nal.innerHTML='<button type="button" class="hd" data-nal="t" aria-expanded="'+(!shut)+'"><b>Needs a look</b><span class="c">'+L.length+'</span><small>'+esc(sum)+'</small><i>'+(shut?"Show":"Hide")+'</i></button><ul>'+
-    L.map(x=>{const[c,l]=whenOf(x.when),inner='<span class="w '+c+'">'+esc(l)+'</span><span class="t">'+esc(x.text)+'</span>';
-      return '<li>'+(x.id?'<button type="button" data-rec="'+esc(x.id)+'">'+inner+'<span class="go" aria-hidden="true">›</span></button>':'<div>'+inner+'</div>')+'</li>'}).join("")+'</ul>'}
+    show.map(x=>{const[c,l]=whenOf(x.when),inner='<span class="w '+c+'">'+esc(l)+'</span><span class="t">'+esc(x.text)+'</span>';
+      return '<li>'+(x.id?'<button type="button" data-rec="'+esc(x.id)+'">'+inner+'<span class="go" aria-hidden="true">›</span></button>':'<div>'+inner+'</div>')+'</li>'}).join("")+
+    (more?'<li class="more">'+more+' more in this tab</li>':'')+'</ul>'}
 nal.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.nal){open[active]=open[active]===false;strip();return}
+  if(b.dataset.nal){open[active]=open[active]!==true;strip();return}
   if(b.dataset.rec)go(active,"#rec-"+b.dataset.rec)});
 realWin.__ascGo=k=>go(k);
-Promise.resolve(realWin.claude&&realWin.claude.use?realWin.claude.use("db"):null).then(db=>{if(!db)return;
-  db.doc("hub/today").onSnapshot(s=>{T=s.exists?(s.data()||{}):{};paint();strip()},()=>{})}).catch(()=>{});
+{const NDATA={},NCOL=["apps/roadmap/items","apps/oci/cases","apps/ascend/people","apps/ascend/settings","apps/linkedin/posts","apps/seminars/events","apps/seminars/tasks","apps/fundraising/tasks","apps/pod/goals"];
+  const RM_HIDE=new Set(["rm-01","rm-04","rm-06","rm-10","rm-17","rm-18","rm-22","rm-25","rm-26","rm-28","rm-29","rm-31","rm-33","rm-34","rm-35","rm-37","rm-39","rm-40","rm-42"]);
+  const pd=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(s||""));return m?new Date(+m[1],m[2]-1,+m[3],12):null};
+  const addDays=(s,n)=>{const d=pd(s);if(!d)return"";d.setDate(d.getDate()+n);return isoDay(d)};
+  const ociName=c=>String(c.name||"").trim()||String(c.client||"").trim();
+  const ASC0={cad:{"1A":21,"1B":30,"2A":45,"2B":60,"3A":60},mult:{push:.67,grow:.85,demote:1.5}};
+  function compute(){const t=isoDay(new Date()),out=[],D=c=>NDATA[c]||[];
+    // Roadmap: late or due today, business-plan items only (same hidden rule as the tab).
+    D("apps/roadmap/items").forEach(x=>{const hid=x.hidden===true||(x.hidden!==false&&RM_HIDE.has(x.id));if(hid||x.status==="done"||!x.due||x.due>t)return;out.push({app:"roadmap",id:x.id,text:String(x.title||""),when:x.due})});
+    // OCI: open cases whose next date is today or earlier.
+    D("apps/oci/cases").forEach(c=>{if(/paid|lost/i.test(String(c.status||""))||!c.next||c.next>t)return;const mv=String(c.myMove||"").trim();
+      out.push({app:"oci",id:c.id,text:[ociName(c),c.opp].filter(Boolean).join(" · ")+(mv&&mv!=="None"?": "+mv:""),when:c.next})});
+    // Ascend: people past their touch cadence (tier base days, shortened or lengthened by focus), the same rule as the roster.
+    {const st=(D("apps/ascend/settings").find(x=>x.id==="main"))||{},C={cad:{...ASC0.cad,...(st.cad||{})},mult:{...ASC0.mult,...(st.mult||{})}};
+      D("apps/ascend/people").forEach(p=>{const sd=p.standing==="next"&&p.me!=="met"?"":p.standing;const base=C.cad[p.tier];if(!base)return;const c=Math.max(1,Math.round(base*(C.mult[sd]||1)));
+        const due=p.lastTouch?addDays(p.lastTouch,c):"";if(due&&due>t)return;
+        out.push({app:"ascend",id:p.id,text:"Touch "+String(p.name||"someone")+(p.lastTouch?"":" (never touched)"),when:due||t})})}
+    // LinkedIn: a post planned for today or earlier that isn't posted.
+    D("apps/linkedin/posts").forEach(x=>{if(x.status==="Posted"||!x.plannedFor||x.plannedFor>t)return;out.push({app:"linkedin",id:x.id,text:"Post: "+String(x.title||"untitled"),when:x.plannedFor})});
+    // Seminars: the active event's open tasks, due date worked out the same way the tab does (night 1 minus the offset).
+    {const evs=D("apps/seminars/events"),ev=evs.find(e=>e.active)||evs[0];const n1=ev&&Array.isArray(ev.nights)&&ev.nights[0]?ev.nights[0].date:"";
+      D("apps/seminars/tasks").forEach(x=>{if(x.status==="Done"||(ev&&x.eventId&&x.eventId!==ev.id))return;let due=x.due||"";
+        if(!due&&n1&&x.offset!==""&&x.offset!=null&&!isNaN(+x.offset))due=addDays(n1,-(+x.offset));if(!due||due>t)return;
+        out.push({app:"seminars",id:x.id,text:String(x.title||"")+(x.owner&&x.owner!=="Shane"?" ("+x.owner+")":""),when:due})})}
+    // Fundraising: campaign to-dos dated today or earlier that aren't done or skipped.
+    D("apps/fundraising/tasks").forEach(x=>{if(/done|skip/i.test(String(x.status||""))||!x.date||x.date>t)return;out.push({app:"fundraising",id:x.id,text:String(x.task||""),when:x.date})});
+    // Pod: open goals past their due date.
+    D("apps/pod/goals").forEach(g=>{if(String(g.status||"Open")!=="Open"||!g.due||g.due>=t)return;out.push({app:"pod",text:"Goal: "+String(g.text||""),when:g.due})});
+    T={items:out};paint();strip()}
+  let qd=0;const later=()=>{clearTimeout(qd);qd=setTimeout(compute,120)};
+  Promise.resolve(realWin.claude&&realWin.claude.use?realWin.claude.use("db"):null).then(db=>{if(!db||!db.collection)return;
+    NCOL.forEach(c=>db.collection(c).onSnapshot(x=>{NDATA[c]=x.docs.map(y=>({id:y.id,...(y.data()||{})}));later()},()=>{}))}).catch(()=>{});
+  setInterval(()=>{if(!document.hidden)compute()},10*60*1000)}
 
 // Quick log: one box on every tab. It goes to HQ's inbox, the same place as the Tell HQ box, and gets filed into that app.
 const QLH={cal:"A meeting to add, move or cancel. For example: JD review Thu 2pm, 45 min.",ascend:"Who you talked to and what's next. For example: coffee with Jared, he'll intro me to Tommy.",
@@ -7328,7 +7524,7 @@ dictRouter().then(d=>{if(!d)return;const L=DL.ql={state:[],partial:[],final:[]};
   const greet=()=>{const h=new Date().getHours();H("hmHi").textContent=(h<5?"Late one":h<12?"Good morning":h<17?"Good afternoon":"Good evening");H("hmHi").innerHTML=esc(H("hmHi").textContent)+", <em>Shane</em>";
     H("hmDate").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})};
   H("hmNav").innerHTML=KEYS.filter(k=>k!=="hq").map(k=>'<button type="button" data-go="'+k+'"'+(k==="health"&&KEYS.length%2===0?' class="wide"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg><span class="tx"><b>'+esc(appName(k))+'</b><small>'+esc(SUB[k]||"")+'</small></span><span class="ch">›</span></button>').join("");
-  H("hmNav").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;open[b.dataset.go]=true;go(b.dataset.go)});
+  H("hmNav").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;go(b.dataset.go)});
   const qdOpen=()=>{const L=(Array.isArray(T.items)?T.items:[]).filter(x=>x&&x.text&&KEYS.includes(x.app)).sort((a,b)=>String(a.when||"9999").localeCompare(String(b.when||"9999")));
     let h="";const R=recovLast,nb=v=>typeof v==="number"&&isFinite(v)?v:(typeof v==="string"&&v.trim()!==""&&isFinite(+v)?+v:null);
     if(R){const sl=nb(R.sleepHours),hv=nb(R.hrv),bb=nb(R.bodyBattery),dt=String(R.date||R.id||"");
@@ -7337,7 +7533,7 @@ dictRouter().then(d=>{if(!d)return;const L=DL.ql={state:[],partial:[],final:[]};
     if(MT.length)h+='<h4>Today · '+MT.length+(MT.length===1?' meeting':' meetings')+'</h4><ul>'+MT.slice(0,6).map(x=>'<li><button type="button" data-qc="'+esc(x.id)+'"><span class="w now">'+esc(x.allDay||!x.start?"All day":CL.t12(x.start))+'</span><span class="t"><span class="a">'+esc(x.kind||"Calendar")+'</span>'+esc(x.title||"Meeting")+'</span></button></li>').join("")+'</ul>';
     h+='<h4>Needs a look'+(L.length?' · '+L.length:'')+'</h4>';
     h+=L.length?'<ul>'+L.slice(0,8).map((x,i)=>{const w=whenOf(x.when);return'<li><button type="button" data-qi="'+i+'"><span class="w '+w[0]+'">'+esc(w[1].replace("Late · ","Late "))+'</span><span class="t"><span class="a">'+esc(appName(x.app))+'</span>'+esc(x.text)+'</span></button></li>'}).join("")+'</ul>'+(L.length>8?'<p class="none">'+(L.length-8)+' more in the tabs.</p>':''):'<p class="none">Nothing waiting. Nice.</p>';
-    H("qdBody").innerHTML=h;H("qdBody").onclick=e=>{const c=e.target.closest("[data-qc]");if(c){qdClose();open.cal=true;go("cal","#rec-"+c.dataset.qc);return}const b=e.target.closest("[data-qi]");if(!b)return;const x=L[+b.dataset.qi];qdClose();open[x.app]=true;go(x.app,x.id?"#rec-"+x.id:"")};
+    H("qdBody").innerHTML=h;H("qdBody").onclick=e=>{const c=e.target.closest("[data-qc]");if(c){qdClose();go("cal","#rec-"+c.dataset.qc);return}const b=e.target.closest("[data-qi]");if(!b)return;const x=L[+b.dataset.qi];qdClose();go(x.app,x.id?"#rec-"+x.id:"")};
     H("qd").classList.add("on");document.body.classList.add("sheet-open")};
   const qdClose=()=>{H("qd").classList.remove("on");document.body.classList.remove("sheet-open")};
   H("hmQuick").onclick=qdOpen;H("hmRing").onclick=qdOpen;
@@ -7476,11 +7672,11 @@ dictRouter().then(d=>{if(!d)return;const L=DL.ql={state:[],partial:[],final:[]};
   const blocked=el=>{for(;el&&el!==document.body;el=el.parentNode||el.host){if(el.nodeType!==1)continue;
     if(/^(INPUT|TEXTAREA|SELECT|CANVAS|svg)$/i.test(el.tagName)||el.isContentEditable)return true;
     const cs=getComputedStyle(el);if(/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+2)return true}return false};
-  realWin.addEventListener("touchstart",e=>{const t=e.touches[0];ok=e.touches.length===1&&t.clientX>28&&t.clientX<innerWidth-28&&!document.body.classList.contains("sheet-open")&&!ql.classList.contains("on")&&!(apps[active]&&apps[active].body.classList.contains("sheet-open"))&&!blocked(e.composedPath()[0]);
+  realWin.addEventListener("touchstart",e=>{const t=e.touches[0];ok=e.touches.length===1&&!(e.composedPath&&e.composedPath().includes(bar))&&t.clientX>28&&t.clientX<innerWidth-28&&!document.body.classList.contains("sheet-open")&&!ql.classList.contains("on")&&!(apps[active]&&apps[active].body.classList.contains("sheet-open"))&&!blocked(e.composedPath()[0]);
     sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
   realWin.addEventListener("touchend",e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
     if(Date.now()-st>600||Math.abs(dx)<80||Math.abs(dy)>Math.abs(dx)*0.45)return;
-    const i=KEYS.indexOf(active),j=i+(dx<0?1:-1);if(j>=0&&j<KEYS.length){open[KEYS[j]]=true;go(KEYS[j])}},{passive:true});}
+    const i=KEYS.indexOf(active),j=i+(dx<0?1:-1);if(j>=0&&j<KEYS.length){go(KEYS[j])}},{passive:true});}
 setBar();
 const start=(realLoc.hash||"").slice(1);
 if(start&&KEYS.includes(start)&&start!=="hq")go(start);
@@ -7659,6 +7855,6 @@ Promise.resolve(W.claude&&W.claude.use?W.claude.use("db"):null).then(db=>{if(!db
   try{sub(q||col)}catch(e){sub(col)}}).catch(()=>{loaded=true;renderAll()});
 })();</script>
 
-<script src="ascend-voice.js?v=5"></script>
+<script src="ascend-assist.js?v=4"></script>
 </body>
 </html>
