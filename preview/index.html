@@ -20,7 +20,7 @@ document.querySelectorAll('meta[name="apple-mobile-web-app-status-bar-style"]').
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="../vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=37"></script>
+<script src="ascend-cloud.js?v=38"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -1380,6 +1380,9 @@ header.has-back:not(.ph-hero){padding-top:56px!important}
 .app-body.sheet-open{overflow:hidden}
 
 .hq-back{display:none!important}
+
+/* Launch 2 (item 37) */
+.l2su{margin:12px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--pn)}.l2n{display:flex;align-items:baseline;gap:8px}.l2n b{font-size:26px;font-weight:800}.l2n span{color:var(--mute);font-size:14px}.l2b{height:6px;border-radius:6px;background:var(--pn2);margin-top:8px;overflow:hidden}.l2b i{display:block;height:100%;background:var(--ok,var(--x19e68c,#19e68c));border-radius:6px}.l2ph{margin:18px 2px 0;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
 </style><div class="app-body">
 <header class="top"><div class="wrap">
   <div class="row1"><span>Ascend HQ · Seminar series</span><select id="evSel" aria-label="Event"></select></div>
@@ -2396,6 +2399,8 @@ function viewSolver(){
     <label class="f" for="sv-target">Who are you trying to help?<select id="sv-target"><option value="">Anyone (I just need this profession)</option>${ps.map(p=>`<option value="${p.id}" ${v.target===p.id?"selected":""}>${esc(p.name)} · ${esc(p.profession||"")}</option>`).join("")}</select></label>
     ${tgt&&(tgt.needs||[]).length?`<div><div class="eb">Their logged problems</div><div class="chk" style="margin-top:4px">${tgt.needs.map(n=>`<button data-act="pick-need" data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div></div>`:""}
     <label class="f" for="sv-problem">What's the problem?<input id="sv-problem" value="${esc(v.problem)}" placeholder="e.g. Wants to meet developers"></label>
+    <button class="pri" data-act="solver-ask" style="width:100%;margin-top:8px">Suggest who can help, with an intro</button>
+    <p class="mute xs" style="margin-top:4px">Ascend reads your roster and map, names the best 1 to 3 people and why, and drafts a short intro for you to send yourself.</p>
     <label class="f" for="sv-prof">Who solves it?<select id="sv-prof"><option value="">Choose a profession</option>${allProfs().map(n=>`<option ${v.prof===n?"selected":""}>${esc(n)}</option>`).join("")}</select></label>
     <p class="mute xs">Routes use the strings on your map. The more strings you log, the sharper the routes get.</p></section>
    ${out||`<div class="empty">Pick who you want to help and the profession that solves their problem. Example: Roy needs a developer.</div>`}`;
@@ -2728,6 +2733,11 @@ document.addEventListener("click",async e=>{
    case "iv-save":{a.disabled=true;const ok=await saveIntro(S.iv);if(ok!==false){toast("Intro logged.");closeSheet()}else a.disabled=false;break}
    case "solve-for":closeSheet();S.solver={target:id,prof:"",problem:""};go("solver");break;
    case "solve-prof":closeSheet();S.solver={target:S.solver.target,prof:a.dataset.prof,problem:S.solver.problem};go("solver");break;
+   case "solver-ask":{const pe=document.getElementById("sv-problem"),pr=(pe?pe.value:S.solver.problem||"").trim();S.solver.problem=pr;const t=S.solver.target?P(S.solver.target):null;
+     if(!pr){toast("Type the problem first.");if(pe)pe.focus();break}
+     const ask="Problem solver: "+(t?t.name+(t.profession?" ("+t.profession+")":"")+" has this problem: ":"The problem: ")+pr+(S.solver.prof?". I think a "+S.solver.prof+" solves it":"")+
+       ". From my Ascend roster, map strings and notes, suggest the best 1 to 3 people who can help and why each fits (tier, standing, who they serve). Then draft a short intro text I can send myself"+(t?" connecting "+t.name+" with your top pick":"")+". Don't send anything.";
+     if(window.ascendAssist&&window.ascendAssist.send){window.ascendAssist.send(ask)}else toast("The assistant isn't loaded yet. Try again in a moment.");break}
    case "pick-need":{const n=a.dataset.n;S.solver.problem=n;const low=n.toLowerCase();const hit=allProfs().find(p=>p.toLowerCase().split(/[ \/]+/).filter(x=>x.length>3).some(x=>low.includes(x)));if(hit)S.solver.prof=hit;render();break}
    case "save-play":{const v=S.solver,t=v.target?P(v.target):null;const text=`${t?t.name+": ":""}${v.problem||"Needs a "+v.prof}. Route to a ${v.prof}`;
      if(await write(db=>db.collection("ideas").add({type:"COI play",text,forName:t?t.name:"",status:"idea",created:new Date().toISOString()})))toast("Saved to Ideas under COI plays.");break}
@@ -2910,11 +2920,16 @@ function pipeline(G){const counts={Open:0,Attention:0,Paid:0,Lost:0,All:G.C.leng
    <span><b>${esc(oppL(c))}</b><small><span class="pill">${esc(c.status)}</span><span class="pill">${"★".repeat(num(c.rating)||0)||"—"}</span>${c.partner?`<span class="pill">w/ ${esc(c.partner)}</span>`:""}${c.waitingOn?`<span class="pill">Waiting: ${esc(c.waitingOn)}</span>`:""}</small>
    <small>${c.flag?`<span class="dot"></span>${f[0]} · ${esc(dt(c.next)||"NA")} · `:""}${esc(c.myMove||"No move set")}${dt(c.lastTouch)?` · touched ${esc(ago(c.lastTouch))}`:""}</small></span>
    <span class="r"><b class="n">${$$(c.wt)}</b><small class="n">${pct(c.cp)} of ${$$(c.take)}</small><small>${esc(c.solution||"")}</small></span></button>`};
-  const G2=new Map();r.forEach(c=>{const k=ckey(c);if(!G2.has(k))G2.set(k,[]);G2.get(k).push(c)});
-  $("list").innerHTML=r.length?[...G2.entries()].map(([k,m])=>{if(m.length<2||!grouped(m[0]))return m.map(row).join("");
+  const set=r0=>{const G2=new Map();r0.forEach(c=>{const k=ckey(c);if(!G2.has(k))G2.set(k,[]);G2.get(k).push(c)});
+  return [...G2.entries()].map(([k,m])=>{if(m.length<2||!grouped(m[0]))return m.map(row).join("");
     const s=shared(k),f=FL[s.flag]||["Closed","var(--line)"],allSel=m.every(c=>sel.has(c.id));
     return `<div class="cg${allSel&&selMode?" sel":""}" style="--f:${f[1]}"><button class="cgh" data-client="${esc(k)}"><span><b>${esc(cl(k))}</b> <span class="pill">${m.length} cases</span><small>${s.flag?`<span class="dot"></span>${f[0]} · ${esc(s.next||"NA")} · `:""}${esc(s.myMove||"No move set")}</small></span><span class="r"><b class="n">${$$(sum(m,"wt"))}</b><small>weighted take</small></span></button>
-    <div class="cgl">${m.map(c=>{const g=FL[c.flag]||["Closed","var(--line)"];return `<button class="cs${sel.has(c.id)?" sel":""}" style="--f:${g[1]}" data-id="${esc(c.id)}"><span><b>${esc(oppL(c))}</b><small><span class="pill">${esc(c.status)}</span><span class="pill">${"★".repeat(num(c.rating)||0)||"—"}</span>${c.partner?`<span class="pill">w/ ${esc(c.partner)}</span>`:""}</small>${isOpen(c)&&differs(c,s)?`<small>Own: ${esc(dt(c.next)||"NA")} · ${esc(c.myMove||"No move set")}</small>`:""}</span><span class="r"><b class="n">${$$(c.wt)}</b><small>${esc(c.solution||"")}</small></span></button>`}).join("")}</div></div>`}).join(""):`<p style="color:var(--mute)">${cases.length?"No cases match.":"No cases yet. Tap + Case."}</p>`;
+    <div class="cgl">${m.map(c=>{const g=FL[c.flag]||["Closed","var(--line)"];return `<button class="cs${sel.has(c.id)?" sel":""}" style="--f:${g[1]}" data-id="${esc(c.id)}"><span><b>${esc(oppL(c))}</b><small><span class="pill">${esc(c.status)}</span><span class="pill">${"★".repeat(num(c.rating)||0)||"—"}</span>${c.partner?`<span class="pill">w/ ${esc(c.partner)}</span>`:""}</small>${isOpen(c)&&differs(c,s)?`<small>Own: ${esc(dt(c.next)||"NA")} · ${esc(c.myMove||"No move set")}</small>`:""}</span><span class="r"><b class="n">${$$(c.wt)}</b><small>${esc(c.solution||"")}</small></span></button>`}).join("")}</div></div>`}).join("")};
+  // Launch 2 (item 32): cases grouped by status, each group opens and closes and shows its count and split GDC.
+  const one=ST.includes(filt),A=window.__ascAcc,stOf=c=>ST.includes(c.status)?c.status:"Other";
+  $("list").innerHTML=!r.length?`<p style="color:var(--mute)">${cases.length?"No cases match.":"No cases yet. Tap + Case."}</p>`:one?set(r):
+    [...ST,"Other"].map(st=>{const a=r.filter(c=>stOf(c)===st);if(!a.length)return"";const lt=a.filter(c=>c.flag==="over").length,closed=st==="Placed/Paid"||st==="Lost";
+      return`<details class="acc" data-acc="oci:st-${esc(st)}"${A?A.attr("oci:st-"+st,!closed):" open"}><summary><span class="at">${esc(st)}</span><span class="ac${lt?" bad":""}">${a.length}</span><span class="as">${$$(sum(a,"sg"))} GDC${lt?" · "+lt+" overdue":""}</span></summary><div class="ab">${set(a)}</div></details>`}).join("");
   $("bulk").classList.toggle("on",selMode);$("bulkN").textContent=sel.size+" selected";$("selBtn").textContent=selMode?"Cancel":"Select"}
 
 const T=(head,rows,tot)=>`<div class="tbl"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td${i?' class="n"':""}>${esc(v)}</td>`).join("")}</tr>`).join("")}${tot?`<tr class="tot">${tot.map((v,i)=>`<td${i?' class="n"':""}>${esc(v)}</td>`).join("")}</tr>`:""}</tbody></table></div>`;
@@ -3714,12 +3729,17 @@ function move(){const ts=sortT(mine(tasks).filter(t=>t.status!=="Done")),m=$("mo
 
 function vPlan(){const ts=mine(tasks).filter(t=>who==="All"||has(t,who));
   const chips=`<div class="chips">${["All",...partners].map(p=>`<button data-who="${esc(p)}" aria-pressed="${p===who}">${p==="All"?"Everyone":esc(p)}</button>`).join("")}</div>`;
+  // Launch 2 (item 37): sign-ups against the goal, then what's due in the next 2 weeks, then the phases (closed until you open them).
+  const ev=E(),goal=+((ev||{}).rsvpGoal)||50,su=mine(people).length,lim=(()=>{const d=new Date(T0);d.setDate(d.getDate()+14);return iso(d)})();
+  const soon=sortT(ts.filter(t=>t.status!=="Done"&&dueOf(t)&&dueOf(t)<=lim));
+  const head2=ev?`<div class="l2su"><div class="l2n"><b class="num">${su}</b><span>of ${goal} signed up</span></div><div class="l2b"><i style="width:${Math.min(100,goal?su/goal*100:0)}%"></i></div></div>`:"";
+  const due2=`<details class="acc" data-acc="seminars:due14"${window.__ascAcc?window.__ascAcc.attr("seminars:due14",true):" open"}><summary><span class="at">Due in the next 2 weeks</span><span class="ac${soon.some(t=>dueLabel(t).late)?" bad":""}">${soon.length}</span><span class="as">${who==="All"?"everyone":esc(who)}</span></summary><div class="ab">${soon.length?`<div class="list">${soon.map(row).join("")}</div>`:`<p class="mute" style="margin:4px 4px 8px">Nothing due in the next 2 weeks.</p>`}</div></details>`;
   const groups=PHASES.map(ph=>{const g=sortT(ts.filter(t=>(t.phase||PHASES[0])===ph));if(!g.length)return"";const dn=g.filter(t=>t.status==="Done").length;
     // Launch 1 (item 14): each phase opens and closes; phases with open tasks start open, finished ones closed.
     const late=g.filter(t=>dueLabel(t).late).length,A=window.__ascAcc;
-    return`<details class="acc" data-acc="seminars:ph-${esc(ph)}"${A?A.attr("seminars:ph-"+ph,dn<g.length):" open"}><summary><span class="at">${esc(ph)}</span><span class="ac${late?" bad":""}">${dn}/${g.length}</span><span class="as">${late?late+" late":dn===g.length?"all done":""}</span></summary><div class="ab"><div class="list">${g.map(row).join("")}</div></div></details>`}).join("");
+    return`<details class="acc" data-acc="seminars:ph-${esc(ph)}"${A?A.attr("seminars:ph-"+ph,false):""}><summary><span class="at">${esc(ph)}</span><span class="ac${late?" bad":""}">${dn}/${g.length}</span><span class="as">${late?late+" late":dn===g.length?"all done":""}</span></summary><div class="ab"><div class="list">${g.map(row).join("")}</div></div></details>`}).join("");
   const others=ts.filter(t=>!PHASES.includes(t.phase||PHASES[0]));
-  return chips+(groups||`<p class="mute">No tasks here yet.</p>`)+(others.length?`<div class="ph"><span>Other</span></div><div class="list">${sortT(others).map(row).join("")}</div>`:"")
+  return head2+chips+due2+`<p class="l2ph">Phases</p>`+(groups||`<p class="mute">No tasks here yet.</p>`)+(others.length?`<div class="ph"><span>Other</span></div><div class="list">${sortT(others).map(row).join("")}</div>`:"")
    +`<div class="btns"><button class="pri" data-a="newTask">+ Add a task</button></div>`+(n1()?"":`<p class="mute" style="font-size:13px">Due dates count back from night 1. They show as "days before" until the date is set.</p>`)}
 function vRoles(){const e=E(),rs=[...mine(roles)].sort((a,b)=>(a.order||0)-(b.order||0)),open=rs.filter(r=>!(r.by||[]).length),me=(e&&e.lead)||"Shane";
   const stats=`<div class="stats"><div><small>Open</small><b class="num">${open.length}</b><small>need an owner</small></div><div><small>Claimed</small><b class="num">${rs.length-open.length}</b><small>of ${rs.length}</small></div><div><small>${esc(me)}</small><b class="num">${rs.filter(r=>(r.by||[]).includes(me)).length}</b><small>roles claimed</small></div></div>`;
@@ -3943,9 +3963,22 @@ const NETS=["SJ","USC","Work","Family","Fam Friends","NGU","XF","COI","Run club"
 const CH={"1:1 texts and calls":5000,"Pools":3000,"Trivia + silent auction":2000,"Employer matching":1500,"NGU + XF team challenge":1500,"IG, LinkedIn, client shares":1500,"Sponsor-a-Mile":1300,"Run club fun run":1000,"Restaurant give-back night":750,"Already raised":480};
 const TYPES=["Ask","Content","Event","Pool","Admin","Milestone"];
 const DEF={raceDate:"2027-04-19",start:"2026-11-11",floor:10000,goal:12500,stretch:15000,checkpoints:[["2026-12-31",5000],["2027-02-28",10000],["2027-03-31",12500],["2027-04-19",15000]],followUpDays:5,singlet:250,givenGainUrl:"",venmo:"",why:""};
-let db=null,sample=null,dict=null,S={...DEF},gifts=[],asks=[],tasks=[],pools=[],entries=[],view="today",net="All",ctype="All",showDone=false,openPool=null,pending=null,editT=null;
+let db=null,sample=null,dict=null,S={...DEF},allGifts=[],gifts=[],asks=[],tasks=[],pools=[],entries=[],view="today",net="All",ctype="All",showDone=false,openPool=null,pending=null,editT=null;
 
 const raised=()=>gifts.reduce((t,g)=>t+(+g.amount||0),0);
+// Launch 2 (item 41): a gift logged by hand and the same gift from GivenGain get merged on their own. Same amount, same first name
+// (or one name inside the other), dates within 3 days. Your hand-logged entry stays; the GivenGain copy is hidden (mergedInto) and
+// logged in merges/<id>, and Undo in Gifts brings it back for good (noMerge).
+const isGG=g=>/^gg/.test(g.id)||/auto from GivenGain/i.test(String(g.notes||""));
+const nm=x=>String(x||"").toLowerCase().replace(/[^a-z ]/g," ").trim().split(/\s+/).filter(Boolean);
+const sameWho=(a,b)=>{const A=nm(a),B=nm(b);if(!A.length||!B.length||A[0]==="anonymous"||B[0]==="anonymous")return false;if(A[0]!==B[0])return false;const la=A[1]||"",lb=B[1]||"";return!la||!lb||la[0]===lb[0]};
+const dayGap=(a,b)=>Math.abs((new Date(a+"T12:00:00")-new Date(b+"T12:00:00"))/864e5);
+let dedupeBusy=false;
+async function dedupe(){if(dedupeBusy||!db)return;dedupeBusy=true;try{const man=gifts.filter(g=>!isGG(g)),used=new Set();
+  for(const g of gifts.filter(g=>isGG(g)&&!g.noMerge)){const m=man.find(x=>!used.has(x.id)&&+x.amount===+g.amount&&x.date&&g.date&&dayGap(x.date,g.date)<=3&&sameWho(x.donor,g.donor));if(!m)continue;used.add(m.id);
+    const at=new Date().toISOString();try{await db.doc("merges/"+g.id).set({gg:g.id,into:m.id,donor:g.donor||"",amount:+g.amount||0,ggDate:g.date||"",manualDate:m.date||"",at,undone:false});
+      await put("gifts",gifts,g.id,{mergedInto:m.id,mergedAt:at});toast("Merged a duplicate gift: "+(g.donor||"someone")+" "+$$(+g.amount||0)+". Undo in Gifts.")}catch(e){}}}
+  finally{dedupeBusy=false}}
 function paceInfo(){const r=raised(),cps=S.checkpoints,i=cps.findIndex(c=>c[0]>=TODAY),nx=i<0?cps[cps.length-1]:cps[i],pv=i>0?cps[i-1]:[S.start,0];
   const span=Math.max(1,dd(pv[0],nx[0])),el=Math.min(span,Math.max(0,dd(pv[0],TODAY))),exp=pv[1]+(nx[1]-pv[1])*el/span;
   const left=Math.max(0,dd(TODAY,S.raceDate)),toGoal=Math.max(0,S.goal-r);return{r,nx,exp,behind:exp-r,left,toGoal,wk:left?toGoal/(left/7):toGoal}}
@@ -4003,7 +4036,7 @@ function giftsView(){const by={};gifts.forEach(g=>by[g.channel]=(by[g.channel]||
   $("v-gifts").innerHTML=`<h3 class="sh">Channels <span>target vs raised</span></h3>${Object.entries(CH).map(([c,t])=>`<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(c)}</b><div class="chbar"><i style="width:${Math.min(100,(by[c]||0)/t*100)}%"></i></div></div><span class="n">${$$(by[c]||0)} / ${$$(t)}</span></div>`).join("")}
   <h3 class="sh">Singlet list <span>$${S.singlet}+ donors and pool winners · last call Mar 31</span></h3>${sing.length?sing.map(g=>`<div class="it"><b>${esc(g.donor)}</b><span class="n">${$$(g.amount)}</span></div>`).join(""):`<p class="hint">Nobody yet. The closest is ${esc((L.slice().sort((a,b)=>b.amount-a.amount)[0]||{}).donor||"—")}.</p>`}
   <div class="box"><b>Log a gift</b><div class="g2" style="margin-top:6px"><label>Donor<input id="gDon"></label><label>Amount ($)<input id="gAmt" type="number" inputmode="decimal"></label><label>Network<select id="gNet">${NETS.map(n=>`<option>${n}</option>`).join("")}</select></label><label>Channel<select id="gCh">${Object.keys(CH).map(c=>`<option>${esc(c)}</option>`).join("")}</select></label><label>Date<input id="gDate" type="date" value="${TODAY}"></label><label>Note<input id="gNote"></label></div><div class="row"><button class="pri" id="gAdd">Log gift</button></div><p class="hint">After logging: thank within 24 hours, then the matching ask.</p></div>
-  <h3 class="sh">All gifts <span>${gifts.length} · ${$$(raised())}</span></h3>${L.map(giftRow).join("")}<div class="pad"></div>`}
+  <h3 class="sh">All gifts <span>${gifts.length} · ${$$(raised())}</span></h3>${L.map(giftRow).join("")}${(()=>{const M=allGifts.filter(g=>g.mergedInto);return M.length?`<h3 class="sh">Merged duplicates <span>${M.length}</span></h3>${M.map(g=>{const k=allGifts.find(x=>x.id===g.mergedInto)||{};return`<div class="it" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(g.donor||"")} · ${$$(+g.amount||0)}</b><small>GivenGain copy from ${esc(g.date||"")}, merged into your entry from ${esc(k.date||"?")}</small></div><button data-unmerge="${esc(g.id)}">Undo</button></div>`}).join("")}`:""})()}<div class="pad"></div>`}
 
 function potOf(p){const es=entries.filter(e=>e.poolId===p.id&&e.paid==="Paid"),n=es.reduce((t,e)=>t+(+e.count||1),0),pot=n*(+p.price||0);return{n,pot,charity:pot*(+p.charityPct||100)/100,win:pot*(100-(+p.charityPct||100))/100,es:entries.filter(e=>e.poolId===p.id)}}
 function poolsView(){const L=[...pools].sort((a,b)=>a.closes.localeCompare(b.closes));
@@ -4078,6 +4111,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button,[da
   else if(D.tsv){const nm=$("teTask").value.trim();if(!nm){toast("Add a task name");return}const nd=$("teDate").value||TODAY;editT=null;put("tasks",tasks,D.tsv,{date:nd,time:$("teTime").value||"",type:$("teType").value,task:nm,notes:$("teNotes").value.trim()});toast("Saved · "+fd(nd))}
   else if(b.id==="teX"){editT=null;render()}
   else if(D.th)put("gifts",gifts,D.th,{thanked:"Thanked"});
+  else if(D.unmerge){const id=D.unmerge;put("gifts",allGifts,id,{mergedInto:"",noMerge:true});gifts=allGifts.filter(g=>!g.mergedInto);render();if(db)db.doc("merges/"+id).get().then(x=>db.doc("merges/"+id).set({...(x&&x.exists?x.data():{}),undone:true,undoneAt:new Date().toISOString()})).catch(()=>{});toast("Brought back. It won't be merged again.")}
   else if(D.aa)put("asks",asks,D.aa,{status:"Asked",askedOn:TODAY});else if(D.an)put("asks",asks,D.an,{status:"Nudged",nudgedOn:TODAY});else if(D.ap)put("asks",asks,D.ap,{status:"Pass"});else if(D.ar)put("asks",asks,D.ar,{status:"To ask",askedOn:"",nudgedOn:""});
   else if(D.ag){const a=asks.find(x=>x.id===D.ag);const box=document.createElement("div");box.className="row";box.innerHTML=`<input type="number" inputmode="decimal" placeholder="Amount" id="gv${a.id}" style="flex:1;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)"><button class="pri" data-agc="${esc(a.id)}">Log gift</button>`;b.closest(".it").after(box);box.querySelector("input").focus()}
   else if(D.agc){const a=asks.find(x=>x.id===D.agc),v=+$("gv"+a.id).value;if(!v)return;await put("asks",asks,a.id,{status:"Gave",gave:v});await logGift({donor:a.name,amount:v,network:a.network,channel:"1:1 texts and calls"})}
@@ -4111,7 +4145,7 @@ addEventListener("hashchange",()=>{const m=/^#rec-([\w-]+)$/.exec(location.hash)
   else{const tm=setTimeout(()=>toast("Still connecting…"),10000);
     db.doc("settings/main").onSnapshot(s=>{if(s.exists){S={...DEF,...s.data()};render()}},()=>{});
     const sub=(c,set)=>db.collection(c).onSnapshot(s=>{clearTimeout(tm);set(s.docs.map(d=>({id:d.id,...d.data()})));render();recGo()},()=>{});
-    sub("gifts",v=>gifts=v);sub("asks",v=>asks=v);sub("tasks",v=>tasks=v);sub("pools",v=>pools=v);sub("entries",v=>entries=v)}
+    sub("gifts",v=>{allGifts=v;gifts=v.filter(g=>!g.mergedInto);dedupe()});sub("asks",v=>asks=v);sub("tasks",v=>tasks=v);sub("pools",v=>pools=v);sub("entries",v=>entries=v)}
   try{sample=await claude.use("sample")}catch(e){}
   try{dict=await claude.use("dictation")}catch(e){}
   if(dict){let base="";const m=()=>$("mic"),w=()=>$("words");if(m())m().hidden=false;
@@ -5527,7 +5561,7 @@ html body #appbar .abar{display:flex}
 #home .days svg{width:18px;height:18px;fill:none;stroke:var(--x19e68c,#19e68c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #home .hsec{margin:26px 0 8px;font:600 12px/1 -apple-system,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--x9d9c98,#9d9c98)}
 #home .hsec+nav{margin-top:0}
-#home nav small b.w{color:var(--xffb547,#ffb547);font-weight:600}
+#home nav small b.w{display:inline;font-size:inherit;letter-spacing:0;color:var(--xffb547,#ffb547);font-weight:600}
 #home nav small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-asc-theme=paper] #home nav button{border:0;background:var(--x333331,#333331);border-radius:14px;margin-bottom:8px;padding:0 14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
 html[data-asc-theme=paper] #home nav button:last-child{border-bottom:0}
@@ -5577,7 +5611,7 @@ html[data-asc-theme=paper] #home .days button{box-shadow:0 1px 2px rgba(0,0,0,.0
 <button type="button" class="opt" data-theme-opt="paper" role="radio"><span class="sw sw-p"></span>Paper <small>light, forest green</small></button>
 <p class="lmn">Your pick follows you to every device signed in to HQ.</p></div></div>
 <div id="fullbar"><button type="button" id="fbHome">‹ Home</button><span>Dashboard</span></div>
-<div id="bld">v Dec 20 · coach program</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
+<div id="bld">v Dec 23 · Launch 2</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
 <div id="qlt" role="status" aria-live="polite"><span id="qltx"></span><button type="button" id="qlu" hidden>Undo</button></div>
 <script>(window.__asc=window.__asc||{}).training=function(document,window,location,history,localStorage,claude,addEventListener,removeEventListener){{
 {
@@ -6444,9 +6478,30 @@ main{padding-bottom:120px}
 .gsx ol{margin:8px 0 0;padding-left:20px}.gsx li{margin:0 0 10px;font-size:15px}.gsx code{font-size:13px;background:var(--pn2);padding:1px 5px;border-radius:6px}.gsx a{color:var(--ac)}
 .hq-back{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Launch 2: week grid (26), model weeks (23, 25) */
+.vt button{padding:0 9px;font-size:13px}
+.tg{margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--pn);overflow:hidden}
+.tgh,.tgad{display:grid;grid-template-columns:30px repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.tgh span{display:flex;flex-direction:column;align-items:center;padding:6px 0;font-size:11px;color:var(--mute);font-weight:700}.tgh b{font-size:15px;color:var(--ink)}.tgh .td b,.tgh .td small{color:var(--ac)}
+.tgad>span{min-height:26px;padding:2px 1px;display:flex;flex-direction:column;gap:2px}.tgad>span:first-child{font-size:9px;color:var(--mute);align-items:center;justify-content:center}
+.tgx{min-height:20px;padding:0 3px;border-radius:5px;font-size:10px;font-weight:600;text-align:left;background:color-mix(in srgb,var(--c) 22%,var(--pn));color:var(--ink);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tgb{position:relative;display:grid;grid-template-columns:30px repeat(7,minmax(0,1fr))}
+.tgt{position:relative}.tgt span{position:absolute;right:4px;transform:translateY(-50%);font-size:10px;color:var(--mute)}.tgt span:first-child{transform:none}
+.tgc{position:relative;border-left:1px solid var(--line);background-image:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 44px);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tgc.td{background-color:color-mix(in srgb,var(--ac) 6%,transparent)}
+.tge{position:absolute;min-height:0;padding:2px 3px;border-radius:6px;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 24%,var(--pn));color:var(--ink);text-align:left;overflow:hidden;display:block;font-weight:600;z-index:1}
+.tge b{display:block;font-size:10px;line-height:1.2;font-weight:600;overflow:hidden;word-break:break-word}.tge small{display:block;font-size:9px;color:var(--mute);font-weight:500}
+.tge.done{opacity:.55}
+.mdh{display:flex;align-items:center;justify-content:space-between;margin-top:18px}.mdh b{font-size:18px}.mdh button{min-height:38px}
+.mdc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--pn)}
+.mdo{background:transparent;text-align:left;padding:4px 6px;min-height:0}.mdo b{display:block;font-size:16px}.mdo small{display:block;color:var(--mute);font-size:13px;font-weight:500}
+.mdc .ghost{min-height:38px;font-size:14px}
+.pane .tg{margin-top:10px}
+.opt2{display:block;width:100%;text-align:left;margin-top:8px;min-height:56px;background:var(--pn);border:1px solid var(--line)}.opt2 b{display:block}.opt2 small{display:block;color:var(--mute);font-weight:500;font-size:13px}
 </style><div class="app-body">
 <header class="top"><div class="wrap">
-  <div class="r1"><div><small id="ym"></small><h1>Calendar</h1></div><div class="vt" role="group" aria-label="View"><button type="button" data-v="list" aria-pressed="true">List</button><button type="button" data-v="month" aria-pressed="false">Month</button></div></div>
+  <div class="r1"><div><small id="ym"></small><h1>Calendar</h1></div><div class="vt" role="group" aria-label="View"><button type="button" data-v="list" aria-pressed="true">List</button><button type="button" data-v="week" aria-pressed="false">Week</button><button type="button" data-v="month" aria-pressed="false">Month</button><button type="button" data-v="models" aria-pressed="false">Models</button></div></div>
   <form class="tell" id="tellF"><input id="tx" enterkeyhint="go" autocomplete="off" placeholder="JD review Thu 2pm, 45 min" aria-label="Add or change a meeting in your own words"><button type="button" class="mic" id="mic" hidden aria-label="Speak a meeting" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button><button type="button" class="add pri" id="addB" aria-label="Add a meeting">+</button></form>
   <p class="gs" id="gs" hidden></p>
   <div id="prev" role="status" aria-live="polite"></div>
@@ -6532,7 +6587,7 @@ const REP=[["","Doesn't repeat"],["week","Every week"],["2week","Every 2 weeks"]
 const ST=[["set","On"],["done","Done"],["canceled","Canceled"],["noshow","No-show"]];
 const DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 let db=null,events=[],sel=TODAY(),view="list",month=sel.slice(0,7),form=null,pending=null,undoFn=null,toastT=0,dict=null,sample=null,micOn=false,micBase="",micUsed=false,recWant=null,loaded=false;
-try{view=localStorage.getItem("view")==="month"?"month":"list"}catch(e){}
+try{const v=localStorage.getItem("view");view=["month","week","models"].includes(v)?v:"list"}catch(e){}
 
 const fmtDay=(d,o)=>L.pd(d).toLocaleDateString(undefined,o||{weekday:"short",month:"short",day:"numeric"});
 const monday=d=>{const x=L.pd(d),w=(x.getDay()+6)%7;return L.addD(d,-w)};
@@ -6557,7 +6612,7 @@ const strip=e=>{const o={...e};delete o.id;delete o.occ;delete o.key;return o};
 function head(){const d=L.pd(view==="month"?month+"-15":sel);$("ym").textContent=d.toLocaleDateString(undefined,{month:"long",year:"numeric"});
   document.querySelectorAll(".vt button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===view)));
   const m=monday(sel),days=Array.from({length:7},(_,i)=>L.addD(m,i)),occ=L.expand(events,days[0],days[6]),t=TODAY();
-  $("wk").hidden=view==="month";
+  $("wk").hidden=view==="month"||view==="models";
   $("wk").innerHTML='<button type="button" data-wk="-7" aria-label="Previous week">‹</button>'+days.map(d=>{const n=occ.filter(x=>x.occ===d&&x.status!=="canceled").length;
     return'<button type="button" class="dy'+(d===t?" td":"")+(d<t?" past":"")+'" data-day="'+d+'" aria-pressed="'+(d===sel)+'" aria-label="'+esc(fmtDay(d,{weekday:"long",month:"long",day:"numeric"})+(n?", "+n+(n===1?" meeting":" meetings"):""))+'"><small>'+DN[L.pd(d).getDay()][0]+'</small><span class="n">'+(+d.slice(8))+'</span><i>'+'<b></b>'.repeat(Math.min(n,3))+'</i></button>'}).join("")+'<button type="button" data-wk="7" aria-label="Next week">›</button>'}
 function row(x){const c=KC[kindOf(x.kind)],dur=durOf(x),t=TODAY(),nowM=new Date().getHours()*60+new Date().getMinutes();
@@ -6580,8 +6635,8 @@ function monthView(){const f=month+"-01",d0=L.pd(f),start=L.addD(f,-((d0.getDay(
   for(let i=0;i<42;i++){const d=L.addD(start,i),n=occ.filter(x=>x.occ===d&&x.status!=="canceled").length;
     h+='<button type="button" data-mday="'+d+'" class="'+(d.slice(0,7)!==month?"out ":"")+(d===t?"td":"")+'" aria-label="'+esc(fmtDay(d,{weekday:"long",month:"long",day:"numeric"})+(n?", "+n+(n===1?" meeting":" meetings"):""))+'"><span class="n">'+(+d.slice(8))+'</span><i>'+'<b></b>'.repeat(Math.min(n,3))+'</i></button>'}
   return h+'</div><p class="hint" style="margin-top:14px">Tap a day to see its meetings.</p>'}
-function render(){head();$("view").innerHTML=view==="month"?monthView():listView()}
-function jump(d){sel=d;month=d.slice(0,7);view="list";try{localStorage.setItem("view",view)}catch(e){}render();
+function render(){head();$("view").innerHTML=view==="month"?monthView():view==="week"?weekView():view==="models"?modelsView():listView()}
+function jump(d){sel=d;month=d.slice(0,7);view=view==="week"?"week":"list";try{localStorage.setItem("view",view)}catch(e){}render();
   setTimeout(()=>{const el=$("d-"+d);if(el){const y=el.getBoundingClientRect().top+window.scrollY-($("wk").getBoundingClientRect().bottom+8);window.scrollTo({top:Math.max(0,y)})}},30)}
 
 /* ---- the edit sheet ---- */
@@ -6745,6 +6800,88 @@ $("pane").addEventListener("click",async e=>{const b=e.target.closest("[data-gsx
   if(b.dataset.gsx==="copy"){let t=gsCode;if(!t){try{t=await (await fetch("google/ascend-sync.txt",{cache:"no-store"})).text()}catch(x){}}
     try{await navigator.clipboard.writeText(t);b.textContent="Copied. Paste it into Code.gs"}catch(x){window.open("google/ascend-sync.txt","_blank");b.textContent="Opened it in a new tab. Select all and copy"}}});
 setInterval(()=>{if(gst)gsRender()},60000);
+/* ---- Launch 2 (items 23, 25, 26): Week view, model weeks, and putting a model week on the calendar ---- */
+const H0=6,H1=22,PX=44,DN7=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+let models=[],M=null;
+const kcol=k=>KC[kindOf(k)];
+function lanes(items){items.sort((a,b)=>a.s-b.s||b.e-a.e);let cl=[],end=-1;const out=[];
+  const flush=()=>{const L=[];cl.forEach(it=>{let i=L.findIndex(e=>e<=it.s);if(i<0){i=L.length;L.push(0)}L[i]=it.e;it.lane=i});cl.forEach(it=>it.n=L.length);out.push(...cl);cl=[]};
+  items.forEach(it=>{if(cl.length&&it.s>=end){flush();end=-1}cl.push(it);end=Math.max(end,it.e)});if(cl.length)flush();return out}
+function grid(cols,items,allDay,slotPfx){const hrs=Array.from({length:H1-H0},(_,i)=>H0+i),h=(H1-H0)*PX;
+  let g='<div class="tg"><div class="tgh"><span></span>'+cols.map(c=>'<span class="'+(c.td?"td":"")+'"><small>'+esc(c.a)+'</small>'+(c.b?'<b>'+esc(c.b)+'</b>':'')+'</span>').join("")+'</div>';
+  if(allDay&&allDay.length)g+='<div class="tgad"><span>all day</span>'+cols.map(c=>'<span>'+allDay.filter(x=>x.col===c.k).map(x=>'<button type="button" class="tgx" style="--c:'+x.c+'" '+x.at+'>'+esc(x.t)+'</button>').join("")+'</span>').join("")+'</div>';
+  g+='<div class="tgb" style="height:'+h+'px"><div class="tgt">'+hrs.map(x=>'<span style="top:'+((x-H0)*PX)+'px">'+(x%12||12)+(x<12?"a":"p")+'</span>').join("")+'</div>';
+  cols.forEach(c=>{const its=lanes(items.filter(x=>x.col===c.k).map(x=>({...x,s:Math.max(H0*60,x.s),e:Math.min(H1*60,Math.max(x.e,x.s+20))})).filter(x=>x.s<H1*60&&x.e>H0*60));
+    g+='<div class="tgc'+(c.td?" td":"")+'" data-slot="'+esc(slotPfx+c.k)+'">'+its.map(x=>'<button type="button" class="tge'+(x.cls?" "+x.cls:"")+'" style="--c:'+x.c+';top:'+((x.s-H0*60)/60*PX)+'px;height:'+Math.max(18,(x.e-x.s)/60*PX-2)+'px;left:calc('+(x.lane*100/x.n)+'% + 1px);width:calc('+(100/x.n)+'% - 2px)" '+x.at+'><b>'+esc(x.t)+'</b>'+((x.e-x.s)>=45?'<small>'+esc(L.t12(hm(x.s)))+'</small>':'')+'</button>').join("")+'</div>'});
+  return g+'</div></div>'}
+function weekView(){const m=monday(sel),t=TODAY(),days=Array.from({length:7},(_,i)=>L.addD(m,i)),occ=L.expand(events,days[0],days[6]).filter(x=>x.status!=="canceled");
+  const cols=days.map((d,i)=>({k:d,a:DN7[i][0],b:String(+d.slice(8)),td:d===t}));
+  const it=occ.filter(x=>!x.allDay&&mins(x.start)!==null).map(x=>({col:x.occ,s:mins(x.start),e:mins(x.end)??mins(x.start)+30,t:x.title||"Meeting",c:kcol(x.kind),cls:x.status==="done"?"done":"",at:'data-ev="'+esc(x.id)+'" data-occ="'+esc(x.occ)+'"'}));
+  const ad=occ.filter(x=>x.allDay||mins(x.start)===null).map(x=>({col:x.occ,t:x.title||"Meeting",c:kcol(x.kind),at:'data-ev="'+esc(x.id)+'" data-occ="'+esc(x.occ)+'"'}));
+  return grid(cols,it,ad,"ev:")+'<p class="hint" style="margin-top:10px">Tap an empty time to add a meeting there. Tap a meeting to change it.</p>'}
+const mHours=m=>(m.blocks||[]).reduce((a,b)=>a+Math.max(0,(mins(b.end)||0)-(mins(b.start)||0)),0)/60;
+function modelsView(){let h='<div class="mdh"><b>Model weeks</b><button type="button" class="pri" data-mnew="1">+ New</button></div><p class="hint" style="margin:2px 0 10px">Build your ideal week from blocks. Nothing goes on your calendar until you tap Put on my calendar.</p>';
+  if(!models.length)h+='<p class="hint" style="margin-top:14px">No model weeks yet. Tap + New, then tap the empty grid to add blocks like Prospecting calls, Client meetings or Gym.</p>';
+  h+=models.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(m=>'<div class="mdc"><button type="button" class="mdo" data-medit="'+esc(m.id)+'"><b>'+esc(m.name||"Model week")+'</b><small>'+(m.blocks||[]).length+' blocks · '+(Math.round(mHours(m)*10)/10)+' hrs a week</small></button><button type="button" class="ghost" data-mapply="'+esc(m.id)+'">Put on my calendar</button></div>').join("");
+  return h}
+// --- model editor (in the sheet) ---
+function mOpen(id){const m=id?models.find(x=>x.id===id):null;M={id:m?m.id:"m"+Date.now().toString(36),name:m?m.name:"",blocks:JSON.parse(JSON.stringify((m&&m.blocks)||[])),isNew:!m,blk:null};form=null;mDraw()}
+function mDraw(){const cols=DN7.map((d,i)=>({k:String(i),a:d}));
+  const it=M.blocks.map(b=>({col:String(b.d),s:mins(b.start)||0,e:mins(b.end)||0,t:b.title||"Block",c:kcol(b.kind),at:'data-mblk="'+esc(b.id)+'"'}));
+  openSheet('<h3>'+(M.isNew?"New model week":"Model week")+'</h3><label class="fl">Name<input id="mN" value="'+esc(M.name)+'" placeholder="Prospecting week" autocomplete="off"></label>'+
+    '<p class="hint" style="margin:8px 0 0">Tap an empty time to add a block. Tap a block to change or copy it to other days. '+M.blocks.length+' blocks · '+(Math.round(mHours(M)*10)/10)+' hrs.</p>'+
+    grid(cols,it,null,"m:")+'<div class="acts"><button type="button" class="pri" data-msave="1">Save</button><button type="button" class="ghost" data-mclose="1">Close</button></div>'+
+    (M.isNew?'':'<div class="acts"><button type="button" class="ghost" data-mapply="'+esc(M.id)+'">Put on my calendar</button><button type="button" class="ghost" data-mdup="1">Copy</button><button type="button" class="danger" data-mdel="1">Delete</button></div>'))}
+function bForm(b){M.name=($("mN")||{}).value||M.name;M.blk=b?{...b,days:[b.d]}:null;const x=b||{title:"",kind:"Other",start:"09:00",end:"10:00",d:0};const days=M.blk?M.blk.days:[x.d];M.bf={kind:kindOf(x.kind),days:[...days]};
+  openSheet('<h3>'+(b?"Block":"New block")+'</h3><label class="fl">What<input id="bT" value="'+esc(x.title)+'" placeholder="Prospecting calls" autocomplete="off"></label>'+
+    '<div class="chips" id="bK">'+KINDS.map(([k,c])=>'<button type="button" data-bk="'+k+'" aria-pressed="'+(M.bf.kind===k)+'" style="--c:'+c+'"><span class="d"></span>'+k+'</button>').join("")+'</div>'+
+    '<div class="two"><label class="fl">Start<input id="bS" type="time" step="900" value="'+esc(x.start)+'"></label><label class="fl">End<input id="bE" type="time" step="900" value="'+esc(x.end)+'"></label></div>'+
+    '<p class="fl" style="margin-bottom:0">'+(b?"Also put it on":"Days")+'</p><div class="chips" id="bD">'+DN7.map((d,i)=>'<button type="button" data-bd="'+i+'" aria-pressed="'+M.bf.days.includes(i)+'">'+d+'</button>').join("")+'<button type="button" data-bd="wk">Mon to Fri</button></div>'+
+    '<div class="acts"><button type="button" class="pri" data-bsave="1">'+(b?"Save":"Add")+'</button><button type="button" class="ghost" data-bback="1">Back</button></div>'+(b?'<div class="acts"><button type="button" class="danger" data-bdel="1">Remove this block</button></div>':''));
+  if(!b)setTimeout(()=>{const t=$("bT");if(t)t.focus()},60)}
+function bSave(){const v=id=>($(id)?$(id).value:"").trim(),title=v("bT")||"Block",st=v("bS"),en=v("bE");if(!st||!en||mins(en)<=mins(st)){toast("End has to be after start.");return}
+  const days=M.bf.days.length?M.bf.days:[0];
+  if(M.blk){const o=M.blk;M.blocks=M.blocks.filter(x=>x.id!==o.id)}
+  days.forEach((d,i)=>M.blocks.push({id:(M.blk&&i===0?M.blk.id:"b"+Date.now().toString(36)+i+Math.random().toString(36).slice(2,4)),d,start:st,end:en,title,kind:M.bf.kind}));M.blk=null;mDraw()}
+async function mSave(close){const nm=(($("mN")||{}).value||M.name||"").trim()||"Model week";M.name=nm;if(!db){toast("Open Ascend HQ in Claude to save.");return false}
+  try{await db.doc("models/"+M.id).set({name:nm,blocks:M.blocks,updatedAt:new Date().toISOString()});M.isNew=false;if(close){closeSheet();M=null}toast("Saved.");return true}catch(e){toast("Couldn't save. Try again.");return false}}
+// --- put a model week on the calendar (only on tap) ---
+function aOpen(id){const m=models.find(x=>x.id===id)||(M&&M.id===id?M:null);if(!m){toast("Save the model week first.");return}M={...(M&&M.id===id?M:{}),id:m.id,name:m.name,blocks:m.blocks||[],apply:true};
+  const t=TODAY(),m0=monday(t),wk=[m0,L.addD(m0,7),L.addD(m0,14)];
+  openSheet('<h3>Put '+esc(m.name||"this model week")+' on my calendar</h3><p class="hint" style="margin:4px 0 8px">'+(m.blocks||[]).length+' blocks become meetings in HQ, and HQ sends them to your Google Calendar. Days already past are skipped. You can undo right after.</p>'+
+    wk.map((w,i)=>{const n=events.filter(e=>e.model===m.id&&e.modelWeek===w).length;return'<button type="button" class="opt2" data-aweek="'+w+'"><b>'+(i===0?"This week":i===1?"Next week":"The week after")+'</b><small>Week of '+esc(fmtDay(w,{month:"short",day:"numeric"}))+(n?' · already on it ('+n+'), replaces them':'')+'</small></button>'}).join("")+
+    '<div class="acts"><button type="button" class="ghost" data-mclose="1">Cancel</button></div>')}
+async function aApply(w){const m=M;if(!m||!db){toast("Open Ascend HQ in Claude to save.");return}const t=TODAY(),now=new Date().toISOString();
+  const old=events.filter(e=>e.model===m.id&&e.modelWeek===w).map(strip0),made=[];
+  for(const e of old){await del(e.id)}
+  for(const b of m.blocks||[]){const date=L.addD(w,+b.d||0);if(date<t)continue;const id=uid();
+    if(await put(id,{title:b.title||"Block",kind:kindOf(b.kind),date,start:b.start,end:b.end,allDay:false,where:"",note:"From model week: "+(m.name||""),repeat:"",status:"set",skip:[],via:"model",model:m.id,modelWeek:w,createdAt:now}))made.push(id)}
+  closeSheet();M=null;sel=w<t?t:w;view="week";try{localStorage.setItem("view",view)}catch(e){}render();
+  toast("Added "+made.length+(made.length===1?" block":" blocks")+". They reach Google Calendar in a minute or two.",async()=>{for(const id of made)await del(id);for(const e of old)await put(e.id,strip(e))});
+  try{gsSync()}catch(e){}}
+const strip0=e=>({...e});
+document.addEventListener("click",async e=>{const b=e.target.closest("button");const D=b?b.dataset:{};
+  if(b){
+    if(D.mnew){mOpen(null);return}
+    if(D.medit){mOpen(D.medit);return}
+    if(D.mapply){if(M&&!M.isNew&&M.id===D.mapply&&$("mN")){if(!(await mSave(false)))return}aOpen(D.mapply);return}
+    if(D.aweek){aApply(D.aweek);return}
+    if(D.mclose){closeSheet();M=null;return}
+    if(!M)return;
+    if(D.msave){mSave(true);return}
+    if(D.mdup){M={id:"m"+Date.now().toString(36),name:(($("mN")||{}).value||M.name)+" (copy)",blocks:M.blocks.map(x=>({...x})),isNew:true};mDraw();return}
+    if(D.mdel){if(!D.sure){b.dataset.sure="1";b.textContent="Tap again to delete";return}try{await db.doc("models/"+M.id).delete();closeSheet();M=null;toast("Deleted.")}catch(x){toast("Couldn't delete.")}return}
+    if(D.mblk){const bl=M.blocks.find(x=>x.id===D.mblk);if(bl)bForm(bl);return}
+    if(D.bk){M.bf.kind=D.bk;$("bK").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.bk===D.bk)));return}
+    if(D.bd){if(D.bd==="wk")M.bf.days=[0,1,2,3,4];else{const n=+D.bd,i=M.bf.days.indexOf(n);if(i<0)M.bf.days.push(n);else M.bf.days.splice(i,1)}$("bD").querySelectorAll("button[data-bd]").forEach(x=>{if(x.dataset.bd!=="wk")x.setAttribute("aria-pressed",String(M.bf.days.includes(+x.dataset.bd)))});return}
+    if(D.bsave){bSave();return}
+    if(D.bback){M.blk=null;mDraw();return}
+    if(D.bdel){M.blocks=M.blocks.filter(x=>x.id!==(M.blk||{}).id);M.blk=null;mDraw();return}
+    return}
+  const c=e.target.closest("[data-slot]");if(!c)return;const r=c.getBoundingClientRect(),y=e.clientY-r.top,mm=Math.max(H0*60,Math.min(H1*60-30,H0*60+Math.floor(y/PX*2)*30)),k=c.dataset.slot;
+  if(k.startsWith("ev:")){editForm(null,null,{date:k.slice(3),start:hm(mm),end:hm(mm+60),allDay:false});return}
+  if(k.startsWith("m:")&&M){M.name=($("mN")||{}).value||M.name;bForm(null);M.bf.days=[+k.slice(2)];$("bS").value=hm(mm);$("bE").value=hm(mm+60);$("bD").querySelectorAll("button[data-bd]").forEach(x=>{if(x.dataset.bd!=="wk")x.setAttribute("aria-pressed",String(M.bf.days.includes(+x.dataset.bd)))})}});
+Promise.resolve(claude&&claude.use?claude.use("db"):null).then(d=>{if(d&&d.collection)d.collection("models").onSnapshot(s=>{models=s.docs.map(x=>({id:x.id,...x.data()}));if(view==="models")render()},()=>{})}).catch(()=>{});
 /* ---- boot ---- */
 render();
 (async()=>{try{db=await claude.use("db")}catch(e){}
@@ -7491,25 +7628,25 @@ realWin.__ascGo=k=>go(k);
     D("apps/pod/goals").forEach(g=>{if(String(g.status||"Open")!=="Open"||!g.due||g.due>=t)return;out.push({app:"pod",text:"Goal: "+String(g.text||""),when:g.due})});
     T={items:out};paint();strip();try{status(t,out,D)}catch(e){console.error(e)}}
   // Launch 2 (item 18): the one line under each area on home. Late counts show in amber.
-  function status(t,out,D){const w=(n,txt)=>n?'<b class="w">'+n+' '+txt+'</b>':'',j=a=>a.filter(Boolean).join(" · "),in14=addDays(t,14),wk=addDays(t,7),S={},cnt=k=>out.filter(x=>x.app===k),late=k=>cnt(k).filter(x=>x.when<t).length;
+  function status(t,out,D){const pl=(n,a,b)=>n+" "+(n===1?a:b),w=(n,a,b)=>n?'<b class="w">'+(b?pl(n,a,b):n+" "+a)+'</b>':'',j=a=>a.filter(Boolean).join(" · "),in14=addDays(t,14),wk=addDays(t,7),S={},cnt=k=>out.filter(x=>x.app===k),late=k=>cnt(k).filter(x=>x.when<t).length;
     const shortD=s=>{const d=pd(s);return s===t?"today":s===addDays(t,1)?"tomorrow":d?d.toLocaleDateString(undefined,{weekday:"short"}):""};
     {const it=D("apps/roadmap/items").filter(x=>!(x.hidden===true||(x.hidden!==false&&RM_HIDE.has(x.id)))&&x.status!=="done");const lt=it.filter(x=>x.due&&x.due<t).length,soon=it.filter(x=>x.due&&x.due>=t&&x.due<=wk).length;
       S.roadmap=j([w(lt,"late"),soon?soon+" due this week":"",!lt&&!soon?it.length+" open, nothing due this week":""])}
     {const CL=realWin.__ascCalLib;if(CL){const now=new Date(),nm=now.getHours()*60+now.getMinutes(),mm=v=>{const m=/^(\d{1,2}):(\d{2})/.exec(v||"");return m?+m[1]*60+ +m[2]:-1};
       const nx=CL.expand(D("apps/cal/events"),t,in14).filter(x=>x.status!=="canceled"&&x.status!=="done"&&!(x.occ===t&&!x.allDay&&mm(x.end||x.start)<nm)).sort((a,b)=>(a.occ+(a.start||"")).localeCompare(b.occ+(b.start||"")))[0];
       S.cal=nx?"Next: "+esc(nx.title||"Meeting")+" "+shortD(nx.occ)+(nx.start&&!nx.allDay?" "+esc(CL.t12(nx.start)):""):"Nothing in the next 2 weeks"}}
-    {const ppl=D("apps/ascend/people"),push=ppl.filter(p=>p.standing==="push").length,due=cnt("ascend").length;S.ascend=j([due?due+" due a touch":"Everyone touched on time",push?push+" on Push":""])}
+    {const ppl=D("apps/ascend/people"),push=ppl.filter(p=>p.standing==="push").length,due=cnt("ascend").length;S.ascend=j([due?pl(due,"COI due a touch","COIs due a touch"):"Everyone touched on time",push?push+" on Push":""])}
     {const o=D("apps/oci/cases").filter(c=>!/paid|lost/i.test(String(c.status||""))),g=o.reduce((a,c)=>a+((+c.gdc||0)*((c.split===""||c.split==null?100:+c.split)/100)),0),lt=late("oci");
-      S.oci=j([w(lt,"follow-ups late"),o.length+" open",g?"$"+(g>=1e3?(g/1e3).toFixed(g>=1e5?0:1)+"k":Math.round(g))+" GDC":""])}
-    {const g=D("apps/pod/goals").filter(x=>String(x.status||"Open")==="Open"),lt=g.filter(x=>x.due&&x.due<t).length;S.pod=j([w(lt,"goals late"),g.length?g.length+" goals open":"No open goals"])}
+      S.oci=j([w(lt,"follow-up late","follow-ups late"),o.length+" open",g?"$"+(g>=1e3?(g/1e3).toFixed(g>=1e5?0:1)+"k":Math.round(g))+" GDC":""])}
+    {const g=D("apps/pod/goals").filter(x=>String(x.status||"Open")==="Open"),lt=g.filter(x=>x.due&&x.due<t).length;S.pod=j([w(lt,"goal late","goals late"),g.length?pl(g.length,"goal open","goals open"):"No open goals"])}
     {const ps=D("apps/linkedin/posts").filter(x=>x.status!=="Posted"&&x.plannedFor).sort((a,b)=>String(a.plannedFor).localeCompare(String(b.plannedFor))),lt=ps.filter(x=>x.plannedFor<t).length,n=ps.find(x=>x.plannedFor>=t);
-      S.linkedin=j([w(lt,"posts late"),n?"Next post "+shortD(n.plannedFor)+(n.status?" · "+esc(String(n.status).toLowerCase()):""):"No post planned"])}
+      S.linkedin=j([w(lt,"post late","posts late"),n?"Next post "+shortD(n.plannedFor)+(n.status?" · "+esc(String(n.status).toLowerCase()):""):"No post planned"])}
     {const evs=D("apps/seminars/events"),ev=evs.find(e=>e.active)||evs[0];if(ev){const goal=+ev.rsvpGoal||0,su=D("apps/seminars/people").filter(x=>!x.eventId||x.eventId===ev.id).length,lt=late("seminars");
       const n1=Array.isArray(ev.nights)&&ev.nights[0]?ev.nights[0].date:"",dd=n1?Math.round((pd(n1)-pd(t))/864e5):null;
       S.seminars=j([w(lt,"late"),goal?su+" of "+goal+" signed up":"",dd!==null&&dd>=0?dd+" days to night 1":""])}}
     {const st=D("apps/fundraising/settings").find(x=>x.id==="main")||{},rz=D("apps/fundraising/gifts").filter(g=>!g.mergedInto).reduce((a,g)=>a+(+g.amount||0),0),lt=late("fundraising"),
       wkN=D("apps/fundraising/tasks").filter(x=>!/done|skip/i.test(String(x.status||""))&&x.date&&x.date>=t&&x.date<=wk).length;
-      S.fundraising=j([w(lt,"steps late"),"$"+rz.toLocaleString()+" raised"+(st.goal?" of $"+(+st.goal/1e3)+"k":""),wkN?wkN+" this week":""])}
+      S.fundraising=j([w(lt,"step late","steps late"),"$"+rz.toLocaleString()+" raised"+(st.goal?" of $"+(+st.goal/1e3)+"k":""),wkN?wkN+" this week":""])}
     {const r=D("apps/health/recovery").slice().sort((a,b)=>String(b.date||b.id).localeCompare(String(a.date||a.id)))[0];if(r){const sl=+r.sleepHours,hv=+r.hrv;
       S.health=j([isFinite(sl)&&sl>0?"Sleep "+Math.floor(sl)+"h "+String(Math.round((sl%1)*60)).padStart(2,"0")+"m":"",isFinite(hv)&&hv>0?"HRV "+Math.round(hv):""])||"No recovery data yet"}}
     realWin.__ascStat=S;try{realWin.dispatchEvent(new Event("asc-stat"))}catch(e){}}
@@ -7921,6 +8058,6 @@ Promise.resolve(W.claude&&W.claude.use?W.claude.use("db"):null).then(db=>{if(!db
   try{sub(q||col)}catch(e){sub(col)}}).catch(()=>{loaded=true;renderAll()});
 })();</script>
 
-<script src="ascend-assist.js?v=37"></script>
+<script src="ascend-assist.js?v=38"></script>
 </body>
 </html>
