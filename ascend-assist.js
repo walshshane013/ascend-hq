@@ -108,7 +108,7 @@ html.d2 body:not(.tabbed):not(.full).asx-on #home{padding-bottom:var(--asxh,0px)
 
   /* ---------------- state ---------------- */
   let history = [], log = [], open = false, full = true, view = "chat", busy = false, rec = null, kbVoice = false, voiceOut = LS.get("asc.assist.voice", "1") === "1", autoT = 0, wake = null;
-  let db = null, usage = null, cap = 100, reminders = [], changes = [], rundownDocs = {}, pushState = "", micResult = null, editing = null;
+  let db = null, usage = null, cap = 100, reminders = [], changes = [], rundownDocs = {}, pushState = "", micResult = null, hfResult = null, editing = null;
   try { const s = JSON.parse(sessionStorage.getItem(KEY) || "null"); if (s && Date.now() - s.at < IDLE_MS) { history = s.history || []; log = s.log || []; } } catch (e) {}
   const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), history, log: log.slice(-60) })); } catch (e) { history = history.slice(-30); } };
   const screenName = () => { const a = document.querySelector("#appbar a[aria-current]"); const t = a && a.textContent.replace(/\d+$/, "").trim(); return document.body.classList.contains("tabbed") && t ? t : "Home"; };
@@ -194,7 +194,7 @@ html.d2 body:not(.tabbed):not(.full).asx-on #home{padding-bottom:var(--asxh,0px)
     if (opts.voice) voiceOut = true;
     log.push({ k: "me", t: text }); view = "chat"; paint(true);
     let res;
-    try { res = await call({ said: text, history, context: context(), run: opts.run || undefined, voice: !!opts.voice || (voiceOut && kbVoice) }); }
+    try { res = await call({ said: text, history, context: context(), run: opts.run || undefined, voice: !!opts.voice || (voiceOut && kbVoice), features: ["food"] }); }
     catch (e) { res = { ok: false, out: { code: "offline" } }; }
     busy = false; grow();
     if (!res.ok) { const m = ERR[res.out && res.out.code] || ERR.offline; crumb("fn_err", { code: String(res.out && res.out.code), st: String(res.status || "") }); log.push({ k: "it", t: m }); paint(true); await say(m); return; }
@@ -275,6 +275,8 @@ html.d2 body:not(.tabbed):not(.full).asx-on #home{padding-bottom:var(--asxh,0px)
     <div class="row"><div class="tx"><b>Notifications</b><small>${pushState === "on" ? "On for this device" : pushState === "denied" ? "Blocked. Allow them for HQ in your phone's Settings." : "Off"}</small></div>${pushState === "on" ? `<button class="sm" data-push="test">Send a test</button>` : `<button class="sm pri" data-push="on">Turn on</button>`}</div>
     <div class="row"><div class="tx"><b>Mic test</b><small>Checks whether this app can hear you without the keyboard, which live voice needs. Run it from your home-screen HQ and talk for 3 seconds.</small></div><button class="sm pri" data-mictest="1">Run it</button></div>
     ${m ? `<div class="sug">${m.running ? "Listening for 3 seconds… say anything." : `<b class="${m.gum && m.level > 0.02 ? "ok" : "bad"}">${m.gum ? (m.level > 0.02 ? "This app can hear you." : "The mic opened but heard nothing.") : "This app can't open the mic."}</b><br>Home-screen app: ${m.standalone ? "yes" : "no"} · Mic: ${m.gum ? "opened" : esc(m.gumErr || "blocked")} · Level: ${(m.level || 0).toFixed(3)} · Recorder: ${m.rec ? "yes" : "no"} · Phone speech recognition: ${m.sr ? "available" : "not here"}${m.standalone ? "" : "<br>Open HQ from your home screen and run it there too."}`}</div>` : ""}
+    <div class="row"><div class="tx"><b>Hands-free test</b><small>${IOS && STANDALONE ? "This one only works in Safari, not the home-screen app. Open HQ in Safari, open Ascend, then Settings, and run it there." : "Three rounds: you say anything, it answers out loud, then it should start listening again with no tap. Free, no Claude turns."}</small></div><button class="sm pri" data-hftest="1"${IOS && STANDALONE ? " disabled" : ""}>Run it</button></div>
+    ${hfResult ? `<div class="sug">${hfResult.running ? esc(hfResult.step || "Starting…") : hfLine(hfResult.r)}</div>` : ""}
     <div class="row"><div class="tx"><b>New chat</b><small>Clears this conversation. Memory and changes stay.</small></div><button class="sm" data-a="new">New chat</button></div>`;
   }
 
@@ -308,6 +310,7 @@ html.d2 body:not(.tabbed):not(.full).asx-on #home{padding-bottom:var(--asxh,0px)
     if (b.dataset.rdone) { if (db) db.doc("apps/hq/reminders/" + b.dataset.rdone).update({ status: "done", doneAt: new Date().toISOString() }).catch(() => note("Couldn't save. Try again.")); return; }
     if (b.dataset.push) { b.dataset.push === "test" ? pushTest() : pushOn(); return; }
     if (b.dataset.mictest) { micTest(); return; }
+    if (b.dataset.hftest) { hfTest(); return; }
     if (b.dataset.vtest) { const was = voiceOut; voiceOut = true; say("Hey Shane, this is how I'll sound when I answer.").then(() => { voiceOut = was; }); return; }
   });
   el.addEventListener("change", (e) => {
@@ -415,6 +418,52 @@ html.d2 body:not(.tabbed):not(.full).asx-on #home{padding-bottom:var(--asxh,0px)
     try { stream && stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
     micResult = r; paint();
     if (db && !DEMO) db.doc("apps/hq/mictest/m" + Date.now().toString(36)).set(r).catch(() => {});
+  }
+
+  /* Launch 3, hands-free test: can Safari listen again by itself after HQ speaks? Free: no Claude turns. */
+  function hfLine(R) {
+    const ok = R.rounds.filter((x) => x.heard).length, rows = R.rounds.map((x) => "Round " + x.n + (x.auto ? " (no tap)" : " (your tap)") + ": " + (x.heard ? "heard \u201c" + esc(x.heard) + "\u201d" : esc(x.err || "heard nothing"))).join("<br>");
+    const head = R.result === "pass" ? `<b class="ok">Hands-free works here: it listened again by itself ${ok - 1} times.</b>`
+      : R.result === "standalone" ? `<b class="bad">The home-screen app can't do this. Run it in Safari.</b>`
+      : R.result === "no-sr" ? `<b class="bad">This browser has no speech recognition, so hands-free can't work here.</b>`
+      : R.result === "blocked" ? `<b class="bad">${R.rounds.length > 1 ? "It heard you once, then the browser blocked listening again without a tap." : "The browser blocked listening. Allow the mic and speech recognition for this site and try again."}</b>`
+      : `<b class="bad">${ok ? "It heard you " + ok + " time" + (ok === 1 ? "" : "s") + ", then heard nothing." : "It heard nothing. Talk right after you tap Run it."}</b>`;
+    return head + (rows ? "<br>" + rows : "");
+  }
+  function hfDone(R) {
+    hfResult = { running: false, r: R }; paint();
+    crumb("hf", { res: R.result, n: String(R.rounds.length) });
+    if (db && !DEMO) db.doc("apps/hq/handsfree/h" + Date.now().toString(36)).set(R).catch(() => {});
+  }
+  function hfTest() {
+    const R = { standalone: STANDALONE, ios: IOS, sr: !!SR, ua: navigator.userAgent.slice(0, 160), rounds: [], result: "", at: new Date().toISOString() };
+    hfResult = { running: true, step: "Listening… say anything, like testing one two.", r: R }; paint();
+    if (!SR) { R.result = "no-sr"; hfDone(R); return; }
+    if (IOS && STANDALONE) { R.result = "standalone"; hfDone(R); return; }
+    const syn = window.speechSynthesis;
+    try { if (syn) { const u0 = new SpeechSynthesisUtterance(" "); u0.volume = 0; syn.speak(u0); } } catch (e) {} // unlock speech inside the tap
+    let n = 0;
+    const next = () => {
+      n++;
+      if (n > 3) { R.result = R.rounds.every((x) => x.heard) ? "pass" : "partial"; hfDone(R); return; }
+      const x = { n, auto: n > 1, heard: "", err: "" }; R.rounds.push(x);
+      hfResult.step = n === 1 ? "Listening… say anything, like testing one two." : "Round " + n + " of 3: listening again by itself… say anything."; paint();
+      let rec; try { rec = new SR(); } catch (e) { x.err = "couldn't start"; R.result = "blocked"; hfDone(R); return; }
+      rec.lang = "en-US"; rec.interimResults = false; rec.continuous = false; rec.maxAlternatives = 1;
+      let got = false; const stopT = setTimeout(() => { try { rec.stop(); } catch (e) {} }, 9000);
+      rec.onresult = (e) => { try { got = true; x.heard = String(e.results[0][0].transcript || "").slice(0, 80); } catch (er) {} };
+      rec.onerror = (e) => { x.err = String((e && e.error) || "error"); };
+      rec.onend = () => {
+        clearTimeout(stopT);
+        if (!got) { R.result = /not-allowed|service-not-allowed/.test(x.err) ? "blocked" : "partial"; hfDone(R); return; }
+        hfResult.step = "Heard \u201c" + x.heard + "\u201d. Answering out loud…"; paint();
+        let fired = false; const go = () => { if (fired) return; fired = true; setTimeout(next, 300); };
+        try { const u = new SpeechSynthesisUtterance("Got it. Round " + n + " done."); u.onend = go; u.onerror = go; syn.speak(u); } catch (e) { go(); }
+        setTimeout(go, 6000);
+      };
+      try { rec.start(); } catch (e) { x.err = String((e && e.name) || e).slice(0, 40); R.result = "blocked"; hfDone(R); }
+    };
+    next();
   }
 
   /* ---------------- live data from HQ ---------------- */
