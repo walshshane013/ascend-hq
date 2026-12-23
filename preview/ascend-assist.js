@@ -118,18 +118,37 @@ html.d2 body:not(.tabbed):not(.full).asx-on #home{padding-bottom:var(--asxh,0px)
   let voice = null;
   const pickVoice = () => { const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || []; voice = vs.find((v) => /en-US/.test(v.lang) && /premium|enhanced/i.test(v.name)) || vs.find((v) => /en-US/.test(v.lang) && /Samantha|Ava|Allison/.test(v.name)) || null; };
   if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-  const hush = () => { try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} };
+  const hush = () => { try { const S = window.speechSynthesis; if (S && (S.speaking || S.pending)) S.cancel(); } catch (e) {} };
+  // iPhones only let a page talk after the page has spoken once inside a tap. The answer arrives seconds after the tap,
+  // so every tap in the assistant (and on its button, the home mic and Enter) first speaks a silent space to unlock speech.
+  let unlocked = false;
+  const unlock = () => {
+    const S = window.speechSynthesis;
+    if (!S || typeof SpeechSynthesisUtterance !== "function") return;
+    try { if (S.paused) S.resume(); if (S.speaking || S.pending) return; const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.rate = 2; S.speak(u); unlocked = true; } catch (e) {}
+  };
+  const pieces = (t) => String(t).replace(/\s+/g, " ").trim().match(/[^.!?]+[.!?]*\s*/g) || [String(t)];
   const say = (text) => new Promise((done) => {
     const S = window.speechSynthesis;
     if (!voiceOut || !S || typeof SpeechSynthesisUtterance !== "function" || !text) return done();
     hush();
-    const u = new SpeechSynthesisUtterance(text);
-    if (voice) u.voice = voice;
-    u.rate = 1.05;
-    let fin = false; const end = () => { if (!fin) { fin = true; clearTimeout(t); done(); } };
-    const t = setTimeout(end, 4000 + text.length * 90); // iOS sometimes never fires onend
-    u.onend = end; u.onerror = end;
-    try { S.speak(u); } catch (e) { end(); }
+    let fin = false, t = 0;
+    const end = () => { if (!fin) { fin = true; clearTimeout(t); done(); } };
+    t = setTimeout(end, 6000 + String(text).length * 90); // iOS sometimes never fires onend
+    // Short pieces, one sentence each, so a long answer doesn't stall partway.
+    const P = []; for (const x of pieces(text)) { const y = x.trim(); if (!y) continue; if (P.length && (P[P.length - 1] + " " + y).length < 160) P[P.length - 1] += " " + y; else P.push(y); }
+    let i = 0;
+    const next = () => {
+      if (fin) return;
+      if (i >= P.length) return end();
+      const u = new SpeechSynthesisUtterance(P[i++]);
+      if (voice) u.voice = voice;
+      u.lang = (voice && voice.lang) || "en-US";
+      u.rate = 1.05;
+      u.onend = next; u.onerror = (e) => { crumb("tts_err", { e: String(e && e.error || "") }); end(); };
+      try { if (S.paused) S.resume(); S.speak(u); } catch (e) { end(); }
+    };
+    setTimeout(next, 80); // iOS drops a speak() that comes right after cancel()
   });
 
   /* ---------------- listening ---------------- */
@@ -252,6 +271,7 @@ html.d2 body:not(.tabbed):not(.full).asx-on #home{padding-bottom:var(--asxh,0px)
     <label class="f">Monthly limit in dollars<input id="asxCap" type="number" inputmode="decimal" min="5" step="5" value="${esc(cap)}"></label>
     <p class="note">Also set a spending limit in your Anthropic account (Console, then Billing, then Limits). That one is the hard stop.</p>
     <div class="sw"><span>Read replies out loud</span><input type="checkbox" id="asxVoice" ${voiceOut ? "checked" : ""}></div>
+    <div class="row"><div class="tx"><b>Voice test</b><small>Plays a short line. If you hear nothing, check the phone's volume and the silent switch.</small></div><button class="sm" data-vtest="1">Play</button></div>
     <div class="row"><div class="tx"><b>Notifications</b><small>${pushState === "on" ? "On for this device" : pushState === "denied" ? "Blocked. Allow them for HQ in your phone's Settings." : "Off"}</small></div>${pushState === "on" ? `<button class="sm" data-push="test">Send a test</button>` : `<button class="sm pri" data-push="on">Turn on</button>`}</div>
     <div class="row"><div class="tx"><b>Mic test</b><small>Checks whether this app can hear you without the keyboard, which live voice needs. Run it from your home-screen HQ and talk for 3 seconds.</small></div><button class="sm pri" data-mictest="1">Run it</button></div>
     ${m ? `<div class="sug">${m.running ? "Listening for 3 seconds… say anything." : `<b class="${m.gum && m.level > 0.02 ? "ok" : "bad"}">${m.gum ? (m.level > 0.02 ? "This app can hear you." : "The mic opened but heard nothing.") : "This app can't open the mic."}</b><br>Home-screen app: ${m.standalone ? "yes" : "no"} · Mic: ${m.gum ? "opened" : esc(m.gumErr || "blocked")} · Level: ${(m.level || 0).toFixed(3)} · Recorder: ${m.rec ? "yes" : "no"} · Phone speech recognition: ${m.sr ? "available" : "not here"}${m.standalone ? "" : "<br>Open HQ from your home screen and run it there too."}`}</div>` : ""}
@@ -288,14 +308,16 @@ html.d2 body:not(.tabbed):not(.full).asx-on #home{padding-bottom:var(--asxh,0px)
     if (b.dataset.rdone) { if (db) db.doc("apps/hq/reminders/" + b.dataset.rdone).update({ status: "done", doneAt: new Date().toISOString() }).catch(() => note("Couldn't save. Try again.")); return; }
     if (b.dataset.push) { b.dataset.push === "test" ? pushTest() : pushOn(); return; }
     if (b.dataset.mictest) { micTest(); return; }
+    if (b.dataset.vtest) { const was = voiceOut; voiceOut = true; say("Hey Shane, this is how I'll sound when I answer.").then(() => { voiceOut = was; }); return; }
   });
   el.addEventListener("change", (e) => {
     const t = e.target;
-    if (t.id === "asxVoice") { voiceOut = t.checked; LS.set("asc.assist.voice", voiceOut ? "1" : "0"); if (!voiceOut) hush(); }
+    if (t.id === "asxVoice") { voiceOut = t.checked; LS.set("asc.assist.voice", voiceOut ? "1" : "0"); if (!voiceOut) hush(); else say("Okay, I'll read my replies out loud."); }
     if (t.id === "asxCap") { const v = Math.max(5, Math.round(+t.value || 0)); if (db && v) db.doc("apps/hq/settings/assistant").set({ capUSD: v, updatedAt: new Date().toISOString() }).then(() => { cap = v; note("Monthly limit set to " + money(v) + "."); }, () => note("Couldn't save the limit.")); }
   });
   ui.box.addEventListener("input", () => { grow(); clearTimeout(autoT); if (kbVoice && ui.box.value.trim()) autoT = setTimeout(sendBox, 2500); });
-  ui.box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendBox(); } kbVoice = false; });
+  ui.box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); unlock(); sendBox(); } kbVoice = false; });
+  ["touchend", "click"].forEach((ev) => { el.addEventListener(ev, () => { if (voiceOut) unlock(); }, true); fab.addEventListener(ev, () => { if (voiceOut) unlock(); }, true); });
   ui.box.addEventListener("focus", () => { if (!full) show(true, true); });
   const sendBox = () => { clearTimeout(autoT); const t = ui.box.value.trim(); if (!t) return; const v = kbVoice; ui.box.value = ""; grow(); send(t, { voice: v }); };
   ui.go.addEventListener("click", sendBox);
@@ -308,6 +330,7 @@ html.d2 body:not(.tabbed):not(.full).asx-on #home{padding-bottom:var(--asxh,0px)
     const b = e.target.closest && e.target.closest("#hmTalk,#qlfab");
     if (!b) return;
     e.preventDefault(); e.stopImmediatePropagation();
+    if (voiceOut) unlock();
     show(true, true);
     if (b.id === "hmTalk") listen(); else try { ui.box.focus(); } catch (x) {}
   }, true);
