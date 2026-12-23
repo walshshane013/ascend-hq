@@ -20,7 +20,7 @@ document.querySelectorAll('meta[name="apple-mobile-web-app-status-bar-style"]').
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="../vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=43"></script>
+<script src="ascend-cloud.js?v=44"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -1814,7 +1814,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
 #v-status .dmsg{font-size:13px;color:var(--mute);margin:8px 0 0;text-align:center}
 @media (max-width:380px){#v-status .lf{grid-template-columns:78px 1fr auto}#v-status .tsl{font-size:24px}}
 </style>
-<style id="h-l3">/* Launch 3 */
+<style id="h-l3">.l3-ft .l3-ftn{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.l3-ft .l3-ftn b{font-size:28px}.l3-ft .l3-ftn span{color:var(--mute);font-size:13px}/* Launch 3 */
 .l3-rd .l3-h{display:flex;align-items:center;gap:10px}.l3-rd .l3-h i{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
 .l3-rd.l3-red .l3-h i{background:var(--xff6b5e,#ff6b5e)}.l3-rd.l3-yellow .l3-h i{background:var(--xffb547,#ffb547)}.l3-rd.l3-green .l3-h i{background:var(--x34e0c8,#34e0c8)}
 .l3-rd h3{margin:0}.l3-d{margin:6px 0 0;color:var(--mute);font-size:13px}.l3-m{margin:8px 0 0}
@@ -4583,7 +4583,22 @@ function l3BodyTrend(){const MK=["waist","chest","arms","thigh","hips","neck"],W
   const svg=wt.some(v=>v!==null)?chart(B,wt,{aria:"Weekly average weight",ax:v=>String(Math.round(v))}):"";
   const mt=ms.length?`<details class="l3-det"><summary>Measurements over time (${ms.length})</summary><div style="overflow-x:auto"><table class="tbl l3-mt"><thead><tr><th></th>${MK.map(k=>`<th>${k[0].toUpperCase()+k.slice(1)}</th>`).join("")}</tr></thead><tbody>${ms.slice(-8).reverse().map(w=>`<tr><td>${esc(fds(w.date))}</td>${MK.map(k=>`<td>${num(w[k])!==null?esc(w[k]):"·"}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`:"";
   return`<h2 class="sh">Trend <span>weekly average weight, 12 weeks</span></h2><div class="card">${svg||`<p class="hint">Log a few weigh-ins to see the trend.</p>`}${mt}<p class="hint">Uses your Garmin scale readings and the check-ins below.</p></div>`}
-function vFuel(){const F=snap&&snap.food||{},td=F[TODAY],pt=num(S.protein),kt=num(S.kcal),kLo=num(S.kcalMin)??kt,kHi=num(S.kcalMax)??kt,kNow=td?num(td.k)||0:0,pNow=td&&td.p!==null?num(td.p)||0:0,last7=Array.from({length:7},(_,i)=>add(TODAY,i-6)),mx=Math.max(kHi||0,...last7.map(d=>F[d]?F[d].k:0),1);
+/* ---- daily food targets: day type from the plan + Garmin, size from Garmin's burn on similar days ---- */
+const FDEF={rest:[2400,2600],train:[2800,3000],big:[3200,3500]},FLBL={rest:"Rest day",train:"Training day",big:"Big day"};let fuelSaved="";
+function fuelBands(){const b=S.dayKcal||{},o={};for(const k in FDEF){const v=b[k];o[k]=Array.isArray(v)&&num(v[0])&&num(v[1])&&+v[1]>=+v[0]?[+v[0],+v[1]]:FDEF[k]}return o}
+function dayKind(d,A,M){const a=A.filter(x=>x.d===d),sec=a.reduce((s,x)=>s+(num(x.sec)||0),0),km=a.reduce((s,x)=>s+(num(x.km)||0),0),ld=num(M[d]&&M[d].ld)||0;if(sec>=5400||km>=16||ld>=80)return"big";if(a.length||ld>=10)return"train";return"rest"}
+function fuelToday(){const M=rowsAll(),A=actsAll(),B=fuelBands(),o=(AP.plan&&AP.plan(TODAY))||{},mi=o.run&&+o.run.mi||0,R={rest:0,train:1,big:2};
+  let t=!o.kind||o.kind==="rest"?"rest":(o.kind==="long"&&mi>=10)||(o.kind==="hyrox"&&o.hard&&mi>=3)?"big":"train";
+  const why=[];if(o.title)why.push(`${o.title}${mi?" ("+mi+" mi)":""} is on the plan`);
+  const done=dayKind(TODAY,A,M);if(R[done]>R[t]){t=done;why.push("Garmin already shows more training today than that")}
+  const hist=[];for(let i=1;i<=28;i++){const d=add(TODAY,-i),r=M[d];if(r&&num(r.burn)&&+r.burn>1200&&dayKind(d,A,M)===t)hist.push(+r.burn)}
+  hist.sort((a,b)=>a-b);const med=hist.length>=3?hist[Math.floor(hist.length/2)]:null,[lo,hi]=B[t];
+  let k=med?Math.round(med/50)*50:Math.round((lo+hi)/100)*50;const raw=k;k=Math.max(lo,Math.min(hi,k));
+  const n=v=>Math.round(v).toLocaleString();
+  why.push(med?`On your last ${hist.length} ${FLBL[t].toLowerCase()}s Garmin had you burning about ${n(med)} a day${raw!==k?`, so the target sits at the ${raw<k?"bottom":"top"} of your ${n(lo)} to ${n(hi)} range`:""}`:`Garmin doesn't have 3 recent days like this yet, so it uses the middle of your ${n(lo)} to ${n(hi)} range`);
+  const f={d:TODAY,type:t,label:FLBL[t],kcal:k,lo,hi,protein:num(S.protein),garminBurn:med,days:hist.length,why:why.join(". ")+"."};
+  const j=JSON.stringify(f);if(j!==fuelSaved&&live&&db){fuelSaved=j;dsave("fuel/today",{...f,at:new Date().toISOString()})}return f}
+function vFuel(){const F=snap&&snap.food||{},td=F[TODAY],FT=fuelToday(),pt=num(S.protein),kt=FT.kcal,kLo=FT.lo,kHi=FT.hi,kNow=td?num(td.k)||0:0,pNow=td&&td.p!==null?num(td.p)||0:0,last7=Array.from({length:7},(_,i)=>add(TODAY,i-6)),mx=Math.max(kHi||0,...last7.map(d=>F[d]?F[d].k:0),1),BD=fuelBands();
   const ready=!!(mcp&&live);
   return`<h2 class="sh">Log a meal <span>Claude estimates, you confirm</span></h2><p class="hint l3-say">Quickest way: open Ascend and say what you ate, like “had chicken and rice.” It logs it against your targets and tells you where the day stands.</p>
   <div class="card"><label class="fl">What did you eat?<div class="row" style="margin-top:0"><textarea id="fdTxt" placeholder="Chipotle bowl: double chicken, white rice, black beans, salsa">${esc(draft)}</textarea></div></label>
@@ -4596,13 +4611,14 @@ function vFuel(){const F=snap&&snap.food||{},td=F[TODAY],pt=num(S.protein),kt=nu
      <div class="row"><button type="button" class="pri" id="fdLog" ${ready?"":"disabled"}>Log it</button><button type="button" id="fdDrop">Discard</button></div>
      ${ready?`<p class="hint">Saves to your athletedata food log, so Claude sees it too.</p>`:`<p class="hint">Logging needs your Garmin data connection to be loaded.</p>`}</div>`:`<details style="margin-top:8px"><summary>Type the numbers yourself</summary><div class="est" style="margin-top:6px"><label>Calories<input id="mK" type="number" inputmode="numeric"></label><label>Protein g<input id="mP" type="number" inputmode="numeric"></label><label>Carbs g<input id="mC" type="number" inputmode="numeric"></label><label>Fat g<input id="mF" type="number" inputmode="numeric"></label></div><div class="row"><button type="button" id="fdManual" ${ready?"":"disabled"}>Log these numbers</button></div></details>`}
   </div>
-  <h2 class="sh">Today <span>${esc(fd(TODAY))}</span></h2>
-  <div class="big"><div><small>Calories</small><b class="n">${esc(td?td.k:0)}</b><span>${kLo&&kHi&&kLo!==kHi?esc("target "+kLo.toLocaleString()+"–"+kHi.toLocaleString()+(kNow>kHi?" · over":kNow>=kLo?" · in range":" · "+(kLo-kNow).toLocaleString()+" to go")):kt?esc("of "+kt+" target"):"no target set"}</span></div><div><small>Protein</small><b class="n">${esc(td&&td.p!==null?td.p:0)} g</b><span>${pt?esc("of "+pt+" g+"+(pNow>=pt?" · hit":" · "+Math.round(pt-pNow)+" g to go")):"no target set"}</span></div></div>
+  <h2 class="sh">Today <span>${esc(fd(TODAY))} · ${esc(FT.label.toLowerCase())}</span></h2>
+  <div class="card l3-ft"><div class="l3-ftn"><b class="n">${esc(kt.toLocaleString())}</b><span>kcal today · range ${esc(kLo.toLocaleString())} to ${esc(kHi.toLocaleString())}${pt?esc(" · "+pt+" g protein+"):""}</span></div><p class="hint" style="margin:6px 0 0">${esc(FT.why)}</p></div>
+  <div class="big"><div><small>Calories</small><b class="n">${esc(td?td.k:0)}</b><span>${esc("of "+kt.toLocaleString()+(kNow>kHi?" · over":kNow>=kLo?" · in range":" · "+(kt-kNow).toLocaleString()+" to go"))}</span></div><div><small>Protein</small><b class="n">${esc(td&&td.p!==null?td.p:0)} g</b><span>${pt?esc("of "+pt+" g+"+(pNow>=pt?" · hit":" · "+Math.round(pt-pNow)+" g to go")):"no target set"}</span></div></div>
   <h2 class="sh">Last 7 days <span>calories, protein underneath</span></h2>
   <div class="card">${snap&&snap.foodOk===false?`<p class="hint">${esc(snap.foodErr||"Food log didn't load.")}</p>`:""}<div class="bars">${last7.map(d=>`<div style="height:${F[d]?Math.max(2,F[d].k/mx*100):2}%;${F[d]?"":"opacity:.25"}" title="${esc(fds(d)+": "+(F[d]?F[d].k+" kcal":"nothing logged"))}"></div>`).join("")}${kLo?`<div class="goal" style="bottom:${kLo/mx*100}%"></div>`:""}${kHi&&kHi!==kLo?`<div class="goal" style="bottom:${kHi/mx*100}%"></div>`:""}</div>
   <div class="bl">${last7.map(d=>`<span>${F[d]&&F[d].p!==null?esc(F[d].p+"g"):"·"}</span>`).join("")}</div><div class="bl">${last7.map(d=>`<span>${esc(DN[dow(d)])}</span>`).join("")}</div>
   ${Object.keys(F).length?"":`<p class="hint">Nothing logged in the last 4 weeks yet.</p>`}</div>
-  <h2 class="sh">Targets</h2><div class="card"><div class="f2"><label class="fl">Calories, low<input id="tK" type="number" inputmode="numeric" value="${esc(S.kcalMin??S.kcal??"")}"></label><label class="fl">Calories, high<input id="tK2" type="number" inputmode="numeric" value="${esc(S.kcalMax??S.kcal??"")}"></label><label class="fl">Protein g / day, at least<input id="tP" type="number" inputmode="numeric" value="${esc(S.protein??"")}"></label></div><div class="row"><button type="button" id="tSave">Save targets</button></div>
+  <h2 class="sh">Targets <span>calories by day type, Garmin picks the spot</span></h2><div class="card">${[["rest","Rest day"],["train","Training day"],["big","Big day (long run, Hyrox)"]].map(([k,l])=>`<div class="f2"><label class="fl">${esc(l)}, low<input id="tB-${k}-0" type="number" inputmode="numeric" value="${esc(BD[k][0])}"></label><label class="fl">high<input id="tB-${k}-1" type="number" inputmode="numeric" value="${esc(BD[k][1])}"></label></div>`).join("")}<div class="f2"><label class="fl">Protein g / day, at least<input id="tP" type="number" inputmode="numeric" value="${esc(S.protein??"")}"></label></div><div class="row"><button type="button" id="tSave">Save targets</button></div>
   <p class="hint">Other ways to log: tell Claude what you ate, or type it in HQ's Tell box.</p></div>`}
 function guessMeal(){const h=new Date().getHours();return h<11?"breakfast":h<16?"lunch":h<21?"dinner":"snack"}
 
@@ -4728,7 +4744,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button,a")
   if(b.id==="fdDrop"){est=null;photo=null;render();return}
   if(b.id==="fdLog"&&est){logFood($("eK").value,$("eP").value,$("eC").value,$("eF").value,est.description,est.items,est.meal,est.photo?"photo":"estimate");return}
   if(b.id==="fdManual"){const t=($("fdTxt").value||"").trim()||"Meal";logFood($("mK").value,$("mP").value,$("mC").value,$("mF").value,t,[],$("fdMeal").value,"stated");return}
-  if(b.id==="tSave"){const lo=num($("tK").value),hi=num($("tK2").value)??lo,l2=lo??hi;S={...S,kcalMin:l2,kcalMax:hi,kcal:l2!==null&&hi!==null?Math.round((l2+hi)/2):l2,protein:num($("tP").value)};if(await dset("settings/main",S))toast("Targets saved");render();return}
+  if(b.id==="tSave"){const dk={};for(const k of["rest","train","big"]){const a=num($("tB-"+k+"-0").value),z=num($("tB-"+k+"-1").value);dk[k]=a&&z&&z>=a?[a,z]:FDEF[k]}S={...S,dayKcal:dk,kcalMin:dk.train[0],kcalMax:dk.train[1],kcal:Math.round((dk.train[0]+dk.train[1])/2),protein:num($("tP").value)};fuelSaved="";if(await dset("settings/main",S))toast("Targets saved");render();return}
   if(b.id==="sSave"){S={...S,goalLb:num($("sGoal").value),sleepGoal:num($("sSleep").value)||8,cutting:$("sCut").checked};if(await dset("settings/main",S))toast("Targets saved");render();return}
   if(b.dataset.tg){b.classList.toggle("on");return}
   if(b.id==="bwSave"){const d=$("bwDate").value||TODAY,lb=num($("bwLb").value);const MX={chest:num($("bwChest").value),arms:num($("bwArms").value),thigh:num($("bwThigh").value),hips:num($("bwHips").value),neck:num($("bwNeck").value)};if(lb===null&&num($("bwBf").value)===null&&num($("bwWaist").value)===null&&Object.values(MX).every(v=>v===null)){toast("Add a weight or a measurement first");return}
@@ -8176,6 +8192,6 @@ Promise.resolve(W.claude&&W.claude.use?W.claude.use("db"):null).then(db=>{if(!db
   try{sub(q||col)}catch(e){sub(col)}}).catch(()=>{loaded=true;renderAll()});
 })();</script>
 
-<script src="ascend-assist.js?v=43"></script>
+<script src="ascend-assist.js?v=44"></script>
 </body>
 </html>

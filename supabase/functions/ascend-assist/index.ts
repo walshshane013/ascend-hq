@@ -162,7 +162,7 @@ const TOOLS = [
 ];
 
 const FOOD_TOOLS = [
-  { name: "log_food", description: "Log a meal, snack or drink he ate to his food log, the same one HQ's Health > Fuel tab shows, when he tells you what he ate (\"had chicken and rice\", \"protein shake after the gym\"). Estimate the portion and the macros yourself from his words, a normal adult portion unless he says how much, and list the items. Set eaten_day only when he says it was another day. If he is asking whether to eat something or what it contains, answer instead of logging. After logging, say in one or two sentences what you logged with its calories and protein, then where today stands against his targets (both are in the result). Undo works on it.",
+  { name: "log_food", description: "Log a meal, snack or drink he ate to his food log, the same one HQ's Health > Fuel tab shows, when he tells you what he ate (\"had chicken and rice\", \"protein shake after the gym\"). Estimate the portion and the macros yourself from his words, a normal adult portion unless he says how much, and list the items. Set eaten_day only when he says it was another day. If he is asking whether to eat something or what it contains, answer instead of logging. After logging, say in one or two sentences what you logged with its calories and protein, then where today stands against his targets (both are in the result). His calorie target changes each day (rest, training or big day, sized from his Garmin burn), so call it today's target. Undo works on it.",
     input_schema: { type: "object", properties: {
       description: { type: "string", description: "what he ate, in plain words, e.g. grilled chicken, white rice and broccoli" },
       meal_type: { type: "string", enum: ["breakfast", "lunch", "dinner", "snack"] },
@@ -222,10 +222,17 @@ function entryId(p: any): string {
   };
   return walk(p, 0);
 }
-async function foodTargets(sb: SupabaseClient) {
-  const { data } = await sb.from(TABLE).select("data").eq("path", "apps/health/settings/main").maybeSingle();
-  const d = (data?.data ?? {}) as any, n = (v: unknown) => (Number(v) > 0 ? Number(v) : null);
-  return { calories_low: n(d.kcalMin) ?? n(d.kcal), calories_high: n(d.kcalMax) ?? n(d.kcal), protein_at_least_g: n(d.protein) };
+// Food targets change with the day: Health writes today's (day type from the plan + Garmin burn) to apps/health/fuel/today.
+const FDEF: Record<string, [number, number]> = { rest: [2400, 2600], train: [2800, 3000], big: [3200, 3500] };
+async function foodTargets(sb: SupabaseClient, tz = "America/New_York") {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: tz });
+  const { data: rows } = await sb.from(TABLE).select("path,data").in("path", ["apps/health/settings/main", "apps/health/fuel/today"]);
+  const get = (p: string) => ((rows ?? []).find((r: any) => r.path === p)?.data ?? {}) as any;
+  const d = get("apps/health/settings/main"), f = get("apps/health/fuel/today"), n = (v: unknown) => (Number(v) > 0 ? Number(v) : null);
+  const bands: Record<string, unknown> = {};
+  for (const k of Object.keys(FDEF)) { const v = d.dayKcal?.[k]; bands[k] = Array.isArray(v) && n(v[0]) && n(v[1]) ? [Number(v[0]), Number(v[1])] : FDEF[k]; }
+  if (f.d === today && n(f.kcal)) return { day: today, day_type: f.label ?? f.type, calories_target: n(f.kcal), calories_low: n(f.lo), calories_high: n(f.hi), protein_at_least_g: n(f.protein) ?? n(d.protein), why: typeof f.why === "string" ? f.why.slice(0, 400) : undefined, ranges_by_day_type: bands };
+  return { day: today, note: "Today's Garmin-based target isn't worked out yet (Health hasn't loaded today). Use the range for today's day type.", ranges_by_day_type: bands, protein_at_least_g: n(d.protein) };
 }
 
 const short = (v: unknown, n = 600): unknown => {
@@ -396,7 +403,7 @@ async function runTool(sb: SupabaseClient, name: string, input: any, said: strin
     const args: Record<string, unknown> = { meal_type: meal, description: desc, calories: num(input.calories), protein_grams: num(input.protein_g), carbs_grams: num(input.carbs_g), fat_grams: num(input.fat_g) };
     if (Array.isArray(input.items) && input.items.length) args.food_items = input.items.slice(0, 12).map((x: any) => ({ name: String(x?.name ?? "").slice(0, 120) || "item", ...(x?.calories != null ? { calories: num(x.calories) } : {}), ...(x?.protein != null ? { protein: num(x.protein) } : {}), ...(x?.carbs != null ? { carbs: num(x.carbs) } : {}), ...(x?.fat != null ? { fat: num(x.fat) } : {}), basis: "estimate" }));
     if (typeof input.eaten_day === "string" && /^(\d{4}-\d\d-\d\d|yesterday)$/.test(input.eaten_day)) args.eaten_day = input.eaten_day;
-    const [res, targets] = await Promise.all([athletedata("food_log_entry", args), foodTargets(sb)]);
+    const [res, targets] = await Promise.all([athletedata("food_log_entry", args), foodTargets(sb, tz)]);
     const fid = entryId(res);
     const summary = `logged ${meal}: ${desc.slice(0, 60)} (${args.calories} kcal, ${args.protein_grams} g protein)`;
     if (fid) await logged(sb, "athletedata/food/" + fid, null, { ...args, id: fid }, summary, said, changes);
@@ -405,7 +412,7 @@ async function runTool(sb: SupabaseClient, name: string, input: any, said: strin
   }
   if (name === "food_today") {
     const day = typeof input.day === "string" && /^\d{4}-\d\d-\d\d$/.test(input.day) ? input.day : new Date().toLocaleDateString("en-CA", { timeZone: tz });
-    const [res, targets] = await Promise.all([athletedata("food_log_get", { start_date: day, end_date: day, timezone: tz }), foodTargets(sb)]);
+    const [res, targets] = await Promise.all([athletedata("food_log_get", { start_date: day, end_date: day, timezone: tz }), foodTargets(sb, tz)]);
     return { day, food_log: short(res, 300), targets };
   }
   return { error: "unknown tool " + name };
