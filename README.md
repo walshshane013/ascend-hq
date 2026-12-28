@@ -43,7 +43,7 @@ Shane's personal Google Calendar is his main calendar (Dec 21, 2026). HQ keeps i
 - **Google → HQ:** ticking a Roadmap task done (or not done) in Google Tasks marks the item, and its calendar event, done in HQ. Nothing else comes back. A task he deletes in Google stays deleted until the item changes in HQ.
 - **How:** statement triggers on `ascend_docs` (`gsync_ping`) call the edge function `ascend-gsync` on every change to those two collections, and pg_cron job `ascend-gsync` runs it every 10 minutes. It diffs against table `gsync_map` (path → Google id + hash), so unchanged items cost nothing. It talks to Google through a small Apps Script web app in Shane's own Google account (`google/ascend-sync.txt`, Calendar + Tasks advanced services), at secrets `GSYNC_URL` and `GSYNC_KEY` that he set himself. Status: doc `apps/cal/gsync/status`, shown under the Cal tab header with Sync now and the setup steps.
 
-## Goals tab
+## Goals tab (trophy room, v52)
 Opens from Goals in the home Areas list and the bottom bar (key `goals`, script `asc-wins-js`). Top: totals (wins, countries, continents, races, book, Boston raised, run miles, roadmap done), then the latest wins, Roadmap items ticked in the last 45 days that aren't wins yet (Add / Skip), the world map, live goals, and the trophy case by area (Fitness, Work, Travel, Adventure, Life and fun, Giving).
 - `apps/goals/wins/<id>` {title, area, when ("YYYY-MM-DD" | "YYYY-MM" | "YYYY" | ""), detail, kind ("race" or ""), country (ISO2, optional), source, roadmapId?, at, updatedAt}
 - `apps/goals/countries/<ISO2>` {name, status "been" | "ask", when, note, source, at}. "ask" shows amber as "to confirm".
