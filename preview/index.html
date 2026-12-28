@@ -7526,7 +7526,7 @@ main{padding-bottom:140px}
 .card{background:var(--pn);border:1px solid var(--line);border-radius:16px;padding:12px}
 .map{position:relative}
 .map svg{display:block;width:100%;height:auto}
-.map path{fill:var(--pn2);stroke:var(--bg);stroke-width:.6;cursor:pointer}
+.map path{fill:var(--x4a4a48,#4a4a48);stroke:var(--bg);stroke-width:.6;cursor:pointer}
 .map path.been{fill:var(--ac)}
 .map path.ask{fill:var(--x3a3a38,#3a3a38);stroke:var(--warn);stroke-width:1.2}
 .map circle{fill:var(--ac);stroke:var(--bg);stroke-width:1.5}
@@ -7543,7 +7543,7 @@ main{padding-bottom:140px}
 .goal:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .goal .gt{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .goal .gt b{font-size:15px;font-weight:700;line-height:1.3}
-.goal .gt span{font-size:14px;font-weight:700;color:var(--ac);white-space:nowrap;font-variant-numeric:tabular-nums}
+.goal .gt>span{font-size:14px;font-weight:700;color:var(--ac);white-space:nowrap;font-variant-numeric:tabular-nums}
 .goal small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .bar{height:6px;border-radius:3px;background:var(--pn2);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);border-radius:3px}
 .area{display:flex;align-items:center;gap:8px}
@@ -7675,7 +7675,7 @@ function render(){if(!got.wins){return}
   h+='<button type="button" class="tile big" data-t="wins"><b>'+wins.length+'</b><span>wins in your trophy case</span><small>'+AREAS.map(a=>{const n=wins.filter(w=>(w.area||"life")===a[0]).length;return n?n+" "+a[1].toLowerCase():""}).filter(Boolean).join(" · ")+'</small></button>';
   h+='<button type="button" class="tile" data-t="map"><b>'+B.length+'</b><span>countries</span><small>'+(Q.length?Q.length+" more to confirm":"on your map")+'</small></button>';
   h+='<button type="button" class="tile" data-t="map"><b>'+C.length+'<em> of 7</em></b><span>continents</span><small>'+(C.length?esc(C.map(c=>CONT[c]).join(", ")):"Add countries to fill these")+'</small></button>';
-  h+='<button type="button" class="tile" data-t="fitness"><b>'+races2+'</b><span>races finished</span><small>Marathon, 70.3 and more</small></button>';
+  h+='<button type="button" class="tile" data-t="fitness"><b>'+races2+'</b><span>races finished</span><small>In your trophy case</small></button>';
   if(A)h+='<button type="button" class="tile" data-go="oci"><b>'+esc(money(A.amt))+'</b><span>book of business</span><small>as of '+esc(fmtWhen(A.date))+'</small></button>';
   if(R>0)h+='<button type="button" class="tile" data-go="fundraising"><b>'+esc(money(R))+'</b><span>raised for Boston</span><small>'+gifts.length+' gifts so far</small></button>';
   if(RM.mi>=1)h+='<button type="button" class="tile" data-go="health"><b>'+Math.round(RM.mi).toLocaleString("en-US")+'</b><span>run miles logged</span><small>'+RM.n+' runs since '+esc(fmtWhen(RM.from&&RM.from.slice(0,7)))+'</small></button>';
