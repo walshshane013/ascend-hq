@@ -20,7 +20,7 @@ document.querySelectorAll('meta[name="apple-mobile-web-app-status-bar-style"]').
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=47"></script>
+<script src="ascend-cloud.js?v=49"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -5717,7 +5717,7 @@ html[data-asc-theme=paper] #htd .g{box-shadow:0 1px 2px rgba(0,0,0,.05)}
 <button type="button" class="opt" data-theme-opt="paper" role="radio"><span class="sw sw-p"></span>Paper <small>light, forest green</small></button>
 <p class="lmn">Your pick follows you to every device signed in to HQ.</p></div></div>
 <div id="fullbar"><button type="button" id="fbHome">‹ Home</button><span>Dashboard</span></div>
-<div id="bld">v Dec 28 · v47</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
+<div id="bld">v Dec 28 · v49</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
 <div id="qlt" role="status" aria-live="polite"><span id="qltx"></span><button type="button" id="qlu" hidden>Undo</button></div>
 <script>(window.__asc=window.__asc||{}).training=function(document,window,location,history,localStorage,claude,addEventListener,removeEventListener){{
 {
@@ -6976,42 +6976,61 @@ function weekView(){const m=monday(sel),t=TODAY(),days=Array.from({length:7},(_,
 const mHours=m=>(m.blocks||[]).reduce((a,b)=>a+Math.max(0,(mins(b.end)||0)-(mins(b.start)||0)),0)/60;
 function modelsView(){let h='<div class="mdh"><b>Model weeks</b><button type="button" class="pri" data-mnew="1">+ New</button></div><p class="hint" style="margin:2px 0 10px">Build your ideal week from blocks. Nothing goes on your calendar until you tap Put on my calendar.</p>';
   if(!models.length)h+='<p class="hint" style="margin-top:14px">No model weeks yet. Tap + New, then tap the empty grid to add blocks like Prospecting calls, Client meetings or Gym.</p>';
-  h+=models.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(m=>'<div class="mdc"><button type="button" class="mdo" data-medit="'+esc(m.id)+'"><b>'+esc(m.name||"Model week")+'</b><small>'+(m.blocks||[]).length+' blocks · '+(Math.round(mHours(m)*10)/10)+' hrs a week</small></button><button type="button" class="ghost" data-mapply="'+esc(m.id)+'">Put on my calendar</button></div>').join("");
+  h+=models.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(m=>'<div class="mdc"><button type="button" class="mdo" data-medit="'+esc(m.id)+'"><b>'+esc(m.name||"Model week")+'</b><small>'+(m.blocks||[]).length+' blocks · '+(Math.round(mHours(m)*10)/10)+' hrs a week'+'</small></button><button type="button" class="ghost" data-mapply="'+esc(m.id)+'">Put on my calendar</button></div>').join("");
   return h}
 // --- model editor (in the sheet) ---
 function mOpen(id){const m=id?models.find(x=>x.id===id):null;M={id:m?m.id:"m"+Date.now().toString(36),name:m?m.name:"",blocks:JSON.parse(JSON.stringify((m&&m.blocks)||[])),isNew:!m,blk:null};form=null;mDraw()}
 function mDraw(){const cols=DN7.map((d,i)=>({k:String(i),a:d,full:["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][i]}));
   const it=M.blocks.map(b=>({col:String(b.d),s:mins(b.start)||0,e:mins(b.end)||0,t:b.title||"Block",c:kcol(b.kind),at:'data-mblk="'+esc(b.id)+'"'}));
   openSheet('<h3>'+(M.isNew?"New model week":"Model week")+'</h3><label class="fl">Name<input id="mN" value="'+esc(M.name)+'" placeholder="Prospecting week" autocomplete="off"></label>'+
-    '<p class="hint" style="margin:8px 0 0">Tap an empty time to add a block. Tap a block to change or copy it to other days. '+M.blocks.length+' blocks · '+(Math.round(mHours(M)*10)/10)+' hrs.</p>'+
+    '<p class="hint" style="margin:8px 0 0">Tap an empty time to add a block. Tap a block to change it, copy it to other days or set how it repeats. '+M.blocks.length+' blocks · '+(Math.round(mHours(M)*10)/10)+' hrs.</p>'+
     grid(cols,it,null,"m:")+'<div class="acts"><button type="button" class="pri" data-msave="1">Save</button><button type="button" class="ghost" data-mclose="1">Close</button></div>'+
     (M.isNew?'':'<div class="acts"><button type="button" class="ghost" data-mapply="'+esc(M.id)+'">Put on my calendar</button><button type="button" class="ghost" data-mdup="1">Copy</button><button type="button" class="danger" data-mdel="1">Delete</button></div>'))}
-function bForm(b){M.name=($("mN")||{}).value||M.name;M.blk=b?{...b,days:[b.d]}:null;const x=b||{title:"",kind:"Other",start:"09:00",end:"10:00",d:0};const days=M.blk?M.blk.days:[x.d];M.bf={kind:kindOf(x.kind),days:[...days]};
+function bForm(b){M.name=($("mN")||{}).value||M.name;M.blk=b?{...b,days:[b.d]}:null;const x=b||{title:"",kind:"Other",start:"09:00",end:"10:00",d:0};const days=M.blk?M.blk.days:[x.d];M.bf={kind:kindOf(x.kind),days:[...days],rep:x.rep||"week",nth:Array.isArray(x.nth)&&x.nth.length?[...x.nth]:[2]};
   openSheet('<h3>'+(b?"Block":"New block")+'</h3><label class="fl">What<input id="bT" value="'+esc(x.title)+'" placeholder="Prospecting calls" autocomplete="off"></label>'+
     '<div class="chips" id="bK">'+KINDS.map(([k,c])=>'<button type="button" data-bk="'+k+'" aria-pressed="'+(M.bf.kind===k)+'" style="--c:'+c+'"><span class="d"></span>'+k+'</button>').join("")+'</div>'+
     '<div class="two"><label class="fl">Start<input id="bS" type="time" step="900" value="'+esc(x.start)+'"></label><label class="fl">End<input id="bE" type="time" step="900" value="'+esc(x.end)+'"></label></div>'+
-    '<p class="fl" style="margin-bottom:0">'+(b?"Also put it on":"Days")+'</p><div class="chips" id="bD">'+DN7.map((d,i)=>'<button type="button" data-bd="'+i+'" aria-pressed="'+M.bf.days.includes(i)+'">'+d+'</button>').join("")+'<button type="button" data-bd="wk">Mon to Fri</button></div>'+
+    '<p class="fl" style="margin-bottom:0">'+(b?"Also put it on":"Days")+'</p><div class="chips" id="bD">'+DN7.map((d,i)=>'<button type="button" data-bd="'+i+'" aria-pressed="'+M.bf.days.includes(i)+'">'+d+'</button>').join("")+'<button type="button" data-bd="wk">Mon to Fri</button><button type="button" data-bd="all">Every day</button></div>'+
+    '<p class="fl" style="margin-bottom:0">Repeats</p><div class="chips" id="bR">'+BREP.map(([v,l])=>'<button type="button" data-br="'+v+'" aria-pressed="'+(M.bf.rep===v)+'">'+l+'</button>').join("")+'</div><div id="bN">'+bNth()+'</div>'+
+    '<label class="fl">Stops repeating on (optional)<input id="bU" type="date" value="'+esc(x.until||"")+'"></label>'+
     '<div class="acts"><button type="button" class="pri" data-bsave="1">'+(b?"Save":"Add")+'</button><button type="button" class="ghost" data-bback="1">Back</button></div>'+(b?'<div class="acts"><button type="button" class="danger" data-bdel="1">Remove this block</button></div>':''));
   if(!b)setTimeout(()=>{const t=$("bT");if(t)t.focus()},60)}
+const BREP=[["week","Every week"],["2week","Every 2 weeks"],["mweek","Monthly"],["once","Just once"]];
+function bNth(){if(!M||!M.bf||M.bf.rep!=="mweek")return"";return'<p class="hint" style="margin:8px 0 0">Which weeks of the month, on the days above</p><div class="chips" id="bNc">'+[1,2,3,4,-1].map(n=>'<button type="button" data-bn="'+n+'" aria-pressed="'+M.bf.nth.includes(n)+'">'+(n<0?"Last":L.ORD[n])+'</button>').join("")+'</div>'}
+const bRepTxt=b=>{const r=b.rep||"week";return r==="once"?"once":r==="2week"?"every 2 weeks":r==="mweek"?andJ((b.nth&&b.nth.length?b.nth:[2]).map(n=>L.ORD[n]))+" of the month":"weekly"};
+const andJ=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
 function bSave(){const v=id=>($(id)?$(id).value:"").trim(),title=v("bT")||"Block",st=v("bS"),en=v("bE");if(!st||!en||mins(en)<=mins(st)){toast("End has to be after start.");return}
   const days=M.bf.days.length?M.bf.days:[0];
   if(M.blk){const o=M.blk;M.blocks=M.blocks.filter(x=>x.id!==o.id)}
-  days.forEach((d,i)=>M.blocks.push({id:(M.blk&&i===0?M.blk.id:"b"+Date.now().toString(36)+i+Math.random().toString(36).slice(2,4)),d,start:st,end:en,title,kind:M.bf.kind}));M.blk=null;mDraw()}
+  const rp=M.bf.rep||"week",nt=rp==="mweek"?[...M.bf.nth]:undefined,bu=rp!=="once"&&/^\d{4}-\d{2}-\d{2}$/.test(v("bU"))?v("bU"):"";
+  days.forEach((d,i)=>M.blocks.push(Object.assign({id:(M.blk&&i===0?M.blk.id:"b"+Date.now().toString(36)+i+Math.random().toString(36).slice(2,4)),d,start:st,end:en,title,kind:M.bf.kind,rep:rp},nt?{nth:nt}:{},bu?{until:bu}:{})));M.blk=null;mDraw()}
 async function mSave(close){const nm=(($("mN")||{}).value||M.name||"").trim()||"Model week";M.name=nm;if(!db){toast("Open Ascend HQ in Claude to save.");return false}
   try{await db.doc("models/"+M.id).set({name:nm,blocks:M.blocks,updatedAt:new Date().toISOString()});M.isNew=false;if(close){closeSheet();M=null}toast("Saved.");return true}catch(e){toast("Couldn't save. Try again.");return false}}
 // --- put a model week on the calendar (only on tap) ---
 function aOpen(id){const m=models.find(x=>x.id===id)||(M&&M.id===id?M:null);if(!m){toast("Save the model week first.");return}M={...(M&&M.id===id?M:{}),id:m.id,name:m.name,blocks:m.blocks||[],apply:true};
   const t=TODAY(),m0=monday(t),wk=[m0,L.addD(m0,7),L.addD(m0,14)];
-  openSheet('<h3>Put '+esc(m.name||"this model week")+' on my calendar</h3><p class="hint" style="margin:4px 0 8px">'+(m.blocks||[]).length+' blocks become meetings in HQ, and HQ sends them to your Google Calendar. Days already past are skipped. You can undo right after.</p>'+
-    wk.map((w,i)=>{const n=events.filter(e=>e.model===m.id&&e.modelWeek===w).length;return'<button type="button" class="opt2" data-aweek="'+w+'"><b>'+(i===0?"This week":i===1?"Next week":"The week after")+'</b><small>Week of '+esc(fmtDay(w,{month:"short",day:"numeric"}))+(n?' · already on it ('+n+'), replaces them':'')+'</small></button>'}).join("")+
+  const nRep=(m.blocks||[]).filter(b=>(b.rep||"week")!=="once").length;
+  openSheet('<h3>Put '+esc(m.name||"this model week")+' on my calendar</h3><p class="hint" style="margin:4px 0 8px">'+(nRep?'Repeating blocks start the week you pick and keep going until the end date, if you set one. ':'')+'HQ sends them to your Google Calendar. Putting this model week on again ends the old repeats the day before. You can undo right after.</p>'+
+    '<label class="fl" style="margin-bottom:10px">End every repeat on (optional)<input id="aU" type="date"></label><p class="hint" style="margin:-4px 0 10px">Blocks with their own stop date keep it.</p>'+
+    wk.map((w,i)=>{const n=events.filter(e=>e.model===m.id&&(e.repeat||e.modelWeek===w)).length;return'<button type="button" class="opt2" data-aweek="'+w+'"><b>'+(i===0?"This week":i===1?"Next week":"The week after")+'</b><small>Starts the week of '+esc(fmtDay(w,{month:"short",day:"numeric"}))+(n?' · replaces what this model week put on before':'')+'</small></button>'}).join("")+
     '<div class="acts"><button type="button" class="ghost" data-mclose="1">Cancel</button></div>')}
 async function aApply(w){const m=M;if(!m||!db){toast("Open Ascend HQ in Claude to save.");return}const t=TODAY(),now=new Date().toISOString();
-  const old=events.filter(e=>e.model===m.id&&e.modelWeek===w).map(strip0),made=[];
-  for(const e of old){await del(e.id)}
-  for(const b of m.blocks||[]){const date=L.addD(w,+b.d||0);if(date<t)continue;const id=uid();
-    if(await put(id,{title:b.title||"Block",kind:kindOf(b.kind),date,start:b.start,end:b.end,allDay:false,where:"",note:"From model week: "+(m.name||""),repeat:"",status:"set",skip:[],via:"model",model:m.id,modelWeek:w,createdAt:now}))made.push(id)}
+  const uv=(($("aU")||{}).value||"").trim(),U=/^\d{4}-\d{2}-\d{2}$/.test(uv)?uv:"";if(U&&U<w){toast("The end date is before that week.");return}
+  const mine=events.filter(e=>e.model===m.id).map(strip0),gone=[],ended=[],made=[];
+  for(const e of mine){if(!e.repeat){if(e.date>=w&&await del(e.id))gone.push(e)}else if(e.date>=w){if(await del(e.id))gone.push(e)}else if(!e.until||e.until>=w){if(await put(e.id,{...strip(e),until:L.addD(w,-1)}))ended.push(e)}}
+  const base={where:"",note:"From model week: "+(m.name||""),allDay:false,status:"set",skip:[],via:"model",model:m.id,modelWeek:w,createdAt:now},items=[],groups=new Map();
+  for(const b of m.blocks||[]){const r=b.rep||"week",f={...base,title:b.title||"Block",kind:kindOf(b.kind),start:b.start,end:b.end};
+    if(r==="once"){const date=L.addD(w,+b.d||0);if(date>=t)items.push({...f,date,repeat:""});continue}
+    const key=[r,f.title,f.kind,f.start,f.end,b.until||"",r==="mweek"?(+b.d||0)+":"+(b.nth||[2]).join(","):""].join("|");
+    if(!groups.has(key))groups.set(key,{f,b,r,ds:[]});groups.get(key).ds.push(+b.d||0)}
+  for(const g of groups.values()){const js=[...new Set(g.ds.map(d=>(d+1)%7))].sort((x,y)=>x-y);let ev={...g.f,repeat:g.r,date:w};
+    if(g.r==="mweek"){ev.date=L.addD(w,+g.b.d||0);ev.nth=(Array.isArray(g.b.nth)&&g.b.nth.length?g.b.nth:[2]).slice()}
+    else if(g.r==="week"&&js.length===7)ev.repeat="day";else ev.days=js;
+    const bu=/^\d{4}-\d{2}-\d{2}$/.test(g.b.until||"")?g.b.until:"",uu=U&&bu?(U<bu?U:bu):(U||bu);if(uu)ev.until=uu;ev.date=L.firstOcc(ev);if(uu&&ev.date>uu)continue;items.push(ev)}
+  for(const ev of items){const id=uid();if(await put(id,ev))made.push(id)}
   closeSheet();M=null;sel=w<t?t:w;view="week";try{localStorage.setItem("view",view)}catch(e){}render();
-  toast("Added "+made.length+(made.length===1?" block":" blocks")+". They reach Google Calendar in a minute or two.",async()=>{for(const id of made)await del(id);for(const e of old)await put(e.id,strip(e))});
+  const nr=items.filter(x=>x.repeat).length;
+  toast("Added "+(nr?nr+" repeating"+(made.length-nr?" and "+(made.length-nr)+" one-time":""):made.length)+(made.length===1?" event":" events")+". They reach Google Calendar in a minute or two.",async()=>{for(const id of made)await del(id);for(const e of gone)await put(e.id,strip(e));for(const e of ended)await put(e.id,strip(e))});
   try{const sb=SBX();if(sb&&sb.functions)sb.functions.invoke("ascend-gsync",{body:{action:"sync"}}).then(()=>{},()=>{})}catch(e){}}
 const strip0=e=>({...e});
 document.addEventListener("click",async e=>{const b=e.target.closest("button");const D=b?b.dataset:{};
@@ -7027,7 +7046,9 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");c
     if(D.mdel){if(!D.sure){b.dataset.sure="1";b.textContent="Tap again to delete";return}try{await db.doc("models/"+M.id).delete();closeSheet();M=null;toast("Deleted.")}catch(x){toast("Couldn't delete.")}return}
     if(D.mblk){const bl=M.blocks.find(x=>x.id===D.mblk);if(bl)bForm(bl);return}
     if(D.bk){M.bf.kind=D.bk;$("bK").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.bk===D.bk)));return}
-    if(D.bd){if(D.bd==="wk")M.bf.days=[0,1,2,3,4];else{const n=+D.bd,i=M.bf.days.indexOf(n);if(i<0)M.bf.days.push(n);else M.bf.days.splice(i,1)}$("bD").querySelectorAll("button[data-bd]").forEach(x=>{if(x.dataset.bd!=="wk")x.setAttribute("aria-pressed",String(M.bf.days.includes(+x.dataset.bd)))});return}
+    if(D.br){M.bf.rep=D.br;$("bR").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.br===D.br)));$("bN").innerHTML=bNth();return}
+    if(D.bn!==undefined){const n=+D.bn,i=M.bf.nth.indexOf(n);if(i<0)M.bf.nth.push(n);else if(M.bf.nth.length>1)M.bf.nth.splice(i,1);$("bN").innerHTML=bNth();return}
+    if(D.bd){if(D.bd==="wk")M.bf.days=[0,1,2,3,4];else if(D.bd==="all")M.bf.days=[0,1,2,3,4,5,6];else{const n=+D.bd,i=M.bf.days.indexOf(n);if(i<0)M.bf.days.push(n);else M.bf.days.splice(i,1)}$("bD").querySelectorAll("button[data-bd]").forEach(x=>{if(x.dataset.bd!=="wk")x.setAttribute("aria-pressed",String(M.bf.days.includes(+x.dataset.bd)))});return}
     if(D.bsave){bSave();return}
     if(D.bback){M.blk=null;mDraw();return}
     if(D.bdel){M.blocks=M.blocks.filter(x=>x.id!==(M.blk||{}).id);M.blk=null;mDraw();return}
@@ -8236,6 +8257,6 @@ Promise.resolve(W.claude&&W.claude.use?W.claude.use("db"):null).then(db=>{if(!db
   try{sub(q||col)}catch(e){sub(col)}}).catch(()=>{loaded=true;renderAll()});
 })();</script>
 
-<script src="ascend-assist.js?v=47"></script>
+<script src="ascend-assist.js?v=49"></script>
 </body>
 </html>
