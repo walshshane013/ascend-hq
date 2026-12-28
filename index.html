@@ -20,7 +20,7 @@ document.querySelectorAll('meta[name="apple-mobile-web-app-status-bar-style"]').
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=44"></script>
+<script src="ascend-cloud.js?v=45"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -2268,21 +2268,10 @@ function quickLog(){
   </section>`}
 const qlDesc=x=>{if(x.dir==="touch")return (x.kind==="real"?"Real touch":"Light touch")+" · "+fmtD(x.d);const k=VAL_KINDS.find(v=>v[0]===x.kind);return (x.dir==="get"?"They gave: ":"I gave: ")+(k?k[1].toLowerCase():x.kind)+" · "+(x.q||"good")+" · "+fmtD(x.d)};
 function viewToday(){
-  const m=movesList();const top=m.slice(0,5),rest=m.slice(5);
-  const mine=myMoves(),open=mine.filter(x=>!x.done),done=mine.filter(x=>x.done);
+  /* Dec 28 (his ask): My moves (90-minute whiteboard block) and Suggested moves panels removed from Ascend home. Saved moves stay in apps/ascend/moves. */
   const mm=people().filter(p=>mmStage(p)==="official"),mmc=people().filter(p=>mmStage(p)==="candidate");const C=CFG();
   const push=people().filter(p=>p.standing==="push");
   return `${quickLog()}
-   <section class="panel"><div><div class="eb">Your 90-minute whiteboard block</div><h2>My moves</h2></div>
-    <form id="moveForm" class="row" style="flex-wrap:nowrap"><label for="mv-text" class="sr">New move</label><input id="mv-text" placeholder="Add a move" required><button class="btn pri" type="submit">Add</button></form>
-    ${!S.loaded?`<div class="empty">Loading…</div>`:open.length?`<div>${open.map(myMoveRow).join("")}</div>`:`<div class="empty">Add the moves you want to hit today.</div>`}
-    ${done.length?`<details><summary>${done.length} done</summary><div>${done.map(myMoveRow).join("")}</div>${btn("mv-clear","Clear done",{})}</details>`:""}
-   </section>
-   <section class="panel"><div><div class="eb">From your data</div><h3>Suggested moves</h3></div>
-    ${S.loaded&&!m.length?`<div class="empty">Nothing urgent. Run the problem solver on one empty seat.</div>`:""}
-    <div>${top.map(moveRow).join("")}</div>
-    ${rest.length?`<details><summary>${rest.length} more when you have time</summary><div>${rest.map(moveRow).join("")}</div></details>`:""}
-   </section>
    <section class="panel"><div><div class="eb">Push list · ${push.length} of ${C.pushMax}</div><h3>Who you're working hardest</h3></div>
     ${push.length?`<div class="list">${push.map(p=>`<div class="it"><div class="gr"><button class="nm" style="background:none;border:0;padding:0;color:var(--ink);font-weight:700;font-size:16px" data-act="open" data-id="${p.id}">${esc(p.name)}</button> <span class="mute sm">${esc(p.profession||"")}</span><div class="mute xs">${dueInfo(p).days===null?"No touch yet":dueInfo(p).days+"d since touch"} · every ${cad(p)||"–"}d</div></div>${btn("log","Log",{id:p.id})}</div>`).join("")}</div>`:`<p class="mute sm">No one on Push yet. Mark up to ${C.pushMax} people Push from the roster or their profile.</p>`}
    </section>
@@ -5718,7 +5707,7 @@ html[data-asc-theme=paper] #htd .g{box-shadow:0 1px 2px rgba(0,0,0,.05)}
 <button type="button" class="opt" data-theme-opt="paper" role="radio"><span class="sw sw-p"></span>Paper <small>light, forest green</small></button>
 <p class="lmn">Your pick follows you to every device signed in to HQ.</p></div></div>
 <div id="fullbar"><button type="button" id="fbHome">‹ Home</button><span>Dashboard</span></div>
-<div id="bld">v Dec 23 · Launch 3</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
+<div id="bld">v Dec 28 · v45</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
 <div id="qlt" role="status" aria-live="polite"><span id="qltx"></span><button type="button" id="qlu" hidden>Undo</button></div>
 <script>(window.__asc=window.__asc||{}).training=function(document,window,location,history,localStorage,claude,addEventListener,removeEventListener){{
 {
@@ -8192,6 +8181,6 @@ Promise.resolve(W.claude&&W.claude.use?W.claude.use("db"):null).then(db=>{if(!db
   try{sub(q||col)}catch(e){sub(col)}}).catch(()=>{loaded=true;renderAll()});
 })();</script>
 
-<script src="ascend-assist.js?v=44"></script>
+<script src="ascend-assist.js?v=45"></script>
 </body>
 </html>
