@@ -20,7 +20,7 @@ document.querySelectorAll('meta[name="apple-mobile-web-app-status-bar-style"]').
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=52"></script>
+<script src="ascend-cloud.js?v=53"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -5717,7 +5717,7 @@ html[data-asc-theme=paper] #htd .g{box-shadow:0 1px 2px rgba(0,0,0,.05)}
 <button type="button" class="opt" data-theme-opt="paper" role="radio"><span class="sw sw-p"></span>Paper <small>light, forest green</small></button>
 <p class="lmn">Your pick follows you to every device signed in to HQ.</p></div></div>
 <div id="fullbar"><button type="button" id="fbHome">‹ Home</button><span>Dashboard</span></div>
-<div id="bld">v Dec 28 · v52</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
+<div id="bld">v Dec 28 · v53</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
 <div id="qlt" role="status" aria-live="polite"><span id="qltx"></span><button type="button" id="qlu" hidden>Undo</button></div>
 <script>(window.__asc=window.__asc||{}).training=function(document,window,location,history,localStorage,claude,addEventListener,removeEventListener){{
 {
@@ -7690,7 +7690,7 @@ const ICN={fitness:'<path d="M6 8h12M4 10v4M20 10v4M7 6v12M17 6v12"/>',work:'<pa
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
 const CUP='<svg viewBox="0 0 128 128" aria-hidden="true"><defs><linearGradient id="gcup" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2c2"/><stop offset=".35" stop-color="#f7d77a"/><stop offset=".7" stop-color="#e8b23a"/><stop offset="1" stop-color="#9c6b12"/></linearGradient></defs><path fill="none" stroke="#c99327" stroke-width="7" d="M32 30H16c0 18 8 26 20 28M96 30h16c0 18-8 26-20 28"/><path fill="url(#gcup)" d="M30 18h68v18c0 22-14 38-34 40-20-2-34-18-34-40z"/><rect x="56" y="74" width="16" height="16" fill="#c99327"/><path fill="url(#gcup)" d="M40 90h48l6 16H34z"/><rect x="30" y="104" width="68" height="10" rx="3" fill="#7a5530"/></svg>';
 const SC=["#c2463b","#2f6fd1","#2e8b57","#8a4fbf","#b8741a","#1f8a8a"];
-let openShelf=new Set();
+let openShelf=new Set();const SHOW=3;
 function render(){if(!got.wins){return}
   const B=been(),Q=asks(),C=conts(),A=aumNow(),R=raised(),RM=runMiles(),races2=wins.filter(isRace).length;
   const parts=AREAS.filter(a=>wins.some(w=>(w.area||"life")===a[0])).length;
@@ -7703,11 +7703,13 @@ function render(){if(!got.wins){return}
   med(races2,races2===1?"Race":"Races","finished","#c2463b",'data-t="fitness"');
   if(A)med(money(A.amt),"Your book","as of "+fmtWhen(A.date),"#8a4fbf",'data-go="oci"');
   if(R>0)med(money(R),"For Boston",gifts.length+(gifts.length===1?" gift":" gifts"),"#b8741a",'data-go="fundraising"');
-  if(RM.mi>=1)med(Math.round(RM.mi).toLocaleString("en-US"),"Run miles",RM.n+" runs since "+fmtWhen(RM.from&&RM.from.slice(0,4)),"#1f8a8a",'data-go="health"');
+  const SM=sets.miles&&num(sets.miles.mi);
+  if(SM)med(Math.round(SM).toLocaleString("en-US"),"Miles in "+(sets.miles.year||""),"from "+(sets.miles.src||"Strava"),"#1f8a8a",'data-go="health"');
+  else if(RM.mi>=1)med(Math.round(RM.mi).toLocaleString("en-US"),"Run miles",RM.n+" runs since "+fmtWhen(RM.from&&RM.from.slice(0,4)),"#1f8a8a",'data-go="health"');
   const d=rmDone().length;if(d)med(d,"Roadmap","items done","#c2463b",'data-go="roadmap"');
   h+='<div class="medals">'+M.join("")+'</div>';
   // Latest
-  const recent=wins.filter(w=>w.when).sort((a,b)=>wKey(b).localeCompare(wKey(a))||String(b.at||"").localeCompare(String(a.at||""))).slice(0,4);
+  const recent=wins.filter(w=>w.when).sort((a,b)=>wKey(b).localeCompare(wKey(a))||String(b.at||"").localeCompare(String(a.at||""))).slice(0,3);
   if(recent.length)h+='<div class="sh"><h2>Latest</h2></div>'+recent.map(w=>'<button type="button" class="rbn" data-w="'+esc(w.id)+'"><span class="st">'+STAR+'</span><span><b>'+esc(w.title)+'</b>'+(w.detail?'<small>'+esc(w.detail)+'</small>':"")+'</span><span class="w">'+esc(fmtWhen(w.when))+'</span></button>').join("");
   // Ticked on the Roadmap
   const S=sugg();if(S.length){const L=showSug?S:S.slice(0,3);
@@ -7715,15 +7717,16 @@ function render(){if(!got.wins){return}
       (S.length>3?'<button type="button" class="more" data-a="sug">'+(showSug?"Show fewer":"Show "+(S.length-3)+" more")+'</button>':"")}
   // Shelves
   h+='<div class="sh" id="caseH"><h2>The shelves</h2><em>'+wins.length+' wins</em></div>';
-  for(const [k,lab] of AREAS){const L=wins.filter(w=>(w.area||"life")===k).sort((a,b)=>wKey(b).localeCompare(wKey(a))||String(a.title).localeCompare(String(b.title)));
+  const big=w=>(isRace(w)?2:0)+(w.when?1:0);
+  for(const [k,lab] of AREAS){const L=wins.filter(w=>(w.area||"life")===k).sort((a,b)=>big(b)-big(a)||wKey(b).localeCompare(wKey(a))||String(a.title).localeCompare(String(b.title)));
     const hasRec=k==="fitness"&&recs&&Array.isArray(recs.list)&&recs.list.length;
     if(!L.length&&!hasRec&&!(k==="giving"&&R>0))continue;
-    const all=openShelf.has(k),shown=all?L:L.slice(0,6);
+    const all=openShelf.has(k),shown=all?L:L.slice(0,SHOW);
     let body='';
     if(hasRec)body+='<div class="bests">'+recs.list.map(r=>'<div class="medal" style="--rc:#1f8a8a"><i class="rib"></i><i class="disc"><b>'+esc(r.t)+'</b></i><span>'+esc(r.d==="half marathon"?"Half":r.d==="marathon"?"Marathon":r.d==="mile"?"Mile":String(r.d).toUpperCase())+'</span><small>Garmin best · '+esc(fmtWhen(String(r.date||"").slice(0,4)))+'</small></div>').join("")+'</div>';
     if(k==="giving"&&R>0)body+='<div class="plaques"><button type="button" class="pq wide" data-go="fundraising"><span><b>'+esc(money(R))+' raised for Boston so far</b><small>'+gifts.length+(gifts.length===1?" gift":" gifts")+(fset&&num(fset.goal)?", toward "+esc(money(fset.goal)):"")+'</small></span><span class="yr">LIVE</span></button></div>';
     if(shown.length)body+='<div class="plaques">'+shown.map(w=>pq(w)).join("")+'</div>';
-    if(L.length>6)body+='<button type="button" class="more" data-shelf="'+k+'">'+(all?"Show fewer":"Show all "+L.length)+'</button>';
+    if(L.length>SHOW)body+='<button type="button" class="more" data-shelf="'+k+'">'+(all?"Show fewer":"See all "+L.length)+'</button>';
     h+='<section class="shelf" id="sh-'+k+'"><div class="lab"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">'+ICN[k]+'</svg></span><h3>'+esc(lab)+'</h3><span>'+L.length+'</span></div>'+body+'</section>'}
   if(!wins.length)h+='<p class="empty">Your shelves are empty for now. Tap + Add for your first win.</p>';
   // Passport
