@@ -20,7 +20,7 @@ document.querySelectorAll('meta[name="apple-mobile-web-app-status-bar-style"]').
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="../vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=51"></script>
+<script src="ascend-cloud.js?v=52"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -5717,7 +5717,7 @@ html[data-asc-theme=paper] #htd .g{box-shadow:0 1px 2px rgba(0,0,0,.05)}
 <button type="button" class="opt" data-theme-opt="paper" role="radio"><span class="sw sw-p"></span>Paper <small>light, forest green</small></button>
 <p class="lmn">Your pick follows you to every device signed in to HQ.</p></div></div>
 <div id="fullbar"><button type="button" id="fbHome">‹ Home</button><span>Dashboard</span></div>
-<div id="bld">v Dec 28 · v51 preview</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
+<div id="bld">v Dec 28 · v52 preview</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
 <div id="qlt" role="status" aria-live="polite"><span id="qltx"></span><button type="button" id="qlu" hidden>Undo</button></div>
 <script>(window.__asc=window.__asc||{}).training=function(document,window,location,history,localStorage,claude,addEventListener,removeEventListener){{
 {
@@ -7491,101 +7491,119 @@ render();
 setInterval(()=>{if(!document.hidden&&!$("sheet").classList.contains("on"))render()},60000);
 };</script>
 <template id="tpl-goals"><style>:host{display:block}
-/* Goals: live goals with progress, a trophy case of everything done, and a world map. For the weeks he needs a lift. */
-:host{color-scheme:var(--xcs,dark);--bg:var(--x262624,#262624);--pn:var(--x333331,#333331);--pn2:var(--x3a3a38,#3a3a38);--ink:var(--xf5f5f7,#f5f5f7);--mute:var(--x9d9c98,#9d9c98);--line:var(--x444442,#444442);--ac:var(--x19e68c,#19e68c);--warn:var(--xffb547,#ffb547);--bad:var(--xff5a5f,#ff5a5f)}
+/* Goals as a trophy room (Dec 28, his ask: "more like a trophy case than a system... to get my mood up and relax").
+   Its own warm palette on purpose, so it feels different from every other tab. */
+:host{color-scheme:dark;--bg:#17120d;--pn:#241b13;--pn2:#2f2419;--ink:#f6ecd9;--mute:#bfae92;--line:#4a3a28;--ac:#e8b23a;--gold:#e8b23a;--gold2:#f7d77a;--gold3:#9c6b12;--wood:#5a3c22;--wood2:#3a2614;--warn:#f0a35e;--bad:#e07a6a;--serif:ui-serif,"New York",Georgia,"Times New Roman",serif}
 *{box-sizing:border-box;min-width:0}
-.app-body{margin:0;min-height:100vh;min-height:100dvh;display:flow-root;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow-x:clip}
+.app-body{margin:0;min-height:100vh;min-height:100dvh;display:flow-root;background:radial-gradient(120% 60% at 50% 0%,#2a1f14 0%,#17120d 55%,#120e0a 100%) fixed;color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow-x:clip}
 .app-body.sheet-open{overflow:hidden}
-h1,h2,h3{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1}
+h1,h2,h3{margin:0;line-height:1.1}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{min-height:44px;border-radius:12px;border:0;cursor:pointer;padding:0 14px;font-weight:600;background:var(--pn2);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-.pri{background:var(--ac);color:var(--x000000,#000000)}.ghost{background:transparent;border:1px solid var(--line)}
-.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px)}
-.top{padding:max(18px,env(safe-area-inset-top)) 0 12px;border-bottom:1px solid var(--x3e3e3c,#3e3e3c);position:sticky;top:0;z-index:3;background:rgba(var(--y262624,38,38,36),.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.top small{color:var(--mute);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
-.top h1{font-size:30px;font-weight:800;margin-top:2px}
-.r1{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
-.add{min-height:40px;padding:0 14px;background:var(--pn);border:1px solid var(--line);font-size:15px}
-main{padding-bottom:140px}
-.lede{margin:16px 2px 0;color:var(--mute);font-size:15px}
-.lede b{color:var(--ink)}
-.tot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
-@media(min-width:560px){.tot{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.tile{all:unset;box-sizing:border-box;display:block;cursor:pointer;background:var(--pn);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;min-height:96px;-webkit-tap-highlight-color:transparent}
-.tile:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-.tile b{display:block;font:800 32px/1.05 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.tile b em{font-style:normal;font-size:18px;color:var(--mute);font-weight:700}
-.tile span{display:block;margin-top:6px;font-size:14px;font-weight:600}
-.tile small{display:block;color:var(--mute);font-size:12px;margin-top:1px}
-.tile.big{grid-column:1/-1;border-color:var(--x1f4a37,#1f4a37)}
-.tile.big b{font-size:44px;color:var(--ac)}
-.qh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:28px 0 8px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
-.qh b{color:var(--ink)}.qh em{font-style:normal;text-transform:none;letter-spacing:0;font-weight:500}
-.qh button{min-height:34px;padding:0 12px;font-size:13px;text-transform:none;letter-spacing:0;background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:99px}
-.card{background:var(--pn);border:1px solid var(--line);border-radius:16px;padding:12px}
-.map{position:relative}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.pri{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1a05}.ghost{background:transparent;border:1px solid var(--line)}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,16px)}
+main{padding-bottom:150px}
+.hero{position:relative;text-align:center;padding:max(26px,env(safe-area-inset-top)) 0 8px}
+.hero .add{position:absolute;right:0;top:max(18px,env(safe-area-inset-top));min-height:38px;padding:0 14px;border-radius:99px;background:rgba(232,178,58,.12);border:1px solid rgba(232,178,58,.45);color:var(--gold2);font-size:15px}
+.hero small{display:block;color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase}
+.hero h1{font-family:var(--serif);font-weight:600;font-size:clamp(30px,8.4vw,44px);letter-spacing:-.01em;margin:10px auto 0;max-width:12ch;text-wrap:balance}
+.hero h1 em{font-style:italic;color:var(--gold2)}
+.cup{width:128px;height:128px;margin:18px auto 0;position:relative;display:grid;place-items:center}
+.cup svg{position:absolute;inset:0;width:100%;height:100%}
+.cup b{position:relative;margin-top:-18px;font:700 34px/1 var(--serif);color:#3a2306;font-variant-numeric:tabular-nums}
+.hero .sub{margin:10px auto 0;color:var(--mute);font-size:15px;max-width:30ch}
+.hero .sub b{color:var(--ink)}
+.medals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;margin:24px 0 4px}
+.medal{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;text-align:center;-webkit-tap-highlight-color:transparent}
+.medal:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:12px}
+.medal .rib{width:34px;height:16px;margin-bottom:-4px;background:linear-gradient(90deg,var(--rc,#2f6fd1) 0 33%,#f6ecd9 33% 66%,var(--rc,#2f6fd1) 66%);clip-path:polygon(0 0,100% 0,82% 100%,18% 100%)}
+.medal .disc{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff2c2 0%,var(--gold2) 22%,var(--gold) 55%,var(--gold3) 100%);box-shadow:0 0 0 3px rgba(0,0,0,.25),inset 0 0 0 4px rgba(255,255,255,.18),inset 0 -6px 10px rgba(0,0,0,.25),0 8px 18px rgba(0,0,0,.45)}
+.medal .disc b{font:700 22px/1 var(--serif);color:#3a2306;letter-spacing:-.02em;font-variant-numeric:tabular-nums;padding:0 6px}
+.medal .disc b.sm{font-size:17px}
+.medal span{display:block;margin-top:8px;font-size:13px;font-weight:700;color:var(--ink);line-height:1.2}
+.medal small{display:block;font-size:11px;color:var(--mute);margin-top:2px;line-height:1.25}
+.sh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:34px 0 12px}
+.sh h2{font:600 24px/1.1 var(--serif);color:var(--ink)}
+.sh em{font-style:normal;color:var(--mute);font-size:13px}
+.sh button{min-height:34px;padding:0 12px;font-size:13px;background:transparent;border:1px solid var(--line);color:var(--gold2);border-radius:99px}
+.rbn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;margin-top:8px;border-radius:14px;background:linear-gradient(90deg,rgba(232,178,58,.16),rgba(232,178,58,.04));border:1px solid rgba(232,178,58,.28);-webkit-tap-highlight-color:transparent}
+.rbn .st{flex:none;width:30px;height:30px;display:grid;place-items:center;color:var(--gold2)}
+.rbn .st svg{width:24px;height:24px}
+.rbn b{display:block;font-size:15px;font-weight:650;line-height:1.3}
+.rbn small{display:block;color:var(--mute);font-size:13px}
+.rbn .w{margin-left:auto;flex:none;color:var(--gold);font-size:12px;font-weight:700;white-space:nowrap}
+.shelf{margin-top:22px}
+.shelf .lab{display:flex;align-items:center;gap:10px;margin:0 2px 10px}
+.shelf .lab .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(232,178,58,.14);color:var(--gold2);flex:none}
+.shelf .lab .ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.shelf .lab h3{font:600 20px/1.1 var(--serif)}
+.shelf .lab span{margin-left:auto;color:var(--mute);font-size:13px}
+.plaques{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 0 16px;position:relative}
+.plaques::after{content:"";position:absolute;left:-6px;right:-6px;bottom:0;height:10px;border-radius:3px;background:linear-gradient(180deg,#7a5530,var(--wood) 40%,var(--wood2));box-shadow:0 6px 12px rgba(0,0,0,.5)}
+.pq{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;min-height:92px;padding:12px 12px 10px;border-radius:12px;background:linear-gradient(160deg,#3a2c1d,#2a2016);border:1px solid #5b4630;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 4px 10px rgba(0,0,0,.35);-webkit-tap-highlight-color:transparent}
+.pq:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.pq b{display:block;font:600 15px/1.25 var(--serif);color:var(--ink)}
+.pq small{display:block;color:var(--mute);font-size:12px;margin-top:3px;line-height:1.3}
+.pq .yr{margin-top:8px;align-self:flex-start;font-size:11px;font-weight:800;letter-spacing:.08em;color:#2a1a05;background:linear-gradient(180deg,var(--gold2),var(--gold));padding:2px 8px;border-radius:99px}
+.pq.race{border-color:rgba(232,178,58,.6)}
+.pq.wide{grid-column:1/-1}
+.more{display:block;width:100%;margin-top:10px;background:transparent;border:1px dashed var(--line);color:var(--mute);font-weight:500;font-size:14px}
+.bests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 6px;margin:4px 0 16px}
+.bests .medal .disc{width:62px;height:62px}
+.bests .medal .disc b{font-size:15px}
+.pass{border-radius:18px;padding:14px 12px 16px;background:linear-gradient(180deg,#203047,#16202f);border:1px solid #34486a;box-shadow:inset 0 0 0 6px rgba(255,255,255,.02)}
+.pass .ph{display:flex;align-items:center;justify-content:space-between;color:#d8c58e;font:600 13px/1 var(--serif);letter-spacing:.24em;text-transform:uppercase;margin:2px 4px 10px}
 .map svg{display:block;width:100%;height:auto}
-.map path{fill:var(--x4a4a48,#4a4a48);stroke:var(--bg);stroke-width:.6;cursor:pointer}
-.map path.been{fill:var(--ac)}
-.map path.ask{fill:var(--x3a3a38,#3a3a38);stroke:var(--warn);stroke-width:1.2}
-.map circle{fill:var(--ac);stroke:var(--bg);stroke-width:1.5}
+.map path{fill:#2c3d58;stroke:#16202f;stroke-width:.6;cursor:pointer}
+.map path.been{fill:var(--gold)}
+.map path.ask{fill:#2c3d58;stroke:var(--warn);stroke-width:1.2}
+.map circle{fill:var(--gold);stroke:#16202f;stroke-width:1.5}
 .map circle.ask{fill:transparent;stroke:var(--warn);stroke-width:2}
-.mk{display:flex;gap:14px;flex-wrap:wrap;margin:10px 2px 0;font-size:13px;color:var(--mute)}
-.mk i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--ac);margin-right:6px;vertical-align:-1px}
-.mk i.a{background:transparent;border:1.5px solid var(--warn)}
-.cl{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.cl button{min-height:34px;padding:0 12px;border-radius:99px;font-size:14px;font-weight:500;background:var(--bg);border:1px solid var(--line)}
-.cl button.ask{border-color:var(--warn);color:var(--warn)}
-.note{color:var(--mute);font-size:13px;margin:8px 2px 0}
-.gl{display:grid;gap:8px}
-.goal{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px;-webkit-tap-highlight-color:transparent}
-.goal:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.stamps{display:flex;flex-wrap:wrap;gap:12px 10px;justify-content:center;margin-top:16px}
+.stamp{all:unset;box-sizing:border-box;cursor:pointer;min-width:86px;max-width:46%;padding:8px 10px;border:2px solid var(--sc,#c2463b);border-radius:8px;color:var(--sc,#c2463b);text-align:center;transform:rotate(var(--rot,-3deg));background:rgba(255,255,255,.03);font-family:var(--serif);-webkit-tap-highlight-color:transparent}
+.stamp:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.stamp b{display:block;font-size:15px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:1.15}
+.stamp small{display:block;font:700 10px/1.2 -apple-system,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin-top:3px}
+.stamp.round{border-radius:50%;width:92px;height:92px;min-width:0;display:grid;place-content:center;padding:6px;border-style:double;border-width:4px}
+.stamp.ask{--sc:var(--warn);border-style:dashed;opacity:.85}
+.pnote{color:#a9b6cb;font-size:13px;margin:12px 4px 0;text-align:center}
+.gl{display:grid;gap:10px}
+.goal{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;background:rgba(36,27,19,.85);border:1px solid var(--line);border-radius:14px;padding:12px 14px;-webkit-tap-highlight-color:transparent}
+.goal:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .goal .gt{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
-.goal .gt b{font-size:15px;font-weight:700;line-height:1.3}
-.goal .gt>span{font-size:14px;font-weight:700;color:var(--ac);white-space:nowrap;font-variant-numeric:tabular-nums}
+.goal .gt b{font:600 16px/1.3 var(--serif)}
+.goal .gt>span{font-size:14px;font-weight:700;color:var(--gold2);white-space:nowrap;font-variant-numeric:tabular-nums}
 .goal small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
-.bar{height:6px;border-radius:3px;background:var(--pn2);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);border-radius:3px}
-.area{display:flex;align-items:center;gap:8px}
-.area .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c,var(--ac))}
-.tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:var(--bg);border:1px solid transparent;border-radius:12px;padding:9px 10px;margin:4px 0 0;font-weight:400;min-height:48px}
-.tr b{display:block;font-size:15px;font-weight:600;line-height:1.3}
-.tr small{display:block;color:var(--mute);font-size:13px;margin-top:1px}
-.tr .w{font-size:12px;font-weight:700;color:var(--mute);white-space:nowrap}
-.rec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
-.rec div{background:var(--bg);border-radius:10px;padding:8px}
-.rec b{display:block;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
-.rec small{display:block;color:var(--mute);font-size:12px}
-.sub{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:10px 4px 2px}
-.rw{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;background:var(--bg);border-radius:12px;padding:6px 6px 6px 12px;margin-top:6px}
+.bar{height:8px;border-radius:4px;background:#3a2d1f;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold3),var(--gold),var(--gold2));border-radius:4px}
+.rw{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;background:rgba(36,27,19,.85);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 12px;margin-top:8px}
 .rw b{font-size:15px;font-weight:600;line-height:1.3}.rw small{display:block;color:var(--mute);font-size:12px}
 .rw button{min-height:38px;padding:0 12px;font-size:14px}
 .empty{color:var(--mute);text-align:center;padding:30px 10px}
+.note{color:var(--mute);font-size:13px;margin:8px 2px 0}
+.foot{text-align:center;color:var(--mute);font:italic 15px/1.4 var(--serif);margin:34px auto 0;max-width:28ch}
 .sheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}
 .sheet.on{display:flex}
-.pane{width:min(640px,100%);max-height:92vh;max-height:92dvh;overflow:auto;background:var(--x30302e,#30302e);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;padding:16px max(4vw,16px) max(18px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
-.pane::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:rgba(var(--yffffff,255,255,255),.22);margin:-6px auto 12px}
-.pane h3{font-size:22px;font-weight:800;margin-bottom:4px}
+.pane{width:min(640px,100%);max-height:92vh;max-height:92dvh;overflow:auto;background:#261d14;border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;padding:16px max(4vw,16px) max(18px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.pane::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.22);margin:-6px auto 12px}
+.pane h3{font:600 24px/1.15 var(--serif);margin-bottom:4px}
 .pane p{color:var(--mute);font-size:14px;margin:4px 0 0}
 .fl{display:block;margin-top:12px;font-size:13px;color:var(--mute);font-weight:600}
 .fl input,.fl textarea,.fl select{display:block;width:100%;margin-top:4px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--pn);padding:10px 12px;color:var(--ink);font-weight:400;-webkit-appearance:none;appearance:none}
-.fl textarea{min-height:70px;resize:vertical}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ach{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .ach button{min-height:36px;padding:0 12px;border-radius:99px;font-size:14px;font-weight:500;background:var(--pn);border:1px solid var(--line)}
-.ach button[aria-pressed=true]{background:var(--ink);color:var(--x000000,#000000);border-color:var(--ink)}
+.ach button[aria-pressed=true]{background:var(--gold);color:#2a1a05;border-color:var(--gold)}
 .acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}.acts button{flex:1 1 40%}
-.rm{color:var(--bad);border:1px solid var(--x3a1d1f,#3a1d1f);background:transparent}
-#toast{position:fixed;left:50%;bottom:calc(var(--abh,70px) + 26px);transform:translate(-50%,40px);opacity:0;pointer-events:none;transition:.2s;z-index:40;background:var(--x3e3e3c,#3e3e3c);color:var(--ink);border:1px solid var(--x4b4b49,#4b4b49);border-radius:14px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 28px);font-size:14px}
+.rm{color:var(--bad);border:1px solid #5a2a22;background:transparent}
+#toast{position:fixed;left:50%;bottom:calc(var(--abh,70px) + 26px);transform:translate(-50%,40px);opacity:0;pointer-events:none;transition:.2s;z-index:40;background:#3a2c1d;color:var(--ink);border:1px solid #5b4630;border-radius:14px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 28px);font-size:14px}
 #toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
-#toast button{min-height:34px;font-size:14px;color:var(--ac);background:transparent}
+#toast button{min-height:34px;font-size:14px;color:var(--gold2);background:transparent}
 .hq-back{display:none!important}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:no-preference){.cup{animation:glow 4s ease-in-out infinite}@keyframes glow{0%,100%{filter:drop-shadow(0 0 10px rgba(232,178,58,.25))}50%{filter:drop-shadow(0 0 22px rgba(232,178,58,.5))}}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style><div class="app-body">
-<header class="top"><div class="wrap">
-  <div class="r1"><div><small>Goals and wins</small><h1>Look what you've done</h1></div><button type="button" class="add" data-a="add" aria-label="Add a win or a goal">+ Add</button></div>
-</div></header>
-<main class="wrap" id="view"><p class="empty">Loading your wins…</p></main>
+<main class="wrap" id="view"><p class="empty">Opening the trophy room…</p></main>
 <div class="sheet" id="sheet"><div class="pane" id="pane" role="dialog" aria-modal="true" aria-label="Goals"></div></div>
 <div id="toast" role="status" aria-live="polite"><span id="tt"></span><button type="button" id="undo" hidden>Undo</button></div>
 </div></template>
@@ -7657,7 +7675,7 @@ function autoGoals(){const H=hidden(),L=[];
   if(rm.length&&!H.has("roadmap")){const d=rmDone().length;L.push({key:"roadmap",go:"roadmap",area:"work",title:"Roadmap",cur:d,target:rm.length,val:d+" of "+rm.length+" done",sub:"Everything on your roadmap, hidden items included."})}
   return L}
 function goalRow(g,auto){const pct=g.target?Math.max(0,Math.min(100,g.cur/g.target*100)):0;
-  return'<button type="button" class="goal" '+(auto?'data-ag="'+esc(g.key)+'"':'data-g="'+esc(g.id)+'"')+'><div class="gt"><b><span class="area"><i class="dot" style="--c:'+AC[g.area||"work"]+'"></i>'+esc(g.title)+'</span></b><span>'+esc(g.val)+'</span></div>'+
+  return'<button type="button" class="goal" '+(auto?'data-ag="'+esc(g.key)+'"':'data-g="'+esc(g.id)+'"')+'><div class="gt"><b>'+esc(g.title)+'</b><span>'+esc(g.val)+'</span></div>'+
     (g.sub?'<small>'+esc(g.sub)+'</small>':"")+(g.cd?"":'<div class="bar" aria-hidden="true"><i style="width:'+pct.toFixed(1)+'%"></i></div>')+'</button>'}
 const mVal=g=>{const u=String(g.unit||"").trim(),c=num(g.cur)||0,t=num(g.target);if(u==="$")return money(c)+(t?" of "+money(t):"");return c.toLocaleString("en-US")+(t?" of "+t.toLocaleString("en-US"):"")+(u?" "+u:"")};
 
@@ -7668,49 +7686,62 @@ function mapSvg(){if(!GEO)return"";const B=new Set(been()),Q=new Set(asks());let
   return h+'</svg>'}
 
 /* ---------- page ---------- */
+const ICN={fitness:'<path d="M6 8h12M4 10v4M20 10v4M7 6v12M17 6v12"/>',work:'<path d="M4 7h16v12H4zM9 7V5h6v2M4 12h16"/>',travel:'<path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/><circle cx="12" cy="12" r="9"/>',adventure:'<path d="M3 19l6-10 4 6 3-4 5 8z"/>',life:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',giving:'<path d="M12 21V9M5 9h14v4H5zM7 13v8h10v-8M12 9c-2-4-6-3-5 0M12 9c2-4 6-3 5 0"/>'};
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
+const CUP='<svg viewBox="0 0 128 128" aria-hidden="true"><defs><linearGradient id="gcup" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2c2"/><stop offset=".35" stop-color="#f7d77a"/><stop offset=".7" stop-color="#e8b23a"/><stop offset="1" stop-color="#9c6b12"/></linearGradient></defs><path fill="none" stroke="#c99327" stroke-width="7" d="M32 30H16c0 18 8 26 20 28M96 30h16c0 18-8 26-20 28"/><path fill="url(#gcup)" d="M30 18h68v18c0 22-14 38-34 40-20-2-34-18-34-40z"/><rect x="56" y="74" width="16" height="16" fill="#c99327"/><path fill="url(#gcup)" d="M40 90h48l6 16H34z"/><rect x="30" y="104" width="68" height="10" rx="3" fill="#7a5530"/></svg>';
+const SC=["#c2463b","#2f6fd1","#2e8b57","#8a4fbf","#b8741a","#1f8a8a"];
+let openShelf=new Set();
 function render(){if(!got.wins){return}
   const B=been(),Q=asks(),C=conts(),A=aumNow(),R=raised(),RM=runMiles(),races2=wins.filter(isRace).length;
-  let h='<p class="lede">For the weeks it feels like nothing is moving: <b>every line here is something you already did.</b></p>';
-  h+='<div class="tot">';
-  h+='<button type="button" class="tile big" data-t="wins"><b>'+wins.length+'</b><span>wins in your trophy case</span><small>'+AREAS.map(a=>{const n=wins.filter(w=>(w.area||"life")===a[0]).length;return n?n+" "+a[1].toLowerCase():""}).filter(Boolean).join(" · ")+'</small></button>';
-  h+='<button type="button" class="tile" data-t="map"><b>'+B.length+'</b><span>countries</span><small>'+(Q.length?Q.length+" more to confirm":"on your map")+'</small></button>';
-  h+='<button type="button" class="tile" data-t="map"><b>'+C.length+'<em> of 7</em></b><span>continents</span><small>'+(C.length?esc(C.map(c=>CONT[c]).join(", ")):"Add countries to fill these")+'</small></button>';
-  h+='<button type="button" class="tile" data-t="fitness"><b>'+races2+'</b><span>races finished</span><small>In your trophy case</small></button>';
-  if(A)h+='<button type="button" class="tile" data-go="oci"><b>'+esc(money(A.amt))+'</b><span>book of business</span><small>as of '+esc(fmtWhen(A.date))+'</small></button>';
-  if(R>0)h+='<button type="button" class="tile" data-go="fundraising"><b>'+esc(money(R))+'</b><span>raised for Boston</span><small>'+gifts.length+(gifts.length===1?' gift':' gifts')+' so far</small></button>';
-  if(RM.mi>=1)h+='<button type="button" class="tile" data-go="health"><b>'+Math.round(RM.mi).toLocaleString("en-US")+'</b><span>run miles logged</span><small>'+RM.n+' runs since '+esc(fmtWhen(RM.from&&RM.from.slice(0,7)))+'</small></button>';
-  const d=rmDone().length;if(d)h+='<button type="button" class="tile" data-go="roadmap"><b>'+d+'</b><span>roadmap items done</span><small>since Dec 2026</small></button>';
-  h+='</div>';
-  // Latest wins with a date.
+  const parts=AREAS.filter(a=>wins.some(w=>(w.area||"life")===a[0])).length;
+  let h='<section class="hero"><button type="button" class="add" data-a="add" aria-label="Add a win or a goal">+ Add</button><small>The trophy room</small><h1>Look what you\'ve <em>done</em>, Shane.</h1>'+
+    '<div class="cup" role="img" aria-label="'+wins.length+' wins">'+CUP+'<b>'+wins.length+'</b></div>'+
+    '<p class="sub"><b>'+wins.length+' wins</b> across '+parts+' parts of your life. Every one of them already happened.</p></section>';
+  const M=[];const med=(v,lab,sm,col,attr)=>M.push('<button type="button" class="medal" '+attr+' style="--rc:'+col+'"><i class="rib"></i><i class="disc"><b'+(String(v).length>4?' class="sm"':"")+'>'+esc(v)+'</b></i><span>'+esc(lab)+'</span>'+(sm?'<small>'+esc(sm)+'</small>':"")+'</button>');
+  med(B.length,"Countries",Q.length?Q.length+" to confirm":"on your map","#2f6fd1",'data-t="map"');
+  med(C.length+"/7","Continents",C.map(c=>CONT[c]).join(", "),"#2e8b57",'data-t="map"');
+  med(races2,races2===1?"Race":"Races","finished","#c2463b",'data-t="fitness"');
+  if(A)med(money(A.amt),"Your book","as of "+fmtWhen(A.date),"#8a4fbf",'data-go="oci"');
+  if(R>0)med(money(R),"For Boston",gifts.length+(gifts.length===1?" gift":" gifts"),"#b8741a",'data-go="fundraising"');
+  if(RM.mi>=1)med(Math.round(RM.mi).toLocaleString("en-US"),"Run miles",RM.n+" runs since "+fmtWhen(RM.from&&RM.from.slice(0,4)),"#1f8a8a",'data-go="health"');
+  const d=rmDone().length;if(d)med(d,"Roadmap","items done","#c2463b",'data-go="roadmap"');
+  h+='<div class="medals">'+M.join("")+'</div>';
+  // Latest
   const recent=wins.filter(w=>w.when).sort((a,b)=>wKey(b).localeCompare(wKey(a))||String(b.at||"").localeCompare(String(a.at||""))).slice(0,4);
-  if(recent.length)h+='<h3 class="qh"><span><b>Latest</b></span></h3>'+recent.map(w=>trRow(w)).join("");
-  // Ticked on the Roadmap: count as a win?
+  if(recent.length)h+='<div class="sh"><h2>Latest</h2></div>'+recent.map(w=>'<button type="button" class="rbn" data-w="'+esc(w.id)+'"><span class="st">'+STAR+'</span><span><b>'+esc(w.title)+'</b>'+(w.detail?'<small>'+esc(w.detail)+'</small>':"")+'</span><span class="w">'+esc(fmtWhen(w.when))+'</span></button>').join("");
+  // Ticked on the Roadmap
   const S=sugg();if(S.length){const L=showSug?S:S.slice(0,3);
-    h+='<h3 class="qh"><span><b>Count these as wins?</b></span><em>ticked on the Roadmap</em></h3>'+L.map(x=>'<div class="rw"><div><b>'+esc(x.title)+'</b><small>Done '+esc(fmtWhen(String(x.doneAt||"").slice(0,10)))+'</small></div><button type="button" class="pri" data-rw="'+esc(x.id)+'">Add</button><button type="button" data-rs="'+esc(x.id)+'">Skip</button></div>').join("")+
-      (S.length>3?'<button type="button" class="ghost" style="width:100%;margin-top:8px" data-a="sug">'+(showSug?"Show fewer":"Show "+(S.length-3)+" more")+'</button>':"")}
-  // Map
-  h+='<h3 class="qh" id="mapH"><span><b>Your map</b></span><button type="button" data-a="addc">+ Country</button></h3><div class="card map" id="map">'+mapSvg()+
-    '<div class="mk"><span><i></i>Been there ('+B.length+')</span>'+(Q.length?'<span><i class="a"></i>To confirm ('+Q.length+')</span>':"")+'</div>'+
-    '<div class="cl">'+B.slice().sort((a,b)=>cname(a).localeCompare(cname(b))).map(a=>'<button type="button" data-c="'+a+'">'+esc(cname(a))+'</button>').join("")+Q.slice().sort((a,b)=>cname(a).localeCompare(cname(b))).map(a=>'<button type="button" class="ask" data-c="'+a+'">'+esc(cname(a))+'?</button>').join("")+'</div>'+
-    (B.length<20?'<p class="note">The map is partial: '+B.length+' of your 20+ countries so far. Tap a country, or + Country, to add the rest.</p>':"")+'</div>';
-  // Live goals
+    h+='<div class="sh"><h2>Count these?</h2><em>ticked on the Roadmap</em></div>'+L.map(x=>'<div class="rw"><div><b>'+esc(x.title)+'</b><small>Done '+esc(fmtWhen(String(x.doneAt||"").slice(0,10)))+'</small></div><button type="button" class="pri" data-rw="'+esc(x.id)+'">Add</button><button type="button" data-rs="'+esc(x.id)+'">Skip</button></div>').join("")+
+      (S.length>3?'<button type="button" class="more" data-a="sug">'+(showSug?"Show fewer":"Show "+(S.length-3)+" more")+'</button>':"")}
+  // Shelves
+  h+='<div class="sh" id="caseH"><h2>The shelves</h2><em>'+wins.length+' wins</em></div>';
+  for(const [k,lab] of AREAS){const L=wins.filter(w=>(w.area||"life")===k).sort((a,b)=>wKey(b).localeCompare(wKey(a))||String(a.title).localeCompare(String(b.title)));
+    const hasRec=k==="fitness"&&recs&&Array.isArray(recs.list)&&recs.list.length;
+    if(!L.length&&!hasRec&&!(k==="giving"&&R>0))continue;
+    const all=openShelf.has(k),shown=all?L:L.slice(0,6);
+    let body='';
+    if(hasRec)body+='<div class="bests">'+recs.list.map(r=>'<div class="medal" style="--rc:#1f8a8a"><i class="rib"></i><i class="disc"><b>'+esc(r.t)+'</b></i><span>'+esc(r.d==="half marathon"?"Half":r.d==="marathon"?"Marathon":r.d==="mile"?"Mile":String(r.d).toUpperCase())+'</span><small>Garmin best · '+esc(fmtWhen(String(r.date||"").slice(0,4)))+'</small></div>').join("")+'</div>';
+    if(k==="giving"&&R>0)body+='<div class="plaques"><button type="button" class="pq wide" data-go="fundraising"><span><b>'+esc(money(R))+' raised for Boston so far</b><small>'+gifts.length+(gifts.length===1?" gift":" gifts")+(fset&&num(fset.goal)?", toward "+esc(money(fset.goal)):"")+'</small></span><span class="yr">LIVE</span></button></div>';
+    if(shown.length)body+='<div class="plaques">'+shown.map(w=>pq(w)).join("")+'</div>';
+    if(L.length>6)body+='<button type="button" class="more" data-shelf="'+k+'">'+(all?"Show fewer":"Show all "+L.length)+'</button>';
+    h+='<section class="shelf" id="sh-'+k+'"><div class="lab"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">'+ICN[k]+'</svg></span><h3>'+esc(lab)+'</h3><span>'+L.length+'</span></div>'+body+'</section>'}
+  if(!wins.length)h+='<p class="empty">Your shelves are empty for now. Tap + Add for your first win.</p>';
+  // Passport
+  const BS=B.slice().sort((a,b)=>String((ctry[b]||{}).when||"").localeCompare(String((ctry[a]||{}).when||""))||cname(a).localeCompare(cname(b)));
+  h+='<div class="sh" id="mapH"><h2>Your passport</h2><button type="button" data-a="addc">+ Country</button></div><div class="pass"><div class="ph"><span>Passport</span><span>'+B.length+' · '+C.length+'/7</span></div><div class="map" id="map">'+mapSvg()+'</div>'+
+    '<div class="stamps">'+BS.map((a,i)=>{const c=ctry[a]||{},w=c.when?fmtWhen(String(c.when).slice(0,7)):"Visited";return'<button type="button" class="stamp'+(i%3===1?" round":"")+'" data-c="'+a+'" style="--sc:'+SC[i%SC.length]+';--rot:'+[-4,3,-2,5,-3,2][i%6]+'deg"><b>'+esc(cname(a))+'</b><small>'+esc(w)+'</small></button>'}).join("")+
+    Q.slice().sort((a,b)=>cname(a).localeCompare(cname(b))).map(a=>'<button type="button" class="stamp ask" data-c="'+a+'" style="--rot:-2deg"><b>'+esc(cname(a))+'?</b><small>to confirm</small></button>').join("")+'</div>'+
+    (B.length<20?'<p class="pnote">'+B.length+' stamps so far, and you\'ve been to 20+. Tap a country, or + Country, to add the rest.</p>':"")+'</div>';
+  // Still climbing
   const AG=autoGoals(),MG=goals.filter(g=>!g.done).sort((a,b)=>(+a.order||999)-(+b.order||999)||String(a.at||"").localeCompare(String(b.at||"")));
-  h+='<h3 class="qh"><span><b>Live goals</b></span><button type="button" data-a="addg">+ Goal</button></h3><div class="gl">'+AG.map(g=>goalRow(g,true)).join("")+
+  h+='<div class="sh"><h2>Still climbing</h2><button type="button" data-a="addg">+ Goal</button></div><div class="gl">'+AG.map(g=>goalRow(g,true)).join("")+
     MG.map(g=>goalRow({...g,cur:num(g.cur)||0,target:num(g.target)||0,val:mVal(g),sub:[g.by?"By "+fmtWhen(g.by):"",AL[g.area]||""].filter(Boolean).join(" · ")},false)).join("")+
     (!AG.length&&!MG.length?'<p class="empty">No goals yet. Tap + Goal.</p>':"")+'</div>';
-  // Trophy case
-  h+='<h3 class="qh" id="caseH"><span><b>Trophy case</b></span><em>'+wins.length+' wins</em></h3>';
-  for(const [k,lab,col] of AREAS){const L=wins.filter(w=>(w.area||"life")===k).sort((a,b)=>wKey(b).localeCompare(wKey(a))||String(a.title).localeCompare(String(b.title)));
-    let body="";
-    if(k==="fitness"&&recs&&Array.isArray(recs.list)&&recs.list.length){body+='<p class="sub">Fastest efforts on Garmin</p><div class="rec">'+recs.list.map(r=>'<div><b>'+esc(r.t)+'</b><small>'+esc(r.d==="half marathon"?"Half":r.d==="marathon"?"Marathon":r.d==="mile"?"Mile":r.d.toUpperCase())+' · '+esc(fmtWhen(String(r.date||"").slice(0,7)))+'</small></div>').join("")+'</div><p class="sub">Wins</p>'}
-    if(k==="travel"&&B.length)body+='<button type="button" class="tr" data-t="map"><span><b>'+B.length+' countries, '+C.length+' continents</b><small>'+esc(B.map(cname).sort().join(", "))+'</small></span><span class="w">Map</span></button>';
-    if(k==="giving"&&R>0)body+='<button type="button" class="tr" data-go="fundraising"><span><b>'+esc(money(R))+' raised for Boston so far</b><small>'+gifts.length+' gifts'+(fset&&num(fset.goal)?', toward '+esc(money(fset.goal)):'')+'</small></span><span class="w">Live</span></button>';
-    body+=L.map(w=>trRow(w)).join("")||'<p class="note">Nothing here yet. Tap + Add.</p>';
-    const n=L.length;
-    h+='<details class="acc" data-acc="goals:'+k+'"'+ACC.attr("goals:"+k,k==="fitness")+'><summary><span class="area"><i class="dot" style="--c:var('+col+')"></i><span class="at">'+esc(lab)+'</span></span><span class="as"></span><span class="ac">'+n+'</span></summary><div class="ab">'+body+'</div></details>'}
-  const done=goals.filter(g=>g.done);if(done.length)h+='<p class="note">'+done.length+' goal'+(done.length===1?"":"s")+' reached and moved to the trophy case.</p>';
+  const dn=goals.filter(g=>g.done);if(dn.length)h+='<p class="note">'+dn.length+' goal'+(dn.length===1?"":"s")+' reached and moved to the shelves.</p>';
+  h+='<p class="foot">A slow week doesn\'t take any of this away.</p>';
   $("view").innerHTML=h}
-function trRow(w){return'<button type="button" class="tr" data-w="'+esc(w.id)+'"><span><b>'+esc(w.title)+'</b>'+(w.detail?'<small>'+esc(w.detail)+'</small>':"")+'</span><span class="w">'+esc(fmtWhen(w.when))+'</span></button>'}
+function pq(w){return'<button type="button" class="pq'+(isRace(w)?" race":"")+'" data-w="'+esc(w.id)+'"><span><b>'+esc(w.title)+'</b>'+(w.detail?'<small>'+esc(w.detail)+'</small>':"")+'</span>'+(w.when?'<span class="yr">'+esc(String(w.when).slice(0,4))+'</span>':"")+'</button>'}
+function trRow(w){return pq(w)}
 
 /* ---------- sheets ---------- */
 const areaChips=(cur)=>'<div class="ach" id="eArea">'+AREAS.map(a=>'<button type="button" data-ar="'+a[0]+'" aria-pressed="'+(a[0]===cur)+'">'+esc(a[1])+'</button>').join("")+'</div>';
@@ -7780,7 +7811,8 @@ document.addEventListener("click",async ev=>{const t=ev.target;const el=t.closes
   const D=el.dataset||{},A=D.a;
   if(el.tagName!=="BUTTON"&&D.c){ctrySheet(D.c);return}
   if(D.go){if(editing)closeSheet();if(window.ascendGo)window.ascendGo(D.go);return}
-  if(D.t){const id=D.t==="map"?"mapH":D.t==="wins"?"caseH":null;if(D.t==="fitness"){const d=$("view").querySelector('details[data-acc="goals:fitness"]');if(d){d.open=true;d.scrollIntoView({block:"start",behavior:"smooth"})}return}
+  if(D.shelf){openShelf.has(D.shelf)?openShelf.delete(D.shelf):openShelf.add(D.shelf);render();return}
+  if(D.t){const id=D.t==="map"?"mapH":D.t==="wins"?"caseH":D.t==="fitness"?"sh-fitness":null;
     const e=id&&$(id);if(e)e.scrollIntoView({block:"start",behavior:"smooth"});return}
   if(D.ar){$("pane").querySelectorAll("#eArea button").forEach(b=>b.setAttribute("aria-pressed",String(b===el)));return}
   if(D.st){$("pane").querySelectorAll("#cSt button").forEach(b=>b.setAttribute("aria-pressed",String(b===el)));return}
