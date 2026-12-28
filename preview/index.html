@@ -7514,7 +7514,7 @@ main{padding-bottom:150px}
 .cup b{position:relative;margin-top:-18px;font:700 34px/1 var(--serif);color:#3a2306;font-variant-numeric:tabular-nums}
 .hero .sub{margin:10px auto 0;color:var(--mute);font-size:15px;max-width:30ch}
 .hero .sub b{color:var(--ink)}
-.medals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;margin:24px 0 4px}
+.medals{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 2%;margin:24px 0 4px}.medals>.medal{width:31%}
 .medal{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;text-align:center;-webkit-tap-highlight-color:transparent}
 .medal:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:12px}
 .medal .rib{width:34px;height:16px;margin-bottom:-4px;background:linear-gradient(90deg,var(--rc,#2f6fd1) 0 33%,#f6ecd9 33% 66%,var(--rc,#2f6fd1) 66%);clip-path:polygon(0 0,100% 0,82% 100%,18% 100%)}
@@ -7940,7 +7940,7 @@ function boot(k,h0,par,before){
   A.host=host;A.root=root;A.body=bodyEl;
   {const ac=document.createElement("style");ac.className="acc-css";ac.textContent=ACC_CSS;root.appendChild(ac);
     root.addEventListener("toggle",e=>{const d=e.target;if(d&&d.classList&&d.classList.contains("acc")&&d.dataset.acc)realWin.__ascAcc.set(d.dataset.acc,d.open)},true)}
-  {const sk=document.createElement("style");sk.className="d2skin";sk.textContent=APP_SKIN;sk.media=LOOK==="classic"?"not all":"all";root.appendChild(sk);skins.push(sk);setTimeout(()=>root.appendChild(sk),0);setTimeout(()=>root.appendChild(sk),800)}
+  if(k!=="goals"){const sk=document.createElement("style");sk.className="d2skin";sk.textContent=APP_SKIN;sk.media=LOOK==="classic"?"not all":"all";root.appendChild(sk);skins.push(sk);setTimeout(()=>root.appendChild(sk),0);setTimeout(()=>root.appendChild(sk),800)}
   const th=()=>{const t=realDoc.documentElement.getAttribute("data-theme");if(t)host.setAttribute("data-theme",t);else host.removeAttribute("data-theme")};
   th();new MutationObserver(th).observe(realDoc.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   new MutationObserver(()=>{if(ON(k))sheetSync()}).observe(bodyEl,{attributes:true,attributeFilter:["class"]});
