@@ -20,7 +20,7 @@ document.querySelectorAll('meta[name="apple-mobile-web-app-status-bar-style"]').
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=53"></script>
+<script src="ascend-cloud.js?v=54"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -5717,7 +5717,7 @@ html[data-asc-theme=paper] #htd .g{box-shadow:0 1px 2px rgba(0,0,0,.05)}
 <button type="button" class="opt" data-theme-opt="paper" role="radio"><span class="sw sw-p"></span>Paper <small>light, forest green</small></button>
 <p class="lmn">Your pick follows you to every device signed in to HQ.</p></div></div>
 <div id="fullbar"><button type="button" id="fbHome">‹ Home</button><span>Dashboard</span></div>
-<div id="bld">v Dec 28 · v53</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
+<div id="bld">v Dec 28 · v54</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
 <div id="qlt" role="status" aria-live="polite"><span id="qltx"></span><button type="button" id="qlu" hidden>Undo</button></div>
 <script>(window.__asc=window.__asc||{}).training=function(document,window,location,history,localStorage,claude,addEventListener,removeEventListener){{
 {
@@ -7641,7 +7641,7 @@ let db=null,root=null,wins=[],ctry={},goals=[],sets={},aum=[],bookSet=null,gifts
 let got={wins:false,ctry:false},editing=null,undoFn=null,toastT=0,busy=false,showSug=false;
 function toast(msg,undo){$("tt").textContent=msg;undoFn=undo||null;$("undo").hidden=!undo;$("toast").classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>{$("toast").classList.remove("on");undoFn=null},undo?8000:3500)}
 function openSheet(h){$("pane").innerHTML=h;$("sheet").classList.add("on");document.body.classList.add("sheet-open");$("pane").scrollTop=0}
-function closeSheet(){$("sheet").classList.remove("on");document.body.classList.remove("sheet-open");editing=null}
+function closeSheet(){$("sheet").classList.remove("on");document.body.classList.remove("sheet-open");editing=null;if(got.wins)soon()}
 
 /* ---------- what HQ already knows ---------- */
 const aumNow=()=>{const L=aum.filter(x=>num(x.amt)!==null&&/^\d{4}-\d\d-\d\d$/.test(x.date||"")).sort((a,b)=>b.date.localeCompare(a.date)||String(b.at||"").localeCompare(String(a.at||"")));return L[0]?{amt:num(L[0].amt),date:L[0].date,first:num(L[L.length-1].amt)}:null};
