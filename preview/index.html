@@ -20,7 +20,7 @@ document.querySelectorAll('meta[name="apple-mobile-web-app-status-bar-style"]').
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="../vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=45"></script>
+<script src="ascend-cloud.js?v=46"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -4362,7 +4362,7 @@ function basePlan(s){return AP.plan(s)}
 /* ---- state ---- */
 let db=null,mcp=null,sample=null,dict=null,view="status";
 let snap=null,snapSavedAt=0,live=false,fetching=false,srcState={t:"Garmin data loads when this page is open in Claude.",err:false,btn:"Refresh"};
-let tPain=[],races=[],injuries=[],weighins=[],checkins={},S={},recov=[];
+let tRuns=[],tPain=[],races=[],injuries=[],weighins=[],checkins={},S={},recov=[];
 let draft="",ciDraft=null,pred=null,predErr="",est=null,estBusy=false,photo=null,raceEdit=null,injAdd=false,raceAdd=false;
 
 /* ---- photo backdrop (same list format as the other Ascend apps) ---- */
@@ -4382,6 +4382,11 @@ let tT=null;const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("
 /* ---- data from athletedata ---- */
 const ERR={needs_reauth:"Reconnect athletedata in claude.ai Settings → Connectors to load Garmin data.",server_not_connected:"athletedata isn't connected. Check claude.ai Settings → Connectors.",selection_required:"Pick which athletedata connection to use when Claude asks.",not_in_manifest:"Garmin data is turned off for this page. Turn athletedata back on in the page's connector settings.",blocked_by_policy:"Garmin data isn't available on this page.",approval_required:"Tap Allow to let this page read your Garmin data.",not_granted:"Live Garmin data loads when this page is open in Claude.",capability_disabled:"Live Garmin data loads when this page is open in Claude.",held_export:"Live Garmin data isn't available in this view."};
 const errMsg=e=>{const c=e&&e.code;if(c==="held_export"&&e.message)return String(e.message);return ERR[c]||"Couldn't reach Garmin just now."};
+/* Dec 28: Garmin shortens rows for long windows (name, min, distance "3.8km", avg_hr). Read both shapes. */
+const gKm=a=>{if(num(a.distanceInMeters)!==null)return +a.distanceInMeters/1000;const m=/^([\d.]+)\s*(km|m|mi)\b/i.exec(String(a.distance||""));if(!m)return null;const v=+m[1],u=m[2].toLowerCase();return u==="km"?v:u==="mi"?v/0.621371:v/1000};
+const gSec=a=>num(a.durationInSeconds)!==null?+a.durationInSeconds:num(a.min)!==null?+a.min*60:0;
+const gName=a=>String(a.activityName||a.name||"");
+const gHr=a=>num(a.averageHeartRateInBeatsPerMinute)!==null?num(a.averageHeartRateInBeatsPerMinute):num(a.avg_hr);
 const actType=t=>{t=String(t||"").toUpperCase();return/STRENGTH|HIIT|FITNESS|CARDIO/.test(t)?"lift":/RUN/.test(t)?"run":/CYCL|BIK|RIDE/.test(t)?"bike":/WALK|HIK/.test(t)?"walk":/SWIM/.test(t)?"swim":"other"};
 const SPORT={lift:["Strength","var(--mg)"],run:["Run","var(--am)"],bike:["Bike","var(--tl)"],walk:["Walk","#8fa3ff"],swim:["Swim","#5ec8ff"],other:["Other","var(--vi)"]};
 async function call(tool,input,refresh){const r=await mcp.callTool(SERVER,tool,input,{cache:{staleTime:refresh?0:15*60e3,gcTime:7*864e5,refresh:!!refresh}});return r}
@@ -4400,7 +4405,7 @@ async function loadLive(refresh){if(!mcp||fetching)return;fetching=true;setSrc("
     const seen={};rows.forEach(x=>{if(!x||!x.date||seen[x.date])return;seen[x.date]=1;next.days.push({d:x.date,sl:num(x.sleepDurationMin),ss:num(x.sleepScore),hrv:num(x.hrv),rhr:num(x.restingHr),rec:num(x.recoveryScore),v:x.readinessVerdict||null,ctl:num(x.ctl),atl:num(x.atl),tsb:num(x.tsb),st:num(x.steps),burn:x.burnPartial?null:num(x.burnKcal),wt:num(x.weight),bf:num(x.bodyFat),rr:num(x.respiratoryRate),hb:num(x.hrvBaseline60d),rb:num(x.rhrBaseline60d),debt:num(x.sleepDebtMin)})});
     next.days.sort((a,b)=>a.d<b.d?-1:1)}catch(e){firstErr=e}
   if(!firstErr){try{const r=await call("garmin_get_activities",{start_date:RANGE0,end_date:TODAY,limit:200},refresh);const p=r.payload;const list=Array.isArray(p)?p:p&&Array.isArray(p.activities)?p.activities:[];
-      next.acts=list.map(a=>({d:a.local_date||null,k:actType(a.activityType),n:String(a.activityName||""),sec:num(a.durationInSeconds)||0,km:num(a.distanceInMeters)!==null?+a.distanceInMeters/1000:null,hr:num(a.averageHeartRateInBeatsPerMinute)})).filter(a=>a.d)}catch(e){next.actsErr=errMsg(e)}
+      next.acts=list.map(a=>({id:a.activityId?String(a.activityId):null,d:a.local_date||null,k:actType(a.activityType),n:gName(a),sec:gSec(a),km:gKm(a),hr:gHr(a)})).filter(a=>a.d)}catch(e){next.actsErr=errMsg(e)}
     try{const r=await call("garmin_get_user_metrics",{start_date:add(TODAY,-120),end_date:TODAY,limit:200},refresh);const p=r.payload;const list=Array.isArray(p)?p:[];let best=null,fa=null;
       list.forEach(m=>{if(num(m.vo2Max)!==null&&(!best||m.calendarDate>best.d))best={v:+m.vo2Max,d:m.calendarDate};if(num(m.fitnessAge)!==null&&(!fa||m.calendarDate>fa.d))fa={v:+m.fitnessAge,d:m.calendarDate}});next.vo2=best;next.fage=fa}catch(e){}
     try{const r=await call("food_log_get",{start_date:RANGE0,end_date:TODAY,timezone:"America/New_York",limit:250},refresh);next.food=foodDays(r.payload);next.foodOk=true}catch(e){next.foodErr=errMsg(e)}}
@@ -4772,17 +4777,20 @@ const mStart=m=>m+"-01",mEnd=m=>{const d=P(m+"-01");d.setMonth(d.getMonth()+1);d
 const fmtPace=v=>{if(v===null)return"—";let s=Math.round(v*60),m=Math.floor(s/60);s-=m*60;return m+":"+pad(s)+"/mi"};
 const sgn=v=>(v>0?"+":v<0?"−":"")+Math.abs(v);
 function cRow(x){return{d:x.date,sl:num(x.sleepDurationMin),ss:num(x.sleepScore),hrv:num(x.hrv),rhr:num(x.restingHr),hb:num(x.hrvBaseline60d),rb:num(x.rhrBaseline60d),hz:num(x.hrvZScore),rz:num(x.rhrZScore),rec:num(x.recoveryScore),rd:num(x.readinessScoreV2),v:x.readinessVerdict||null,ctl:num(x.ctl),atl:num(x.atl),tsb:num(x.tsb),ld:num(x.dailyLoad),st:num(x.steps),wt:num(x.weight),bf:num(x.bodyFat),rr:num(x.respiratoryRate),debt:num(x.sleepDebtMin),need:num(x.sleepNeedMin),burn:x.burnPartial?null:num(x.burnKcal)}}
-function cAct(a){const t=String(a.activityType||"").toLowerCase();return{d:a.local_date||null,k:actType(t),t,n:String(a.activityName||"").slice(0,40),sec:num(a.durationInSeconds)||0,km:num(a.distanceInMeters)!==null?+a.distanceInMeters/1000:null,hr:num(a.averageHeartRateInBeatsPerMinute),pw:num(a.averagePowerInWatts),ld:num(a.activityTrainingLoad)}}
+function cAct(a){const t=String(a.activityType||"").toLowerCase();return{id:a.activityId?String(a.activityId):null,d:a.local_date||null,k:actType(t),t,n:gName(a).slice(0,40),sec:gSec(a),km:gKm(a),hr:gHr(a),pw:num(a.averagePowerInWatts),ld:num(a.activityTrainingLoad)}}
 const isHyx=a=>{const s=(a.t+" "+a.n).toLowerCase();return/hiit|hyrox|crossfit|rowing|cardio|circuit|wod|sled|wall ?ball|metcon|\berg\b|bootcamp/.test(s)&&!/mobility|yoga|breath|stretch/.test(s)&&a.sec>=600};
 async function dsave(p,o){if(!db)return;try{await db.doc(p).set(JSON.parse(JSON.stringify(o)))}catch(e){}}
 
 async function loadDeep(force){if(!mcp||!db||deepBusy)return;deepBusy=true;deepErr="";
   const now=Date.now(),cur=TODAY.slice(0,7),months=monthsBack(13),stale=(o,ms)=>!o||!o.at||now-o.at>ms;
   try{
-    if(force||stale(deep.acts,30*60e3)){deepMsg="Loading a year of workouts…";render();
+    if(force||stale(deep.acts,30*60e3)||deep.acts.v!==2){deepMsg="Loading a year of workouts…";render();
       const r=await call("garmin_get_activities",{start_date:add(TODAY,-364),end_date:TODAY,limit:500},!!force);const p=r.payload;
       const list=Array.isArray(p)?p:p&&Array.isArray(p.activities)?p.activities:[];
-      deep.acts={at:now,list:list.map(cAct).filter(a=>a.d)};await dsave("deep/acts",deep.acts)}
+      let all=list.map(cAct).filter(a=>a.d);
+      try{const r2=await call("garmin_get_activities",{start_date:add(TODAY,-55),end_date:TODAY,limit:200},!!force);const p2=r2.payload;const l2=(Array.isArray(p2)?p2:p2&&Array.isArray(p2.activities)?p2.activities:[]).map(cAct).filter(a=>a.d);
+        if(l2.length){const ids=new Set(l2.map(a=>a.id).filter(Boolean)),cut=add(TODAY,-55);all=[...l2,...all.filter(a=>!(a.id&&ids.has(a.id))&&!(!a.id&&a.d>=cut))]}}catch(e){}
+      deep.acts={at:now,v:2,list:all};await dsave("deep/acts",deep.acts)}
     if(force||stale(deep.vo2,6*3600e3)){deepMsg="Loading VO2 max history…";render();const L=[];
       for(const[a,b]of[[add(TODAY,-179),TODAY],[add(TODAY,-364),add(TODAY,-180)]]){try{const r=await call("garmin_get_user_metrics",{start_date:a,end_date:b,limit:500},!!force);const p=r.payload;(Array.isArray(p)?p:p&&Array.isArray(p.metrics)?p.metrics:p&&Array.isArray(p.records)?p.records:[]).forEach(m=>L.push(m))}catch(e){}}
       const v={},fa=[];L.forEach(m=>{const d=String(m.calendarDate||m.date||"").slice(0,10);if(!d)return;if(num(m.vo2Max)!==null)v[d]=+m.vo2Max;if(num(m.fitnessAge)!==null)fa.push({d,v:+m.fitnessAge})});
@@ -4805,7 +4813,9 @@ function rowsAll(){const M={};Object.values(deep.m).forEach(o=>(o&&o.rows||[]).f
   (snap&&snap.days||[]).forEach(x=>{const r=M[x.d]||(M[x.d]={d:x.d}),fresh=x.d>=add(TODAY,-2);
     ["sl","ss","hrv","rhr","rec","v","ctl","atl","tsb","st","wt","bf","rr","hb","rb","debt","burn"].forEach(k=>{if(x[k]!=null&&(r[k]==null||fresh))r[k]=x[k]})});
   return M}
-function actsAll(){const a=deep.acts&&deep.acts.list||[];if(a.length)return a;return(snap&&snap.acts||[]).map(x=>({...x,t:x.k,pw:null,ld:null}))}
+function actsAll(){let a=deep.acts&&deep.acts.list||[];if(!a.length)a=(snap&&snap.acts||[]).map(x=>({...x,t:x.k,pw:null,ld:null}));
+  /* Dec 28: a run he logged by hand counts when Garmin has no run with distance that day. */
+  const gr=new Set(a.filter(x=>x.k==="run"&&(x.km||0)>0).map(x=>x.d));const extra=tRuns.filter(r=>!gr.has(r.d));return extra.length?[...a,...extra]:a}
 function foodAll(){return{...(deep.food&&deep.food.days||{}),...(snap&&snap.food||{})}}
 function wtLb(M){const out={};Object.values(M).forEach(r=>{if(num(r.wt)!==null)out[r.d]={lb:r.wt*KG,bf:num(r.bf)}});weighins.forEach(w=>{if(num(w.lb)!==null)out[w.date]={lb:+w.lb,bf:num(w.bf)}});return out}
 const inR=(d,b)=>d>=b.a&&d<=b.b&&d<=TODAY;
@@ -5264,7 +5274,7 @@ route();
     sub("deep",d=>{d.forEach(x=>{if(x.id.startsWith("m-"))deep.m[x.id.slice(2)]=x;else if(x.id==="acts"||x.id==="vo2"||x.id==="food")deep[x.id]=x});deepSeen=true});
     sub("races",d=>races=d);sub("injuries",d=>injuries=d);
     sub("gx",d=>{d.forEach(x=>{if(x.id==="now"&&x.at&&(!gx.now||x.at>(gx.now.at||0)))gx.now=x;if(x.id==="d"&&x.days&&(x.at||0)>gxDAt){gxDAt=x.at||0;gx.d={...gx.d,...x.days}}})});
-    try{const rt=window.__ascRootDb?await window.__ascRootDb():null;if(rt&&rt.collection)rt.collection("apps/training/logs").onSnapshot(s=>{tPain=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.pain!==null&&x.pain!==undefined&&x.pain!==""&&isFinite(+x.pain)).map(x=>({d:String(x.date||x.id),p:+x.pain,run:true}));render()},()=>{})}catch(e){}sub("weighins",d=>weighins=d);sub("checkins",d=>{checkins={};d.forEach(x=>checkins[x.id]=x)});
+    try{const rt=window.__ascRootDb?await window.__ascRootDb():null;if(rt&&rt.collection)rt.collection("apps/training/logs").onSnapshot(s=>{tRuns=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>/^\d{4}-\d\d-\d\d$/.test(String(x.date||x.id))&&+x.miles>0).map(x=>{const t=String(x.time||"").split(":").map(Number),sec=t.length===3?t[0]*3600+t[1]*60+t[2]:t.length===2?t[0]*60+t[1]:0;return{d:String(x.date||x.id),k:"run",t:"logged run",n:"Logged run",sec:sec||0,km:+x.miles/0.621371,hr:null,pw:null,ld:null,logged:true}});tPain=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.pain!==null&&x.pain!==undefined&&x.pain!==""&&isFinite(+x.pain)).map(x=>({d:String(x.date||x.id),p:+x.pain,run:true}));render()},()=>{})}catch(e){}sub("weighins",d=>weighins=d);sub("checkins",d=>{checkins={};d.forEach(x=>checkins[x.id]=x)});
     db.doc("settings/main").onSnapshot(s=>{if(s.exists){S=s.data()||{};render()}},()=>{})}
   try{mcp=await claude.use("mcp")}catch(e){}
   if(mcp){loadLive(false);setTimeout(startDeep,deepSeen?1500:4000);setTimeout(startGx,2500);if(!pred&&(view==="races"||view==="insights"))loadPred()}else predErr="Estimate loads when this page is open in Claude.";
@@ -5707,7 +5717,7 @@ html[data-asc-theme=paper] #htd .g{box-shadow:0 1px 2px rgba(0,0,0,.05)}
 <button type="button" class="opt" data-theme-opt="paper" role="radio"><span class="sw sw-p"></span>Paper <small>light, forest green</small></button>
 <p class="lmn">Your pick follows you to every device signed in to HQ.</p></div></div>
 <div id="fullbar"><button type="button" id="fbHome">‹ Home</button><span>Dashboard</span></div>
-<div id="bld">v Dec 28 · v45 preview</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
+<div id="bld">v Dec 28 · v46 preview</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
 <div id="qlt" role="status" aria-live="polite"><span id="qltx"></span><button type="button" id="qlu" hidden>Undo</button></div>
 <script>(window.__asc=window.__asc||{}).training=function(document,window,location,history,localStorage,claude,addEventListener,removeEventListener){{
 {
@@ -8181,6 +8191,6 @@ Promise.resolve(W.claude&&W.claude.use?W.claude.use("db"):null).then(db=>{if(!db
   try{sub(q||col)}catch(e){sub(col)}}).catch(()=>{loaded=true;renderAll()});
 })();</script>
 
-<script src="ascend-assist.js?v=45"></script>
+<script src="ascend-assist.js?v=46"></script>
 </body>
 </html>
