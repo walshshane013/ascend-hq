@@ -42,3 +42,13 @@ Shane's personal Google Calendar is his main calendar (Dec 21, 2026). HQ keeps i
 - **HQ → Google Tasks:** every visible Roadmap item (`apps/roadmap/items`, same hidden rule as the tab) goes to the Google Tasks list "Roadmap", with its due date, so it also shows on the calendar day. Hidden or removed items are taken off.
 - **Google → HQ:** ticking a Roadmap task done (or not done) in Google Tasks marks the item, and its calendar event, done in HQ. Nothing else comes back. A task he deletes in Google stays deleted until the item changes in HQ.
 - **How:** statement triggers on `ascend_docs` (`gsync_ping`) call the edge function `ascend-gsync` on every change to those two collections, and pg_cron job `ascend-gsync` runs it every 10 minutes. It diffs against table `gsync_map` (path → Google id + hash), so unchanged items cost nothing. It talks to Google through a small Apps Script web app in Shane's own Google account (`google/ascend-sync.txt`, Calendar + Tasks advanced services), at secrets `GSYNC_URL` and `GSYNC_KEY` that he set himself. Status: doc `apps/cal/gsync/status`, shown under the Cal tab header with Sync now and the setup steps.
+
+## Goals tab
+Opens from Goals in the home Areas list and the bottom bar (key `goals`, script `asc-wins-js`). Top: totals (wins, countries, continents, races, book, Boston raised, run miles, roadmap done), then the latest wins, Roadmap items ticked in the last 45 days that aren't wins yet (Add / Skip), the world map, live goals, and the trophy case by area (Fitness, Work, Travel, Adventure, Life and fun, Giving).
+- `apps/goals/wins/<id>` {title, area, when ("YYYY-MM-DD" | "YYYY-MM" | "YYYY" | ""), detail, kind ("race" or ""), country (ISO2, optional), source, roadmapId?, at, updatedAt}
+- `apps/goals/countries/<ISO2>` {name, status "been" | "ask", when, note, source, at}. "ask" shows amber as "to confirm".
+- `apps/goals/goals/<id>` {title, area, cur, target, unit ("$" or a word), by, done, order, at}
+- `apps/goals/settings/main` {dismissed: [roadmap ids], hide: [auto goal keys: aum, boston, race-<id>, roadmap]}
+- Auto goals (read only): AUM from `apps/book`, Boston from `apps/fundraising`, races from `apps/health/races`, Garmin best efforts from `apps/training/meta/runRecords`, run miles from `apps/health/deep/acts` + `apps/training/logs`, roadmap counts from `apps/roadmap/items`.
+- Ticking a Roadmap item done shows "Add to wins" on its toast, which writes `apps/goals/wins/rm-<id>`. + Log on this tab opens Add a win.
+- The map is Natural Earth 110m (world-atlas 2, public domain), projected and embedded; microstates show as dots.

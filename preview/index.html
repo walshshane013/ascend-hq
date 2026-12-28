@@ -7280,7 +7280,7 @@ main{padding-bottom:140px}
 </div></header>
 <main class="wrap" id="view"></main>
 <div class="sheet" id="sheet"><div class="pane" id="pane" role="dialog" aria-modal="true" aria-label="Roadmap item"></div></div>
-<div id="toast" role="status" aria-live="polite"><span id="tt"></span><button type="button" id="win" hidden>Add to wins</button><button type="button" id="undo" hidden>Undo</button></div>
+<div id="toast" role="status" aria-live="polite"><span id="tt"></span><button type="button" id="win" hidden style="white-space:nowrap">Add to wins</button><button type="button" id="undo" hidden>Undo</button></div>
 </div></template>
 <script id="asc-roadmap-js">(window.__asc=window.__asc||{}).roadmap=function(document,window,location,history,localStorage,claude,addEventListener,removeEventListener){
 const $=id=>document.getElementById(id);
@@ -7677,7 +7677,7 @@ function render(){if(!got.wins){return}
   h+='<button type="button" class="tile" data-t="map"><b>'+C.length+'<em> of 7</em></b><span>continents</span><small>'+(C.length?esc(C.map(c=>CONT[c]).join(", ")):"Add countries to fill these")+'</small></button>';
   h+='<button type="button" class="tile" data-t="fitness"><b>'+races2+'</b><span>races finished</span><small>In your trophy case</small></button>';
   if(A)h+='<button type="button" class="tile" data-go="oci"><b>'+esc(money(A.amt))+'</b><span>book of business</span><small>as of '+esc(fmtWhen(A.date))+'</small></button>';
-  if(R>0)h+='<button type="button" class="tile" data-go="fundraising"><b>'+esc(money(R))+'</b><span>raised for Boston</span><small>'+gifts.length+' gifts so far</small></button>';
+  if(R>0)h+='<button type="button" class="tile" data-go="fundraising"><b>'+esc(money(R))+'</b><span>raised for Boston</span><small>'+gifts.length+(gifts.length===1?' gift':' gifts')+' so far</small></button>';
   if(RM.mi>=1)h+='<button type="button" class="tile" data-go="health"><b>'+Math.round(RM.mi).toLocaleString("en-US")+'</b><span>run miles logged</span><small>'+RM.n+' runs since '+esc(fmtWhen(RM.from&&RM.from.slice(0,7)))+'</small></button>';
   const d=rmDone().length;if(d)h+='<button type="button" class="tile" data-go="roadmap"><b>'+d+'</b><span>roadmap items done</span><small>since Dec 2026</small></button>';
   h+='</div>';
