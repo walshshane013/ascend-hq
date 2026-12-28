@@ -31,8 +31,45 @@ async function sha(s: string) { const b = await crypto.subtle.digest("SHA-1", ne
 
 type Doc = { path: string; id: string; data: any };
 
+// Repeat rules, the same as HQ's calendar (asc-callib): "" none, day, weekday (Mon-Fri), week / 2week
+// (optional days [0=Sun..6=Sat], default the start's weekday), month (same date), mweek (same weekday,
+// nth [1-4, -1 = last], default the start's place in the month).
+const DOW = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+const DAYR = new Set(["day", "weekday", "week", "2week", "mweek"]);
+const ud = (s: string) => new Date(s + "T12:00:00Z");
+const wdOf = (s: string) => ud(s).getUTCDay();
+const dimOf = (s: string) => { const t = ud(s); return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); };
+const mondayOf = (s: string) => addDay(s, -((wdOf(s) + 6) % 7));
+const nthOf = (s: string) => { const k = Math.ceil(ud(s).getUTCDate() / 7); return k >= 5 ? -1 : k; };
+function repDays(e: any): number[] { const a = Array.isArray(e.days) ? e.days.map(Number).filter((n: number) => n >= 0 && n <= 6 && n % 1 === 0) : []; return a.length ? [...new Set<number>(a)].sort((x, y) => x - y) : [wdOf(e.date)]; }
+function repNth(e: any): number[] { const a = Array.isArray(e.nth) ? e.nth.map(Number).filter((n: number) => n === -1 || (n >= 1 && n <= 4 && n % 1 === 0)) : []; return a.length ? [...new Set<number>(a)] : [nthOf(e.date)]; }
+function hit(e: any, d: string) {
+  const r = e.repeat, wd = wdOf(d);
+  if (r === "day") return true;
+  if (r === "weekday") return wd >= 1 && wd <= 5;
+  if (r === "week" || r === "2week") { if (!repDays(e).includes(wd)) return false; return r === "week" || Math.round((ud(mondayOf(d)).getTime() - ud(mondayOf(e.date)).getTime()) / 6048e5) % 2 === 0; }
+  if (r === "mweek") { if (wd !== wdOf(e.date)) return false; const n = repNth(e), dd = ud(d).getUTCDate(); return n.includes(Math.ceil(dd / 7)) || (n.includes(-1) && dd + 7 > dimOf(d)); }
+  return false;
+}
+// Google counts the start as the first instance, so start on the first day the rule really hits.
+function firstOcc(e: any): string { if (!e.repeat || !DAYR.has(e.repeat)) return e.date; let d = e.date; for (let i = 0; i < 400; i++) { if (hit(e, d)) return d; d = addDay(d, 1); } return e.date; }
+function rruleFreq(e: any): string {
+  const by = (a: number[]) => "BYDAY=" + a.map((n) => DOW[n]).join(",");
+  const hasDays = Array.isArray(e.days) && e.days.length > 0;
+  switch (e.repeat) {
+    case "day": return "FREQ=DAILY";
+    case "weekday": return "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR";
+    case "week": return "FREQ=WEEKLY" + (hasDays ? ";" + by(repDays(e)) : "");
+    case "2week": return "FREQ=WEEKLY;INTERVAL=2" + (hasDays ? ";" + by(repDays(e)) + ";WKST=MO" : "");
+    case "month": return "FREQ=MONTHLY";
+    case "mweek": return "FREQ=MONTHLY;BYDAY=" + repNth(e).map((n) => n + DOW[wdOf(e.date)]).join(",");
+    default: return "";
+  }
+}
+
 function eventBody(d: Doc) {
-  const e = d.data || {};
+  const e0 = d.data || {};
+  const e = { ...e0, date: firstOcc(e0) };
   const timed = !e.allDay && okTime(e.start);
   const b: any = {
     summary: String(e.title || "Meeting").slice(0, 200),
@@ -48,7 +85,7 @@ function eventBody(d: Doc) {
     b.start = { date: e.date };
     b.end = { date: addDay(e.date, 1) };
   }
-  const freq = e.repeat === "week" ? "FREQ=WEEKLY" : e.repeat === "2week" ? "FREQ=WEEKLY;INTERVAL=2" : e.repeat === "month" ? "FREQ=MONTHLY" : "";
+  const freq = rruleFreq(e);
   if (freq) {
     let r = "RRULE:" + freq;
     if (okDate(e.until)) r += ";UNTIL=" + (timed ? addDay(e.until, 1).replace(/-/g, "") + "T045959Z" : e.until.replace(/-/g, ""));

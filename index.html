@@ -20,7 +20,7 @@ document.querySelectorAll('meta[name="apple-mobile-web-app-status-bar-style"]').
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=46"></script>
+<script src="ascend-cloud.js?v=47"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -5717,7 +5717,7 @@ html[data-asc-theme=paper] #htd .g{box-shadow:0 1px 2px rgba(0,0,0,.05)}
 <button type="button" class="opt" data-theme-opt="paper" role="radio"><span class="sw sw-p"></span>Paper <small>light, forest green</small></button>
 <p class="lmn">Your pick follows you to every device signed in to HQ.</p></div></div>
 <div id="fullbar"><button type="button" id="fbHome">‹ Home</button><span>Dashboard</span></div>
-<div id="bld">v Dec 28 · v46</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
+<div id="bld">v Dec 28 · v47</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
 <div id="qlt" role="status" aria-live="polite"><span id="qltx"></span><button type="button" id="qlu" hidden>Undo</button></div>
 <script>(window.__asc=window.__asc||{}).training=function(document,window,location,history,localStorage,claude,addEventListener,removeEventListener){{
 {
@@ -6675,15 +6675,39 @@ const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const pd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||"");return m?new Date(+m[1],+m[2]-1,+m[3],12):null};
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
 const addM=(s,n)=>{const d=pd(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return iso(d)};
+/* repeat rules: "" none, day, weekday (Mon-Fri), week / 2week (on days [0=Sun..6=Sat], default the start day), month (same date), mweek (same weekday, nth [1-4, -1 = last], default the start's place) */
+const DAYR=new Set(["day","weekday","week","2week","mweek"]);
+const dim=x=>new Date(x.getFullYear(),x.getMonth()+1,0).getDate();
+const mondayOf=s=>{const x=pd(s);return addD(s,-((x.getDay()+6)%7))};
+function repDays(ev){const a=Array.isArray(ev.days)?ev.days.map(Number).filter(n=>n>=0&&n<=6&&n%1===0):[];return a.length?[...new Set(a)].sort((x,y)=>x-y):[pd(ev.date).getDay()]}
+const nthOf=s=>{const x=pd(s),k=Math.ceil(x.getDate()/7);return k>=5?-1:k};
+function repNth(ev){const a=Array.isArray(ev.nth)?ev.nth.map(Number).filter(n=>n===-1||(n>=1&&n<=4&&n%1===0)):[];return a.length?[...new Set(a)].sort((x,y)=>(x<0?9:x)-(y<0?9:y)):[nthOf(ev.date)]}
+function hit(ev,d){const r=ev.repeat,x=pd(d),wd=x.getDay();
+  if(r==="day")return true;if(r==="weekday")return wd>=1&&wd<=5;
+  if(r==="week"||r==="2week"){if(!repDays(ev).includes(wd))return false;return r==="week"||Math.round((pd(mondayOf(d))-pd(mondayOf(ev.date)))/6048e5)%2===0}
+  if(r==="mweek"){if(wd!==pd(ev.date).getDay())return false;const n=repNth(ev),k=Math.ceil(x.getDate()/7);return n.includes(k)||(n.includes(-1)&&x.getDate()+7>dim(x))}
+  return false}
+function firstOcc(ev){if(!ev||!ev.repeat||!DAYR.has(ev.repeat)||!pd(ev.date))return ev&&ev.date;let d=ev.date;for(let i=0;i<400;i++){if(hit(ev,d))return d;d=addD(d,1)}return ev.date}
 function occ(ev,from,to){if(!ev||!/^\d{4}-\d{2}-\d{2}$/.test(ev.date||""))return[];const out=[];
   if(!ev.repeat){if(ev.date>=from&&ev.date<=to)out.push(ev.date);return out}
-  const skip=new Set(Array.isArray(ev.skip)?ev.skip:[]),until=ev.until||"9999-12-31",step=ev.repeat==="week"?7:ev.repeat==="2week"?14:0;
-  let d=ev.date,i=0;while(d<=to&&d<=until&&i<1200){if(d>=from&&!skip.has(d))out.push(d);i++;d=step?addD(ev.date,step*i):addM(ev.date,i)}
+  const skip=new Set(Array.isArray(ev.skip)?ev.skip:[]),until=/^\d{4}-\d{2}-\d{2}$/.test(ev.until||"")?ev.until:"9999-12-31";
+  if(DAYR.has(ev.repeat)){let d=ev.date>from?ev.date:from,i=0;const end=to<until?to:until;while(d<=end&&i<4000){if(!skip.has(d)&&hit(ev,d))out.push(d);d=addD(d,1);i++}return out}
+  let d=ev.date,i=0;while(d<=to&&d<=until&&i<1200){if(d>=from&&!skip.has(d))out.push(d);i++;d=addM(ev.date,i)}
   return out}
+const WD=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],ORD={1:"1st",2:"2nd",3:"3rd",4:"4th","-1":"last"};
+const andJoin=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+function repDesc(ev){if(!ev||!ev.repeat)return"";const r=ev.repeat,wd=pd(ev.date)?pd(ev.date).getDay():1;let t;
+  const dl=()=>{const a=repDays(ev);if(a.length===1&&a[0]===wd)return"";const m=a.map(n=>(n+6)%7).sort((x,y)=>x-y).map(n=>(n+1)%7);
+    if(m.join()==="1,2,3,4,5")return" on weekdays";if(m.length>2&&m.every((n,i)=>i===0||n===m[i-1]+1))return" "+WD[m[0]].slice(0,3)+" to "+WD[m[m.length-1]].slice(0,3);return" on "+m.map(n=>WD[n].slice(0,3)).join(", ")};
+  if(r==="day")t="Every day";else if(r==="weekday")t="Every weekday";else if(r==="week")t="Every week"+dl();else if(r==="2week")t="Every 2 weeks"+dl();
+  else if(r==="mweek"){const n=repNth(ev),txt=andJoin(n.map(k=>ORD[k]));t=(txt.charAt(0).toUpperCase()+txt.slice(1))+" "+WD[wd]+" monthly"}
+  else t="Every month";
+  if(/^\d{4}-\d{2}-\d{2}$/.test(ev.until||""))t+=" until "+pd(ev.until).toLocaleDateString(undefined,{month:"short",day:"numeric"});
+  return t}
 function expand(list,from,to){const r=[];(list||[]).forEach(ev=>occ(ev,from,to).forEach(d=>r.push(Object.assign({},ev,{occ:d,key:ev.id+"@"+d}))));
   return r.sort((a,b)=>a.occ.localeCompare(b.occ)||(b.allDay?1:0)-(a.allDay?1:0)||String(a.start||"99").localeCompare(String(b.start||"99")))}
 const t12=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||"");if(!m)return"";let h=+m[1];const ap=h<12?"AM":"PM";h=h%12||12;return h+(m[2]==="00"?"":":"+m[2])+" "+ap};
-window.__ascCalLib={iso,pd,addD,addM,occ,expand,t12};
+window.__ascCalLib={iso,pd,addD,addM,occ,expand,t12,hit,firstOcc,repDays,repNth,nthOf,repDesc,WD,ORD};
 })();</script>
 <script id="asc-cal-js">(window.__asc=window.__asc||{}).cal=function(document,window,location,history,localStorage,claude,addEventListener,removeEventListener){
 const L=window.__ascCalLib,$=id=>document.getElementById(id);
@@ -6691,7 +6715,14 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const TODAY=()=>L.iso(new Date());
 const KINDS=[["Client","#19e68c"],["Prospect","#4da3ff"],["COI","#b98cff"],["Team","#9a9aa3"],["Seminar","#ffb547"],["Personal","#ff7a9c"],["Training","#34e0c8"],["Other","#5c5c63"]];
 const KC=Object.fromEntries(KINDS);
-const REP=[["","Doesn't repeat"],["week","Every week"],["2week","Every 2 weeks"],["month","Every month"]];
+const REP=[["","Doesn't repeat"],["day","Every day"],["weekday","Every weekday (Mon to Fri)"],["week","Every week"],["2week","Every 2 weeks"],["month","Every month, same date"],["mweek","Every month, same weekday"]];
+const REPV=REP.map(r=>r[0]),DORD=[1,2,3,4,5,6,0];
+function rOptHtml(){if(!form)return"";const r=$("fR")?$("fR").value:"",dt=($("fD")&&$("fD").value)||form.occ,wd=L.pd(dt)?L.pd(dt).getDay():1;let h="";
+  if(r==="week"||r==="2week")h+='<p class="fl" style="margin-bottom:0">On</p><div class="chips" id="rDays" role="group" aria-label="Repeat on">'+DORD.map(n=>'<button type="button" data-rd="'+n+'" aria-pressed="'+form.days.includes(n)+'">'+L.WD[n].slice(0,3)+'</button>').join("")+'</div>';
+  if(r==="mweek")h+='<p class="fl" style="margin-bottom:0">Which '+esc(L.WD[wd])+'s</p><div class="chips" id="rNth" role="group" aria-label="Which weeks">'+[1,2,3,4,-1].map(n=>'<button type="button" data-rn="'+n+'" aria-pressed="'+form.nth.includes(n)+'">'+(n<0?"Last":L.ORD[n])+'</button>').join("")+'</div><p class="hint" style="margin:4px 0 0">Change the day above to change the weekday.</p>';
+  if(r)h+='<label class="fl">Ends (optional)<input id="fU" type="date" value="'+esc(form.until||"")+'"></label>';
+  return h}
+function rOptDraw(){const u=$("fU");if(u)form.until=u.value;const o=$("rOpt");if(o)o.innerHTML=rOptHtml()}
 const ST=[["set","On"],["done","Done"],["canceled","Canceled"],["noshow","No-show"]];
 const DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 let db=null,events=[],sel=TODAY(),view="list",month=sel.slice(0,7),form=null,pending=null,undoFn=null,toastT=0,dict=null,sample=null,micOn=false,micBase="",micUsed=false,recWant=null,loaded=false;
@@ -6726,7 +6757,7 @@ function head(){const d=L.pd(view==="month"?month+"-15":sel);$("ym").textContent
 function row(x){const c=KC[kindOf(x.kind)],dur=durOf(x),t=TODAY(),nowM=new Date().getHours()*60+new Date().getMinutes();
   const live=x.occ===t&&!x.allDay&&mins(x.start)!==null&&nowM>=mins(x.start)&&nowM<(mins(x.end)??mins(x.start)+30);
   const st=x.status&&x.status!=="set"?(ST.find(s=>s[0]===x.status)||[])[1]:"";
-  const sub=[kindOf(x.kind),x.where,x.repeat?(REP.find(r=>r[0]===x.repeat)||[])[1]:""].filter(Boolean).join(" · ");
+  const sub=[kindOf(x.kind),x.where,L.repDesc(x)].filter(Boolean).join(" · ");
   return'<button type="button" class="ev '+esc(x.status||"")+(live?" now":"")+'" style="--c:'+c+'" data-ev="'+esc(x.id)+'" data-occ="'+esc(x.occ)+'"><span class="tm">'+(x.allDay||!x.start?"All day":esc(L.t12(x.start)))+(dur?'<small>'+esc(durTxt(dur))+'</small>':'')+'</span><span class="tx"><b>'+esc(x.title||"Meeting")+'</b><small>'+esc(sub)+(x.note?' · '+esc(x.note):'')+'</small></span>'+(st?'<span class="st">'+esc(st)+'</span>':'<span></span>')+'</button>'}
 function listView(){const m=monday(sel),end=L.addD(m,27),occ=L.expand(events,m,end),t=TODAY();let h="";
   for(let i=0;i<28;i++){const d=L.addD(m,i),L2=occ.filter(x=>x.occ===d),inWeek=i<7;
@@ -6753,7 +6784,7 @@ function closeSheet(){$("sheet").classList.remove("on");document.body.classList.
 $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});
 function editForm(ev,occ,preset){const isNew=!ev;const e=ev?{...ev}:{title:"",kind:"Client",date:sel,start:"",end:"",allDay:false,where:"",note:"",repeat:"",status:"set",...(preset||{})};
   if(isNew&&!e.date)e.date=sel;
-  form={id:ev?ev.id:null,occ:occ||e.date,series:!!(ev&&ev.repeat),scope:"one",kind:kindOf(e.kind),status:e.status||"set",dur:durOf(e)};
+  form={id:ev?ev.id:null,occ:occ||e.date,series:!!(ev&&ev.repeat),scope:"one",kind:kindOf(e.kind),status:e.status||"set",dur:durOf(e),days:L.repDays({...e,days:e.repeat==="week"||e.repeat==="2week"?e.days:null,date:occ||e.date}),nth:L.repNth({...e,nth:e.repeat==="mweek"?e.nth:null,date:occ||e.date}),until:e.until||"",dT:!!(e.days&&e.days.length),nT:!!(e.nth&&e.nth.length)};
   const date=ev&&ev.repeat?(occ||e.date):e.date;
   openSheet('<h3>'+(isNew?"New meeting":"Meeting")+'</h3>'+
   (form.series?'<div class="chips" id="scope" role="group" aria-label="Change which"><button type="button" data-scope="one" aria-pressed="true">Just this one</button><button type="button" data-scope="all" aria-pressed="false">Every one</button></div>':'')+
@@ -6764,23 +6795,29 @@ function editForm(ev,occ,preset){const isNew=!ev;const e=ev?{...ev}:{title:"",ki
   '<div class="two"><label class="fl">Ends<input id="fE" type="time" value="'+esc(e.end||"")+'"'+(e.allDay?" disabled":"")+'></label><label class="ck" style="margin-top:30px"><input type="checkbox" id="fA"'+(e.allDay?" checked":"")+'>All day</label></div>'+
   '<label class="fl">Where<input id="fW" value="'+esc(e.where||"")+'" placeholder="Office, Zoom, a coffee shop" autocomplete="off"></label>'+
   '<label class="fl">Notes<textarea id="fN" placeholder="Anything to remember">'+esc(e.note||"")+'</textarea></label>'+
-  '<label class="fl">Repeats<select id="fR">'+REP.map(([v,l])=>'<option value="'+v+'"'+((e.repeat||"")===v?" selected":"")+'>'+l+'</option>').join("")+'</select></label>'+
+  '<label class="fl">Repeats<select id="fR">'+(REPV.includes(e.repeat||"")?"":'<option value="'+esc(e.repeat)+'" selected>Every month</option>')+REP.map(([v,l])=>'<option value="'+v+'"'+((e.repeat||"")===v?" selected":"")+'>'+l+'</option>').join("")+'</select></label><div id="rOpt"></div>'+
   (isNew?'':'<div class="chips" id="sts" role="group" aria-label="How it went" style="margin-top:14px">'+ST.map(([v,l])=>'<button type="button" data-st="'+v+'" aria-pressed="'+(form.status===v)+'">'+l+'</button>').join("")+'</div>'+
     '<div class="chips" style="margin-top:10px"><button type="button" data-shift="1">Move to tomorrow</button><button type="button" data-shift="7">Move a week</button></div>')+
   '<div class="acts"><button type="button" class="pri" id="fSave">Save</button><button type="button" class="ghost" id="fClose">Close</button></div>'+
   (isNew?'':'<div class="acts"><button type="button" class="danger" id="fDel">Delete</button></div>'));
+  rOptDraw();
   if(isNew)setTimeout(()=>{const t=$("fT");if(t&&!t.value)t.focus()},60)}
 function readForm(){const v=id=>($(id)?$(id).value:"").trim();const allDay=$("fA").checked;
   let start=allDay?"":v("fS"),end=allDay?"":v("fE");if(start&&(!end||mins(end)<=mins(start)))end=hm(mins(start)+(form.dur||30));if(end&&!start)end="";
-  return{title:v("fT")||"Meeting",kind:form.kind,date:v("fD")||form.occ,start,end,allDay,where:v("fW"),note:v("fN"),repeat:$("fR").value,status:form.status}}
+  const repeat=$("fR").value,date=v("fD")||form.occ,wd=L.pd(date)?L.pd(date).getDay():-1;
+  let days,nth,until=repeat&&/^\d{4}-\d{2}-\d{2}$/.test(v("fU"))?v("fU"):undefined;
+  if(repeat==="week"||repeat==="2week"){const a=[...new Set(form.days)].sort((x,y)=>x-y);if(a.length&&!(a.length===1&&a[0]===wd))days=a}
+  if(repeat==="mweek")nth=form.nth.length?[...form.nth]:[L.nthOf(date)];
+  return{title:v("fT")||"Meeting",kind:form.kind,date,start,end,allDay,where:v("fW"),note:v("fN"),repeat,days,nth,until,status:form.status}}
 async function saveForm(){const f=readForm();if(!/^\d{4}-\d{2}-\d{2}$/.test(f.date)){toast("Pick a day.");return}
+  if(f.until&&f.until<f.date){toast("The end date is before the first day.");return}
   const now=new Date().toISOString();
-  if(!form.id){const id=uid();if(await put(id,{...f,skip:[],via:"tap",createdAt:now})){closeSheet();jump(f.date);toast("Added.",()=>del(id))}return}
+  if(!form.id){const id=uid(),nf={...f,date:L.firstOcc(f)};if(await put(id,{...nf,skip:[],via:"tap",createdAt:now})){closeSheet();jump(nf.date);toast("Added.",()=>del(id))}return}
   const old=byId(form.id);if(!old){closeSheet();return}
   if(form.series&&form.scope==="one"){const id=uid(),skip=[...new Set([...(old.skip||[]),form.occ])];
-    if(await put(id,{...f,repeat:"",skip:[],via:"tap",from:old.id,createdAt:now})&&await put(old.id,{...strip(old),skip})){closeSheet();toast("Changed this one.",async()=>{await del(id);await put(old.id,strip(old))})}return}
+    if(await put(id,{...f,repeat:"",days:undefined,nth:undefined,until:undefined,skip:[],via:"tap",from:old.id,createdAt:now})&&await put(old.id,{...strip(old),skip})){closeSheet();toast("Changed this one.",async()=>{await del(id);await put(old.id,strip(old))})}return}
   let date=f.date;if(form.series){const shift=Math.round((L.pd(f.date)-L.pd(form.occ))/864e5);date=L.addD(old.date,shift)}
-  const nd={...strip(old),...f,date};if(await put(old.id,nd)){closeSheet();toast("Saved.",()=>put(old.id,strip(old)))}}
+  const nd={...strip(old),...f,date};nd.date=L.firstOcc(nd);if(await put(old.id,nd)){closeSheet();toast("Saved.",()=>put(old.id,strip(old)))}}
 async function delForm(){const old=byId(form.id);if(!old){closeSheet();return}
   if(form.series&&form.scope==="one"){const skip=[...new Set([...(old.skip||[]),form.occ])];if(await put(old.id,{...strip(old),skip})){closeSheet();toast("Removed this one.",()=>put(old.id,strip(old)))}return}
   if(await del(old.id)){closeSheet();toast("Deleted.",()=>put(old.id,strip(old)))}}
@@ -6817,8 +6854,8 @@ async function parse(txt){const t=TODAY(),list=L.expand(events,L.addD(t,-7),L.ad
       "His meetings in the window (key | date | start-end | title | kind | repeats):\n"+(list.map(x=>x.key+" | "+x.occ+" | "+(x.allDay?"all day":(x.start||"")+"-"+(x.end||""))+" | "+(x.title||"")+" | "+(x.kind||"")+" | "+(x.repeat||"no")).join("\n")||"(none)")+
       "\n\nWork out the one change he wants. action is one of: add (a new meeting), move (new day or time for an existing one), edit (change its title, length, place, kind or note), remove (delete or cancel it), done (mark it happened), unclear. "+
       "For move, edit, remove and done, key is the key of the one meeting he means, copied exactly from the list; if more than one could fit, action is unclear. "+
-      "event holds the fields of the meeting after the change: title (short; keep initials as he says them; never add a client's full name), date YYYY-MM-DD, start and end as 24-hour HH:MM (end = start + length; 30 minutes if no length given; both empty if no time given), allDay true only with no time, kind one of Client, Prospect, COI, Team, Seminar, Personal, Training, Other, where, note, repeat one of \"\", week, 2week, month. For move and edit include only the fields that change. "+
-      "If he names no day, use today. Read weekday names as the next one after today. say is one short line for him, like \"Add JD review, Thu Dec 17, 2 to 2:45 PM\"."+"\nReturn JSON only: {\"action\":\"\",\"key\":\"\",\"say\":\"\",\"event\":{\"title\":\"\",\"date\":\"\",\"start\":\"\",\"end\":\"\",\"allDay\":false,\"kind\":\"\",\"where\":\"\",\"note\":\"\",\"repeat\":\"\"}}");
+      "event holds the fields of the meeting after the change: title (short; keep initials as he says them; never add a client's full name), date YYYY-MM-DD, start and end as 24-hour HH:MM (end = start + length; 30 minutes if no length given; both empty if no time given), allDay true only with no time, kind one of Client, Prospect, COI, Team, Seminar, Personal, Training, Other, where, note, repeat one of \"\", day, weekday (Mon to Fri), week, 2week, month (same date each month), mweek (same weekday each month, like the 2nd Monday); days only for week or 2week on more than one weekday, as numbers 0=Sun to 6=Sat (Mon to Thu is [1,2,3,4]); nth only for mweek, a list of 1, 2, 3, 4 or -1 for the last one (2nd and 4th Monday is [2,4], with date on a Monday); until YYYY-MM-DD only if he says when it stops. For move and edit include only the fields that change. "+
+      "If he names no day, use today. Read weekday names as the next one after today. say is one short line for him, like \"Add JD review, Thu Dec 17, 2 to 2:45 PM\"."+"\nReturn JSON only: {\"action\":\"\",\"key\":\"\",\"say\":\"\",\"event\":{\"title\":\"\",\"date\":\"\",\"start\":\"\",\"end\":\"\",\"allDay\":false,\"kind\":\"\",\"where\":\"\",\"note\":\"\",\"repeat\":\"\",\"days\":[],\"nth\":[],\"until\":\"\"}}");
     if(r&&r.action)return r}catch(e){}}
   return localParse(txt)}
 function evTxt(e){return(e.title||"Meeting")+" · "+fmtDay(e.date)+(e.allDay||!e.start?" · all day":" · "+L.t12(e.start)+(e.end?" to "+L.t12(e.end):""))}
@@ -6827,9 +6864,13 @@ async function tell(txt){txt=String(txt||"").trim();if(!txt)return;$("prev").inn
   if(!r||r.action==="unclear"||!r.action){pending=null;$("prev").innerHTML='<span class="k">Not sure which</span><small>'+esc(r&&r.say||"I couldn't tell what to change. Tap the meeting to change it, or say it with the day and time.")+'</small><div class="row"><button type="button" class="ghost" data-pv="x">OK</button></div>';return}
   const ok=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||""),tm=v=>/^\d{2}:\d{2}$/.test(v||"")?v:"";
   const E=r.event||{};
-  if(r.action==="add"){const e={title:String(E.title||"Meeting").slice(0,120),date:ok(E.date)?E.date:TODAY(),start:tm(E.start),end:tm(E.end),kind:kindOf(E.kind),where:String(E.where||"").slice(0,120),note:String(E.note||"").slice(0,400),repeat:["week","2week","month"].includes(E.repeat)?E.repeat:"",status:"set"};
+  if(r.action==="add"){const e={title:String(E.title||"Meeting").slice(0,120),date:ok(E.date)?E.date:TODAY(),start:tm(E.start),end:tm(E.end),kind:kindOf(E.kind),where:String(E.where||"").slice(0,120),note:String(E.note||"").slice(0,400),repeat:REPV.includes(E.repeat)?E.repeat:"",status:"set"};
+    if((e.repeat==="week"||e.repeat==="2week")&&Array.isArray(E.days)){const a=[...new Set(E.days.map(Number).filter(n=>n>=0&&n<=6&&n%1===0))].sort((x,y)=>x-y);if(a.length)e.days=a}
+    if(e.repeat==="mweek"){const a=Array.isArray(E.nth)?[...new Set(E.nth.map(Number).filter(n=>n===-1||(n>=1&&n<=4&&n%1===0)))]:[];e.nth=a.length?a:[L.nthOf(e.date)]}
+    if(e.repeat&&ok(E.until)&&E.until>=e.date)e.until=E.until;
+    e.date=L.firstOcc(e);
     e.allDay=!e.start;if(e.start&&!e.end)e.end=hm(mins(e.start)+30);
-    pending={action:"add",e,txt};$("prev").innerHTML='<span class="k">Add</span><b>'+esc(e.title)+'</b><small>'+esc(evTxt(e).split(" · ").slice(1).join(" · ")+(e.repeat?" · "+REP.find(x=>x[0]===e.repeat)[1].toLowerCase():"")+" · "+e.kind)+(r.guess?" · no day heard, so "+esc(fmtDay(e.date)):"")+'</small><div class="row"><button type="button" class="pri" data-pv="ok">Add it</button><button type="button" class="ghost" data-pv="edit">Edit</button><button type="button" class="ghost" data-pv="x">Cancel</button></div>';return}
+    pending={action:"add",e,txt};$("prev").innerHTML='<span class="k">Add</span><b>'+esc(e.title)+'</b><small>'+esc(evTxt(e).split(" · ").slice(1).join(" · ")+(e.repeat?" · "+L.repDesc(e).toLowerCase():"")+" · "+e.kind)+(r.guess?" · no day heard, so "+esc(fmtDay(e.date)):"")+'</small><div class="row"><button type="button" class="pri" data-pv="ok">Add it</button><button type="button" class="ghost" data-pv="edit">Edit</button><button type="button" class="ghost" data-pv="x">Cancel</button></div>';return}
   const [id,occ]=String(r.key||"").split("@"),old=byId(id);
   if(!old){pending=null;$("prev").innerHTML='<span class="k">Not found</span><small>I couldn\'t find that meeting. Tap it to change it.</small><div class="row"><button type="button" class="ghost" data-pv="x">OK</button></div>';return}
   const patch={};["title","where","note"].forEach(k=>{if(typeof E[k]==="string"&&E[k].trim())patch[k]=E[k].trim().slice(0,400)});
@@ -6845,7 +6886,7 @@ async function applyPending(){const p=pending;pending=null;$("prev").innerHTML="
   const old=byId(p.id);if(!old)return;
   if(p.action==="remove"&&!old.repeat){if(await del(old.id)){$("tx").value="";toast("Removed.",()=>put(old.id,strip(old)))}return}
   if(p.action==="remove"&&old.repeat){const skip=[...new Set([...(old.skip||[]),p.occ])];if(await put(old.id,{...strip(old),skip})){$("tx").value="";toast("Removed that one.",()=>put(old.id,strip(old)))}return}
-  if(old.repeat){const id=uid(),skip=[...new Set([...(old.skip||[]),p.occ])],copy={...strip(old),date:p.occ,repeat:"",skip:[],from:old.id,...p.patch,via:"words",createdAt:now};
+  if(old.repeat){const id=uid(),skip=[...new Set([...(old.skip||[]),p.occ])],copy={...strip(old),date:p.occ,repeat:"",days:undefined,nth:undefined,until:undefined,skip:[],from:old.id,...p.patch,via:"words",createdAt:now};
     if(await put(id,copy)&&await put(old.id,{...strip(old),skip})){$("tx").value="";jump(copy.date);toast("Changed that one.",async()=>{await del(id);await put(old.id,strip(old))})}return}
   const nd={...strip(old),...p.patch};if(await put(old.id,nd)){$("tx").value="";if(p.patch.date)jump(p.patch.date);toast("Saved.",()=>put(old.id,strip(old)))}}
 
@@ -6864,8 +6905,10 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   if(D.scope){form.scope=D.scope;$("scope").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.scope===form.scope)));return}
   if(D.kind){form.kind=D.kind;$("kinds").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.kind===form.kind)));return}
   if(D.dur){form.dur=+D.dur;$("durs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.dur===D.dur)));const s=$("fS").value;if(s)$("fE").value=hm(mins(s)+form.dur);return}
+  if(D.rd!==undefined){const n=+D.rd,i=form.days.indexOf(n);if(i<0)form.days.push(n);else if(form.days.length>1)form.days.splice(i,1);form.dT=true;rOptDraw();return}
+  if(D.rn!==undefined){const n=+D.rn,i=form.nth.indexOf(n);if(i<0)form.nth.push(n);else if(form.nth.length>1)form.nth.splice(i,1);form.nT=true;rOptDraw();return}
   if(D.st){form.status=D.st;$("sts").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.st===form.status)));return}
-  if(D.shift){const d=$("fD");d.value=L.addD(d.value||form.occ,+D.shift);toast("Day set to "+fmtDay(d.value)+". Tap Save.");return}
+  if(D.shift){const d=$("fD");d.value=L.addD(d.value||form.occ,+D.shift);rDate();toast("Day set to "+fmtDay(d.value)+". Tap Save.");return}
   if(b.id==="fSave"){saveForm();return}
   if(b.id==="fClose"){closeSheet();return}
   if(b.id==="fDel"){if(b.dataset.sure){delForm();return}b.dataset.sure="1";b.textContent=form.series&&form.scope==="one"?"Tap again to remove this one":"Tap again to delete";return}
@@ -6873,7 +6916,9 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
 document.addEventListener("input",e=>{const t=e.target;if(!form)return;
   if(t.id==="fS"&&t.value){const d=form.dur||durOf({start:t.value,end:$("fE").value})||30;$("fE").value=hm(mins(t.value)+d)}
   if(t.id==="fE"){const d=durOf({start:$("fS").value,end:t.value});form.dur=d;$("durs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(+x.dataset.dur===d)))}});
-document.addEventListener("change",e=>{if(e.target.id==="fA"){const on=e.target.checked;$("fS").disabled=on;$("fE").disabled=on}});
+function rDate(){if(!form)return;const d=$("fD")&&$("fD").value;if(!L.pd(d))return;if(!form.dT)form.days=[L.pd(d).getDay()];if(!form.nT)form.nth=[L.nthOf(d)];rOptDraw()}
+document.addEventListener("change",e=>{if(e.target.id==="fA"){const on=e.target.checked;$("fS").disabled=on;$("fE").disabled=on}
+  if(!form)return;if(e.target.id==="fR")rOptDraw();if(e.target.id==="fD")rDate();if(e.target.id==="fU")form.until=e.target.value});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("sheet").classList.contains("on"))closeSheet()});
 $("mic").addEventListener("click",()=>{if(!dict)return;if(micOn){dict.stop().catch(()=>{});return}micUsed=true;dict.start().catch(err=>{if(err&&err.code==="not_granted")$("mic").hidden=true})});
 addEventListener("hashchange",()=>{const m=/^#rec-([\w-]+)$/.exec(location.hash);if(m){recWant=m[1];recGo()}});
@@ -8191,6 +8236,6 @@ Promise.resolve(W.claude&&W.claude.use?W.claude.use("db"):null).then(db=>{if(!db
   try{sub(q||col)}catch(e){sub(col)}}).catch(()=>{loaded=true;renderAll()});
 })();</script>
 
-<script src="ascend-assist.js?v=46"></script>
+<script src="ascend-assist.js?v=47"></script>
 </body>
 </html>
