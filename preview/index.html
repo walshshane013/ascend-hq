@@ -20,7 +20,7 @@ document.querySelectorAll('meta[name="apple-mobile-web-app-status-bar-style"]').
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="../vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=49"></script>
+<script src="ascend-cloud.js?v=50"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -5717,7 +5717,7 @@ html[data-asc-theme=paper] #htd .g{box-shadow:0 1px 2px rgba(0,0,0,.05)}
 <button type="button" class="opt" data-theme-opt="paper" role="radio"><span class="sw sw-p"></span>Paper <small>light, forest green</small></button>
 <p class="lmn">Your pick follows you to every device signed in to HQ.</p></div></div>
 <div id="fullbar"><button type="button" id="fbHome">‹ Home</button><span>Dashboard</span></div>
-<div id="bld">v Dec 28 · v49 preview</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
+<div id="bld">v Dec 28 · v50 preview</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
 <div id="qlt" role="status" aria-live="polite"><span id="qltx"></span><button type="button" id="qlu" hidden>Undo</button></div>
 <script>(window.__asc=window.__asc||{}).training=function(document,window,location,history,localStorage,claude,addEventListener,removeEventListener){{
 {
@@ -6606,6 +6606,7 @@ main{padding-bottom:120px}
 .mdc .ghost{min-height:38px;font-size:14px}
 .pane .tg{margin-top:10px}
 .opt2{display:block;width:100%;text-align:left;margin-top:8px;min-height:56px;background:var(--pn);border:1px solid var(--line)}.opt2 b{display:block}.opt2 small{display:block;color:var(--mute);font-weight:500;font-size:13px}
+.tyr{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px}.tyr input[type=color]{width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:12px;background:none}.tyr input:not([type]){min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--x262624,#262624);color:var(--ink);font:400 16px/1.2 -apple-system,system-ui,sans-serif;width:100%;box-sizing:border-box}.tyr .ghost,.tyr .pri{min-height:44px}.tyx{width:1px}
 .wnav{display:flex;align-items:center;gap:8px;margin-top:12px}.wnav b{flex:1;text-align:center;font-size:16px}.wnav button{min-height:38px;padding:0 12px}
 </style><div class="app-body">
 <header class="top"><div class="wrap">
@@ -6713,8 +6714,19 @@ window.__ascCalLib={iso,pd,addD,addM,occ,expand,t12,hit,firstOcc,repDays,repNth,
 const L=window.__ascCalLib,$=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const TODAY=()=>L.iso(new Date());
-const KINDS=[["Client","#19e68c"],["Prospect","#4da3ff"],["COI","#b98cff"],["Team","#9a9aa3"],["Seminar","#ffb547"],["Personal","#ff7a9c"],["Training","#34e0c8"],["Other","#5c5c63"]];
-const KC=Object.fromEntries(KINDS);
+/* meeting types: [id, color, name]. Events keep the id; renaming changes only the name. His edits live in apps/cal/settings/kinds {list:[{id,name,c}]}. */
+const KDEF=[["Client","#19e68c"],["Prospect","#4da3ff"],["COI","#b98cff"],["Team","#9a9aa3"],["Seminar","#ffb547"],["Personal","#ff7a9c"],["Training","#34e0c8"],["Other","#5c5c63"]];
+let KINDS=KDEF.map(([k,c])=>[k,c,k]),KC={},KN={};
+const KPAL=["#ff5a5f","#ffd23f","#3ddc97","#5b8cff","#c77dff","#ff8c42","#00c2d1","#e0e0e6"];
+function kSet(list){const out=[],seen=new Set();(Array.isArray(list)?list:[]).forEach(x=>{const id=String(x&&x.id||"").trim().slice(0,40);if(!id||seen.has(id))return;seen.add(id);out.push([id,/^#[0-9a-f]{6}$/i.test(x.c||"")?x.c:"#5c5c63",String(x.name||id).trim().slice(0,30)||id])});
+  if(!out.length)KDEF.forEach(([k,c])=>{out.push([k,c,k]);seen.add(k)});if(!seen.has("Other"))out.push(["Other","#5c5c63","Other"]);
+  KINDS=out;KC=Object.fromEntries(out.map(x=>[x[0],x[1]]));KN=Object.fromEntries(out.map(x=>[x[0],x[2]]))}
+kSet(KDEF.map(([k,c])=>({id:k,c,name:k})));
+const kname=k=>KN[kindOf(k)]||kindOf(k);
+const kFrom=v=>{if(KC[v])return v;const l=String(v||"").trim().toLowerCase();const f=KINDS.find(x=>x[2].toLowerCase()===l||x[0].toLowerCase()===l);return f?f[0]:"Other"};
+function kChips(sel,attr){return KINDS.map(([k,c,n])=>'<button type="button" data-'+attr+'="'+esc(k)+'" aria-pressed="'+(sel===k)+'" style="--c:'+c+'"><span class="d"></span>'+esc(n)+'</button>').join("")+'<button type="button" data-tynew="'+attr+'">+ Type</button>'}
+async function kSave(list){if(!db){toast("Open Ascend HQ in Claude to save.");return false}try{await db.doc("settings/kinds").set({list:list.map(([id,c,name])=>({id,c,name})),updatedAt:new Date().toISOString()});kSet(list.map(([id,c,name])=>({id,c,name})));return true}catch(e){toast("Couldn't save. Try again.");return false}}
+function kUid(name){let b=String(name).trim().slice(0,30)||"Type",id=b,i=2;while(KC[id])id=b+" "+(i++);return id}
 const REP=[["","Doesn't repeat"],["day","Every day"],["weekday","Every weekday (Mon to Fri)"],["week","Every week"],["2week","Every 2 weeks"],["month","Every month, same date"],["mweek","Every month, same weekday"]];
 const REPV=REP.map(r=>r[0]),DORD=[1,2,3,4,5,6,0];
 function rOptHtml(){if(!form)return"";const r=$("fR")?$("fR").value:"",dt=($("fD")&&$("fD").value)||form.occ,wd=L.pd(dt)?L.pd(dt).getDay():1;let h="";
@@ -6757,7 +6769,7 @@ function head(){const d=L.pd(view==="month"?month+"-15":sel);$("ym").textContent
 function row(x){const c=KC[kindOf(x.kind)],dur=durOf(x),t=TODAY(),nowM=new Date().getHours()*60+new Date().getMinutes();
   const live=x.occ===t&&!x.allDay&&mins(x.start)!==null&&nowM>=mins(x.start)&&nowM<(mins(x.end)??mins(x.start)+30);
   const st=x.status&&x.status!=="set"?(ST.find(s=>s[0]===x.status)||[])[1]:"";
-  const sub=[kindOf(x.kind),x.where,L.repDesc(x)].filter(Boolean).join(" · ");
+  const sub=[kname(x.kind),x.where,L.repDesc(x)].filter(Boolean).join(" · ");
   return'<button type="button" class="ev '+esc(x.status||"")+(live?" now":"")+'" style="--c:'+c+'" data-ev="'+esc(x.id)+'" data-occ="'+esc(x.occ)+'"><span class="tm">'+(x.allDay||!x.start?"All day":esc(L.t12(x.start)))+(dur?'<small>'+esc(durTxt(dur))+'</small>':'')+'</span><span class="tx"><b>'+esc(x.title||"Meeting")+'</b><small>'+esc(sub)+(x.note?' · '+esc(x.note):'')+'</small></span>'+(st?'<span class="st">'+esc(st)+'</span>':'<span></span>')+'</button>'}
 function listView(){const m=monday(sel),end=L.addD(m,27),occ=L.expand(events,m,end),t=TODAY();let h="";
   for(let i=0;i<28;i++){const d=L.addD(m,i),L2=occ.filter(x=>x.occ===d),inWeek=i<7;
@@ -6767,7 +6779,8 @@ function listView(){const m=monday(sel),end=L.addD(m,27),occ=L.expand(events,m,e
     h+=L2.length?L2.map(row).join(""):'<p class="free">Nothing set</p>';
     if(i===6)h+='<h2 class="dh" style="margin-top:26px"><span>Next 3 weeks</span><em></em></h2>'}
   if(!occ.some(x=>x.occ>=m&&x.occ<=L.addD(m,6))&&!events.length)h='<p class="hint" style="margin-top:20px">'+(loaded?"No meetings yet. Type one above, tap the mic, or tap +.":db?"Loading…":"Open Ascend HQ in Claude to load your calendar.")+'</p>'+h;
-  h+='<p class="hint" style="margin-top:24px">Only you see this calendar. Use initials for clients. You can also add, move or cancel meetings from the Tell HQ box or + Log.</p>';
+  h+='<p class="hint" style="margin-top:24px"><button type="button" class="ghost" data-tyed="1" style="min-height:36px">Edit meeting types</button></p>';
+  h+='<p class="hint" style="margin-top:12px">Only you see this calendar. Use initials for clients. You can also add, move or cancel meetings from the Tell HQ box or + Log.</p>';
   return h}
 function monthView(){const f=month+"-01",d0=L.pd(f),start=L.addD(f,-((d0.getDay()+6)%7)),occ=L.expand(events,start,L.addD(start,41)),t=TODAY();
   let h='<div class="mnav"><button type="button" class="ghost" data-mo="-1" aria-label="Previous month">‹</button><b>'+esc(d0.toLocaleDateString(undefined,{month:"long",year:"numeric"}))+'</b><button type="button" class="ghost" data-mo="1" aria-label="Next month">›</button></div><div class="mo">'+["M","T","W","T","F","S","S"].map(x=>'<span class="h">'+x+'</span>').join("");
@@ -6789,7 +6802,7 @@ function editForm(ev,occ,preset){const isNew=!ev;const e=ev?{...ev}:{title:"",ki
   openSheet('<h3>'+(isNew?"New meeting":"Meeting")+'</h3>'+
   (form.series?'<div class="chips" id="scope" role="group" aria-label="Change which"><button type="button" data-scope="one" aria-pressed="true">Just this one</button><button type="button" data-scope="all" aria-pressed="false">Every one</button></div>':'')+
   '<label class="fl">What<input id="fT" value="'+esc(e.title)+'" placeholder="JD annual review" autocomplete="off"></label><p class="hint" style="margin:4px 0 0">Initials only for clients.</p>'+
-  '<div class="chips" id="kinds" role="group" aria-label="Kind">'+KINDS.map(([k,c])=>'<button type="button" data-kind="'+k+'" aria-pressed="'+(form.kind===k)+'" style="--c:'+c+'"><span class="d"></span>'+k+'</button>').join("")+'</div>'+
+  '<div class="chips" id="kinds" role="group" aria-label="Kind">'+kChips(form.kind,"kind")+'</div><div id="tyN-kind"></div>'+
   '<div class="two"><label class="fl">Day<input id="fD" type="date" value="'+esc(date)+'"></label><label class="fl">Start<input id="fS" type="time" value="'+esc(e.start||"")+'"'+(e.allDay?" disabled":"")+'></label></div>'+
   '<div class="chips" id="durs" role="group" aria-label="Length">'+[15,30,45,60,90].map(n=>'<button type="button" data-dur="'+n+'" aria-pressed="'+(form.dur===n)+'">'+durTxt(n)+'</button>').join("")+'</div>'+
   '<div class="two"><label class="fl">Ends<input id="fE" type="time" value="'+esc(e.end||"")+'"'+(e.allDay?" disabled":"")+'></label><label class="ck" style="margin-top:30px"><input type="checkbox" id="fA"'+(e.allDay?" checked":"")+'>All day</label></div>'+
@@ -6854,7 +6867,7 @@ async function parse(txt){const t=TODAY(),list=L.expand(events,L.addD(t,-7),L.ad
       "His meetings in the window (key | date | start-end | title | kind | repeats):\n"+(list.map(x=>x.key+" | "+x.occ+" | "+(x.allDay?"all day":(x.start||"")+"-"+(x.end||""))+" | "+(x.title||"")+" | "+(x.kind||"")+" | "+(x.repeat||"no")).join("\n")||"(none)")+
       "\n\nWork out the one change he wants. action is one of: add (a new meeting), move (new day or time for an existing one), edit (change its title, length, place, kind or note), remove (delete or cancel it), done (mark it happened), unclear. "+
       "For move, edit, remove and done, key is the key of the one meeting he means, copied exactly from the list; if more than one could fit, action is unclear. "+
-      "event holds the fields of the meeting after the change: title (short; keep initials as he says them; never add a client's full name), date YYYY-MM-DD, start and end as 24-hour HH:MM (end = start + length; 30 minutes if no length given; both empty if no time given), allDay true only with no time, kind one of Client, Prospect, COI, Team, Seminar, Personal, Training, Other, where, note, repeat one of \"\", day, weekday (Mon to Fri), week, 2week, month (same date each month), mweek (same weekday each month, like the 2nd Monday); days only for week or 2week on more than one weekday, as numbers 0=Sun to 6=Sat (Mon to Thu is [1,2,3,4]); nth only for mweek, a list of 1, 2, 3, 4 or -1 for the last one (2nd and 4th Monday is [2,4], with date on a Monday); until YYYY-MM-DD only if he says when it stops. For move and edit include only the fields that change. "+
+      "event holds the fields of the meeting after the change: title (short; keep initials as he says them; never add a client's full name), date YYYY-MM-DD, start and end as 24-hour HH:MM (end = start + length; 30 minutes if no length given; both empty if no time given), allDay true only with no time, kind one of "+KINDS.map(x=>x[2]).join(", ")+", where, note, repeat one of \"\", day, weekday (Mon to Fri), week, 2week, month (same date each month), mweek (same weekday each month, like the 2nd Monday); days only for week or 2week on more than one weekday, as numbers 0=Sun to 6=Sat (Mon to Thu is [1,2,3,4]); nth only for mweek, a list of 1, 2, 3, 4 or -1 for the last one (2nd and 4th Monday is [2,4], with date on a Monday); until YYYY-MM-DD only if he says when it stops. For move and edit include only the fields that change. "+
       "If he names no day, use today. Read weekday names as the next one after today. say is one short line for him, like \"Add JD review, Thu Dec 17, 2 to 2:45 PM\"."+"\nReturn JSON only: {\"action\":\"\",\"key\":\"\",\"say\":\"\",\"event\":{\"title\":\"\",\"date\":\"\",\"start\":\"\",\"end\":\"\",\"allDay\":false,\"kind\":\"\",\"where\":\"\",\"note\":\"\",\"repeat\":\"\",\"days\":[],\"nth\":[],\"until\":\"\"}}");
     if(r&&r.action)return r}catch(e){}}
   return localParse(txt)}
@@ -6864,17 +6877,17 @@ async function tell(txt){txt=String(txt||"").trim();if(!txt)return;$("prev").inn
   if(!r||r.action==="unclear"||!r.action){pending=null;$("prev").innerHTML='<span class="k">Not sure which</span><small>'+esc(r&&r.say||"I couldn't tell what to change. Tap the meeting to change it, or say it with the day and time.")+'</small><div class="row"><button type="button" class="ghost" data-pv="x">OK</button></div>';return}
   const ok=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||""),tm=v=>/^\d{2}:\d{2}$/.test(v||"")?v:"";
   const E=r.event||{};
-  if(r.action==="add"){const e={title:String(E.title||"Meeting").slice(0,120),date:ok(E.date)?E.date:TODAY(),start:tm(E.start),end:tm(E.end),kind:kindOf(E.kind),where:String(E.where||"").slice(0,120),note:String(E.note||"").slice(0,400),repeat:REPV.includes(E.repeat)?E.repeat:"",status:"set"};
+  if(r.action==="add"){const e={title:String(E.title||"Meeting").slice(0,120),date:ok(E.date)?E.date:TODAY(),start:tm(E.start),end:tm(E.end),kind:kFrom(E.kind),where:String(E.where||"").slice(0,120),note:String(E.note||"").slice(0,400),repeat:REPV.includes(E.repeat)?E.repeat:"",status:"set"};
     if((e.repeat==="week"||e.repeat==="2week")&&Array.isArray(E.days)){const a=[...new Set(E.days.map(Number).filter(n=>n>=0&&n<=6&&n%1===0))].sort((x,y)=>x-y);if(a.length)e.days=a}
     if(e.repeat==="mweek"){const a=Array.isArray(E.nth)?[...new Set(E.nth.map(Number).filter(n=>n===-1||(n>=1&&n<=4&&n%1===0)))]:[];e.nth=a.length?a:[L.nthOf(e.date)]}
     if(e.repeat&&ok(E.until)&&E.until>=e.date)e.until=E.until;
     e.date=L.firstOcc(e);
     e.allDay=!e.start;if(e.start&&!e.end)e.end=hm(mins(e.start)+30);
-    pending={action:"add",e,txt};$("prev").innerHTML='<span class="k">Add</span><b>'+esc(e.title)+'</b><small>'+esc(evTxt(e).split(" · ").slice(1).join(" · ")+(e.repeat?" · "+L.repDesc(e).toLowerCase():"")+" · "+e.kind)+(r.guess?" · no day heard, so "+esc(fmtDay(e.date)):"")+'</small><div class="row"><button type="button" class="pri" data-pv="ok">Add it</button><button type="button" class="ghost" data-pv="edit">Edit</button><button type="button" class="ghost" data-pv="x">Cancel</button></div>';return}
+    pending={action:"add",e,txt};$("prev").innerHTML='<span class="k">Add</span><b>'+esc(e.title)+'</b><small>'+esc(evTxt(e).split(" · ").slice(1).join(" · ")+(e.repeat?" · "+L.repDesc(e).toLowerCase():"")+" · "+kname(e.kind))+(r.guess?" · no day heard, so "+esc(fmtDay(e.date)):"")+'</small><div class="row"><button type="button" class="pri" data-pv="ok">Add it</button><button type="button" class="ghost" data-pv="edit">Edit</button><button type="button" class="ghost" data-pv="x">Cancel</button></div>';return}
   const [id,occ]=String(r.key||"").split("@"),old=byId(id);
   if(!old){pending=null;$("prev").innerHTML='<span class="k">Not found</span><small>I couldn\'t find that meeting. Tap it to change it.</small><div class="row"><button type="button" class="ghost" data-pv="x">OK</button></div>';return}
   const patch={};["title","where","note"].forEach(k=>{if(typeof E[k]==="string"&&E[k].trim())patch[k]=E[k].trim().slice(0,400)});
-  if(ok(E.date))patch.date=E.date;if(tm(E.start))patch.start=E.start;if(tm(E.end))patch.end=E.end;if(E.kind&&KC[E.kind])patch.kind=E.kind;
+  if(ok(E.date))patch.date=E.date;if(tm(E.start))patch.start=E.start;if(tm(E.end))patch.end=E.end;if(E.kind&&kFrom(E.kind)!=="Other"||E.kind==="Other")patch.kind=kFrom(E.kind);
   if(patch.start&&!patch.end){const d=durOf(old)||30;patch.end=hm(mins(patch.start)+d)}
   if(r.action==="remove")patch.status="canceled";if(r.action==="done")patch.status="done";
   const after={...old,...patch,date:patch.date||occ||old.date};
@@ -6974,7 +6987,7 @@ function weekView(){const m=monday(sel),t=TODAY(),days=Array.from({length:7},(_,
   const ad=occ.filter(x=>x.allDay||mins(x.start)===null).map(x=>({col:x.occ,t:x.title||"Meeting",c:kcol(x.kind),at:'data-ev="'+esc(x.id)+'" data-occ="'+esc(x.occ)+'"'}));
   return nav+grid(cols,it,ad,"ev:")+'<p class="hint" style="margin-top:10px">Tap an empty time to add a meeting there. Tap a meeting to change it.</p>'}
 const mHours=m=>(m.blocks||[]).reduce((a,b)=>a+Math.max(0,(mins(b.end)||0)-(mins(b.start)||0)),0)/60;
-function modelsView(){let h='<div class="mdh"><b>Model weeks</b><button type="button" class="pri" data-mnew="1">+ New</button></div><p class="hint" style="margin:2px 0 10px">Build your ideal week from blocks. Nothing goes on your calendar until you tap Put on my calendar.</p>';
+function modelsView(){let h='<div class="mdh"><b>Model weeks</b><span><button type="button" class="ghost" data-tyed="1">Types</button> <button type="button" class="pri" data-mnew="1">+ New</button></span></div><p class="hint" style="margin:2px 0 10px">Build your ideal week from blocks. Nothing goes on your calendar until you tap Put on my calendar.</p>';
   if(!models.length)h+='<p class="hint" style="margin-top:14px">No model weeks yet. Tap + New, then tap the empty grid to add blocks like Prospecting calls, Client meetings or Gym.</p>';
   h+=models.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(m=>'<div class="mdc"><button type="button" class="mdo" data-medit="'+esc(m.id)+'"><b>'+esc(m.name||"Model week")+'</b><small>'+(m.blocks||[]).length+' blocks · '+(Math.round(mHours(m)*10)/10)+' hrs a week'+'</small></button><button type="button" class="ghost" data-mapply="'+esc(m.id)+'">Put on my calendar</button></div>').join("");
   return h}
@@ -6988,7 +7001,7 @@ function mDraw(){const cols=DN7.map((d,i)=>({k:String(i),a:d,full:["Monday","Tue
     (M.isNew?'':'<div class="acts"><button type="button" class="ghost" data-mapply="'+esc(M.id)+'">Put on my calendar</button><button type="button" class="ghost" data-mdup="1">Copy</button><button type="button" class="danger" data-mdel="1">Delete</button></div>'))}
 function bForm(b){M.name=($("mN")||{}).value||M.name;M.blk=b?{...b,days:[b.d]}:null;const x=b||{title:"",kind:"Other",start:"09:00",end:"10:00",d:0};const days=M.blk?M.blk.days:[x.d];M.bf={kind:kindOf(x.kind),days:[...days],rep:x.rep||"week",nth:Array.isArray(x.nth)&&x.nth.length?[...x.nth]:[2]};
   openSheet('<h3>'+(b?"Block":"New block")+'</h3><label class="fl">What<input id="bT" value="'+esc(x.title)+'" placeholder="Prospecting calls" autocomplete="off"></label>'+
-    '<div class="chips" id="bK">'+KINDS.map(([k,c])=>'<button type="button" data-bk="'+k+'" aria-pressed="'+(M.bf.kind===k)+'" style="--c:'+c+'"><span class="d"></span>'+k+'</button>').join("")+'</div>'+
+    '<div class="chips" id="bK">'+kChips(M.bf.kind,"bk")+'</div><div id="tyN-bk"></div>'+
     '<div class="two"><label class="fl">Start<input id="bS" type="time" step="900" value="'+esc(x.start)+'"></label><label class="fl">End<input id="bE" type="time" step="900" value="'+esc(x.end)+'"></label></div>'+
     '<p class="fl" style="margin-bottom:0">'+(b?"Also put it on":"Days")+'</p><div class="chips" id="bD">'+DN7.map((d,i)=>'<button type="button" data-bd="'+i+'" aria-pressed="'+M.bf.days.includes(i)+'">'+d+'</button>').join("")+'<button type="button" data-bd="wk">Mon to Fri</button><button type="button" data-bd="all">Every day</button></div>'+
     '<p class="fl" style="margin-bottom:0">Repeats</p><div class="chips" id="bR">'+BREP.map(([v,l])=>'<button type="button" data-br="'+v+'" aria-pressed="'+(M.bf.rep===v)+'">'+l+'</button>').join("")+'</div><div id="bN">'+bNth()+'</div>'+
@@ -7056,6 +7069,28 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");c
   const c=e.target.closest("[data-slot]");if(!c)return;const r=c.getBoundingClientRect(),y=e.clientY-r.top,mm=Math.max(H0*60,Math.min(H1*60-30,H0*60+Math.floor(y/PX*2)*30)),k=c.dataset.slot;
   if(k.startsWith("ev:")){editForm(null,null,{date:k.slice(3),start:hm(mm),end:hm(mm+60),allDay:false});return}
   if(k.startsWith("m:")&&M){M.name=($("mN")||{}).value||M.name;bForm(null);M.bf.days=[+k.slice(2)];$("bS").value=hm(mm);$("bE").value=hm(mm+60);$("bD").querySelectorAll("button[data-bd]").forEach(x=>{if(x.dataset.bd!=="wk")x.setAttribute("aria-pressed",String(M.bf.days.includes(+x.dataset.bd)))})}});
+/* ---- meeting types editor ---- */
+let TY=null;
+function tyOpen(){TY=KINDS.map(x=>[...x]);tyDraw()}
+function tyDraw(){openSheet('<h3>Meeting types</h3><p class="hint" style="margin:4px 0 6px">Tap a color to change it. Meetings keep their type when you rename it.</p>'+
+  TY.map(([id,c,n],i)=>'<div class="tyr"><input type="color" data-tyc="'+i+'" value="'+esc(c)+'" aria-label="Color for '+esc(n)+'"><input data-tyn="'+i+'" value="'+esc(n)+'" maxlength="30" aria-label="Name"'+(id==="Other"?' readonly':'')+'>'+(id==="Other"?'<span class="tyx"></span>':'<button type="button" class="ghost" data-tydel="'+i+'" aria-label="Remove '+esc(n)+'">Remove</button>')+'</div>').join("")+
+  '<div class="acts"><button type="button" class="ghost" data-tyadd="1">+ Add a type</button></div><p class="hint" style="margin:6px 0 0">A removed type\'s meetings show as Other.</p>'+
+  '<div class="acts"><button type="button" class="pri" data-tysave="1">Save</button><button type="button" class="ghost" data-tyclose="1">Close</button></div>')}
+function tyRead(){document.querySelectorAll("[data-tyn]").forEach(x=>{const i=+x.dataset.tyn;if(TY[i])TY[i][2]=x.value.trim().slice(0,30)||TY[i][0]});document.querySelectorAll("[data-tyc]").forEach(x=>{const i=+x.dataset.tyc;if(TY[i])TY[i][1]=x.value})}
+document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const D=b.dataset;
+  if(D.tyed){tyOpen();return}
+  if(D.tyadd&&TY){tyRead();const n="New type",id=(()=>{let x=n,i=2;while(TY.some(t=>t[0]===x))x=n+" "+(i++);return x})();TY.splice(Math.max(0,TY.length-1),0,[id,KPAL[TY.length%KPAL.length],id]);TY.__new=(TY.__new||[]).concat(id);tyDraw();setTimeout(()=>{const l=document.querySelectorAll("[data-tyn]");const el=l[Math.max(0,TY.length-2)];if(el){el.focus();el.select()}},50);return}
+  if(D.tydel!==undefined&&TY){tyRead();TY.splice(+D.tydel,1);tyDraw();return}
+  if(D.tyclose){TY=null;closeSheet();return}
+  if(D.tysave&&TY){tyRead();const fresh=new Set(TY.__new||[]),used=new Set();const list=TY.map(([id,c,n])=>{let nid=id;if(fresh.has(id)){nid=n;let i=2;while(used.has(nid)||(KC[nid]&&!fresh.has(nid)))nid=n+" "+(i++)}used.add(nid);return[nid,c,n]});
+    if(await kSave(list)){TY=null;closeSheet();render();toast("Types saved.")}return}
+  if(D.tynew){const box=$("tyN-"+D.tynew);if(!box)return;box.innerHTML='<div class="tyr" style="margin-top:8px"><input type="color" id="tyNc" value="'+KPAL[KINDS.length%KPAL.length]+'" aria-label="Color"><input id="tyNn" placeholder="Name, like Gym or Family" maxlength="30" aria-label="New type name"><button type="button" class="pri" data-tyok="'+D.tynew+'">Add</button></div>';setTimeout(()=>{const x=$("tyNn");if(x)x.focus()},40);return}
+  if(D.tyok){const nm=(($("tyNn")||{}).value||"").trim().slice(0,30);if(!nm){toast("Give the type a name.");return}const id=kUid(nm),col=($("tyNc")||{}).value||"#5c5c63",list=KINDS.map(x=>[...x]);list.splice(list.length-1,0,[id,col,nm]);
+    if(!(await kSave(list)))return;const grp=D.tyok==="kind"?$("kinds"):$("bK");
+    if(D.tyok==="kind"&&form){form.kind=id;if(grp)grp.innerHTML=kChips(id,"kind")}else if(M&&M.bf){M.bf.kind=id;if(grp)grp.innerHTML=kChips(id,"bk")}
+    const box=$("tyN-"+D.tyok);if(box)box.innerHTML="";toast("Added "+nm+".");return}
+});
+Promise.resolve(claude&&claude.use?claude.use("db"):null).then(d=>{if(d&&d.doc)try{d.doc("settings/kinds").onSnapshot(s=>{const v=s&&s.exists?s.data():null;if(v&&Array.isArray(v.list)){kSet(v.list);render()}},()=>{})}catch(e){}}).catch(()=>{});
 Promise.resolve(claude&&claude.use?claude.use("db"):null).then(d=>{if(d&&d.collection)d.collection("models").onSnapshot(s=>{models=s.docs.map(x=>({id:x.id,...x.data()}));if(view==="models")render()},()=>{})}).catch(()=>{});
 /* ---- boot ---- */
 render();
@@ -8257,6 +8292,6 @@ Promise.resolve(W.claude&&W.claude.use?W.claude.use("db"):null).then(db=>{if(!db
   try{sub(q||col)}catch(e){sub(col)}}).catch(()=>{loaded=true;renderAll()});
 })();</script>
 
-<script src="ascend-assist.js?v=49"></script>
+<script src="ascend-assist.js?v=50"></script>
 </body>
 </html>
