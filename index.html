@@ -20,7 +20,7 @@ document.querySelectorAll('meta[name="apple-mobile-web-app-status-bar-style"]').
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=54"></script>
+<script src="ascend-cloud.js?v=55"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -5717,7 +5717,7 @@ html[data-asc-theme=paper] #htd .g{box-shadow:0 1px 2px rgba(0,0,0,.05)}
 <button type="button" class="opt" data-theme-opt="paper" role="radio"><span class="sw sw-p"></span>Paper <small>light, forest green</small></button>
 <p class="lmn">Your pick follows you to every device signed in to HQ.</p></div></div>
 <div id="fullbar"><button type="button" id="fbHome">‹ Home</button><span>Dashboard</span></div>
-<div id="bld">v Dec 28 · v54</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
+<div id="bld">v Dec 29 · v55</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
 <div id="qlt" role="status" aria-live="polite"><span id="qltx"></span><button type="button" id="qlu" hidden>Undo</button></div>
 <script>(window.__asc=window.__asc||{}).training=function(document,window,location,history,localStorage,claude,addEventListener,removeEventListener){{
 {
@@ -7871,9 +7871,387 @@ const docs=s=>s.docs.map(d=>({id:d.id,...d.data()}));
 })();
 setInterval(()=>{if(!document.hidden&&!$("sheet").classList.contains("on"))render()},60000);
 };</script>
+<template id="tpl-partners"><style>:host{display:block}
+/* Partners (Dec 29, his ask): the AUM Partner Tracker inside HQ. Which money managers and strategies hold
+   how much, in what accounts, and whether each strategy is beating the benchmark he picks for it. */
+:host{color-scheme:var(--xcs,dark);--bg:var(--x262624,#262624);--pn:var(--x333331,#333331);--pn2:var(--x3a3a38,#3a3a38);--ink:var(--xf5f5f7,#f5f5f7);--mute:var(--x9d9c98,#9d9c98);--line:var(--x444442,#444442);--ac:var(--x19e68c,#19e68c);--warn:var(--xffb547,#ffb547);--bad:var(--xff5a5f,#ff5a5f)}
+*{box-sizing:border-box;min-width:0}
+.app-body{margin:0;min-height:100vh;min-height:100dvh;display:flow-root;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow-x:clip}
+.app-body.sheet-open{overflow:hidden}
+h1,h2,h3{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1}
+p{margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border-radius:12px;border:0;cursor:pointer;padding:0 14px;font-weight:600;background:var(--pn2);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.pri{background:var(--ac);color:var(--x000000,#000000)}.ghost{background:transparent;border:1px solid var(--line)}.danger{background:transparent;color:var(--bad);border:1px solid var(--line)}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px)}
+.n{font-variant-numeric:tabular-nums}
+.top{padding:max(18px,env(safe-area-inset-top)) 0 12px}
+.r1{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.r1 small{color:var(--mute);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.r1 h1{font-size:30px;font-weight:800;margin-top:2px}
+.r1 .add{min-width:44px;font-size:22px;padding:0 14px}
+.stats{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin-top:14px}
+.stats div{background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.stats b{display:block;font:700 20px/1.15 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em}
+.stats small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.src{color:var(--mute);font-size:12px;margin-top:8px}
+.flags{margin-top:12px;background:var(--pn);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.flags.badc{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+.flags h3{font-size:16px}
+.flags p{color:var(--mute);font-size:14px;margin-top:4px}
+.flags ul{list-style:none;margin:8px 0 0;padding:0}
+.flags li button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;gap:10px;width:100%;padding:8px 0;border-top:1px solid var(--line);cursor:pointer;font-size:15px}
+.flags li button:focus-visible{outline:2px solid var(--ac);border-radius:8px}
+.seg{display:flex;gap:4px;background:var(--pn);border:1px solid var(--line);border-radius:12px;padding:3px;margin-top:14px}
+.seg button{flex:1;min-height:38px;padding:0 8px;font-size:15px;background:transparent;color:var(--mute);border-radius:9px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--x000000,#000000)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chips button{min-height:36px;padding:0 12px;border-radius:99px;font-size:14px;font-weight:500;background:var(--pn);border:1px solid var(--line)}
+.chips button[aria-pressed=true]{background:var(--pn2);border-color:var(--ink)}
+main{padding-bottom:150px}
+.grp{margin-top:18px}
+.grp>h2{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);display:flex;justify-content:space-between;gap:8px;margin:0 2px 6px}
+.grp>h2 span{text-transform:none;letter-spacing:0;color:var(--ink)}
+.card{all:unset;box-sizing:border-box;display:block;width:100%;background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.card:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.card .t{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.card .t b{font-weight:650;font-size:16px}
+.card .t span{font-weight:650;white-space:nowrap}
+.card .s{color:var(--mute);font-size:13px;margin-top:2px}
+.card .tr{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;min-height:24px;padding:0 9px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
+.pill.bad{background:color-mix(in srgb,var(--bad) 20%,transparent);color:var(--bad)}
+.pill.ok{background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ac)}
+.pill.wait{background:var(--pn2);color:var(--mute)}
+.st{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;margin-left:6px;vertical-align:1px}
+.st.Keep{background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}
+.st.Watch{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.st.Replace{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.bar{height:6px;border-radius:3px;background:var(--pn2);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);border-radius:3px}
+.mute{color:var(--mute)}.bd{color:var(--bad)}.okc{color:var(--ac)}
+.empty{color:var(--mute);text-align:center;padding:30px 10px}
+.foot{margin-top:22px;color:var(--mute);font-size:13px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.foot button{min-height:38px;font-size:14px}
+.sheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.pane{width:min(640px,100%);max-height:92vh;max-height:92dvh;overflow:auto;background:var(--pn);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;padding:16px max(4vw,16px) max(18px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.pane::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.22);margin:-6px auto 12px}
+.pane h3{font-size:22px}
+.pane .sub{color:var(--mute);font-size:14px;margin-top:4px}
+.fl{display:block;margin-top:12px;font-size:13px;color:var(--mute);font-weight:600}
+.fl input,.fl textarea,.fl select{display:block;width:100%;margin-top:4px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:10px 12px;color:var(--ink);font-weight:400;-webkit-appearance:none;appearance:none}
+.fl textarea{min-height:70px;resize:vertical}
+.fl .hint{display:block;font-weight:400;margin-top:4px;font-size:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.opt button{min-height:36px;padding:0 12px;border-radius:99px;font-size:14px;font-weight:500;background:var(--bg);border:1px solid var(--line)}
+.opt button[aria-pressed=true]{background:var(--ink);color:var(--x000000,#000000);border-color:var(--ink)}
+.idea{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.idea button{min-height:32px;padding:0 10px;border-radius:99px;font-size:13px;font-weight:500;background:transparent;border:1px dashed var(--line);color:var(--mute)}
+.acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}.acts button{flex:1 1 40%}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.cmp div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.cmp b{display:block;font:700 24px/1.1 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif}
+.cmp small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.verdict{margin-top:10px;font-size:15px}
+.rows{list-style:none;margin:8px 0 0;padding:0}
+.rows li{border-top:1px solid var(--line)}
+.rows li>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;padding:10px 2px;cursor:pointer}
+.rows li>button:focus-visible{outline:2px solid var(--ac);border-radius:8px}
+.rows small{display:block;color:var(--mute);font-size:13px}
+.rows .r{text-align:right}
+.qrow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 2px;border-top:1px solid var(--line);font-size:15px}
+.qrow button{min-height:36px;min-width:36px;padding:0 8px;background:transparent;color:var(--mute);font-size:18px}
+.sec{margin-top:18px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.err{color:var(--bad);font-size:14px;margin-top:8px;min-height:1em}
+#toast{position:fixed;left:50%;bottom:calc(var(--abh,70px) + 26px);transform:translate(-50%,40px);opacity:0;pointer-events:none;transition:.2s;z-index:40;background:var(--pn2);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 28px);font-size:14px}
+#toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+#toast button{min-height:34px;font-size:14px;color:var(--ac);background:transparent}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style><div class="app-body">
+<header class="top"><div class="wrap">
+  <div class="r1"><div><small>AUM partner tracker</small><h1>Partners</h1></div><button type="button" class="add pri" id="addB" aria-label="Add a strategy, account or manager">+</button></div>
+  <div id="head"></div>
+</div></header>
+<main class="wrap" id="view"><p class="empty">Opening your partners…</p></main>
+<div class="sheet" id="sheet"><div class="pane" id="pane" role="dialog" aria-modal="true" aria-label="Partners"></div></div>
+<div id="toast" role="status" aria-live="polite"><span id="tt"></span><button type="button" id="undo" hidden>Undo</button></div>
+</div></template>
+<script id="asc-partners-js">(window.__asc=window.__asc||{}).partners=function(document,window,location,history,localStorage,claude,addEventListener,removeEventListener){
+/* Partners (Dec 29, his ask): the AUM Partner Tracker, moved in from his Claude Sheet.
+   Data: apps/partners/managers/<id>   {name, contact, lastContact, notes, order}
+         apps/partners/strategies/<id> {name, managerId, status Keep|Watch|Replace, ticker, benchmark, benchmarkName,
+                                        since, risk, assetClass, fee, notes, returns:{"2027-Q1":{r,b}}, order}
+         apps/partners/accounts/<id>   {strategyId, type, aum, buyDate, buyAmount, client (initials), account, notes, order}
+         apps/partners/prices/<SYM>    {sym, d:[days], c:[closes, dividend-adjusted], src, name, lastDate, updatedAt}  (edge fn ascend-prices)
+         apps/partners/settings/main   {flagGap}   apps/partners/settings/prices {at, ok, failed, by}
+   A strategy with a ticker is priced daily from each account's buy-in date and compared with its benchmark
+   over the same days. A model with no ticker gets quarterly returns typed in, compared with the benchmark's
+   quarters. It's flagged when it trails by more than flagGap points (0 = any amount). He picks every benchmark. */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const pad=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()),TODAY=()=>iso(new Date());
+const isDay=s=>/^\d{4}-\d\d-\d\d$/.test(String(s||""));
+const fmtDay=s=>{if(!isDay(s))return"";const[y,m,d]=s.split("-");return MON[+m-1]+" "+(+d)+", "+y};
+const num=v=>{if(typeof v==="number"&&isFinite(v))return v;if(typeof v==="string"&&v.trim()!==""){const x=+v.replace(/[$,%\s]/g,"");if(isFinite(x))return x}return null};
+const money=v=>{v=+v||0;const a=Math.abs(v);return(v<0?"-":"")+"$"+(a>=1e6?(a/1e6).toFixed(2).replace(/0$/,"")+"M":a>=1e4?Math.round(a/1e3)+"K":Math.round(a).toLocaleString("en-US"))};
+const full=v=>"$"+Math.round(+v||0).toLocaleString("en-US");
+const pct=v=>v==null||!isFinite(v)?"–":(v>=0?"+":"−")+Math.abs(v*100).toFixed(1)+"%";
+const pts=v=>Math.abs(v*100).toFixed(1)+" pts";
+const SYMRX=/^\^?[A-Z0-9][A-Z0-9.\-=]{0,11}$/;
+const symOf=s=>String(s||"").trim().toUpperCase();
+const pid=s=>s.replace(/[^A-Za-z0-9._-]/g,"_");
+const TYPES=["Individual","Joint","IRA","Roth IRA","Rollover IRA","SEP IRA","Inherited IRA","Trust","401(k)","Other"];
+const RISK=["Conservative","Moderate","Growth","Aggressive"];
+const STAT=["Keep","Watch","Replace"];
+// Optional ideas only. He picks the benchmark; nothing is filled in until he taps one and saves.
+const IDEAS=[["SPY","S&P 500"],["IWF","US large growth"],["ACWI","Global stocks"],["AOA","80/20 mix"],["AOR","60/40 mix"],["AOM","40/60 mix"],["AGG","US bonds"]];
+const ACC=window.__ascAcc||{attr:(k,d)=>d?" open":"",open:(k,d)=>!!d,set(){}};
+let db=null,mgrs=[],strats=[],accts=[],PX={},sets={},pstat=null,got={m:false,s:false,a:false};
+let view="strategies",filt="all",undoFn=null,toastT=0,busy=false,editing=null;
+try{view=localStorage.getItem("view")||"strategies";filt=localStorage.getItem("filt")||"all"}catch(e){}
+const now=()=>new Date().toISOString();
+function toast(msg,undo){$("tt").textContent=msg;undoFn=undo||null;$("undo").hidden=!undo;$("toast").classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>{$("toast").classList.remove("on");undoFn=null},undo?8000:3500)}
+function openSheet(h,keep){const y=$("pane").scrollTop;$("pane").innerHTML=h;$("sheet").classList.add("on");document.body.classList.add("sheet-open");$("pane").scrollTop=keep?y:0}
+// Show a strategy once the save has reached the list (snapshots can land a moment after the write).
+function showStrat(id,n){n=n||0;if(strats.find(s=>s.id===id)){setTimeout(()=>stratSheet(id),60);return}if(n<20)setTimeout(()=>showStrat(id,n+1),100);else closeSheet()}
+function closeSheet(){$("sheet").classList.remove("on");document.body.classList.remove("sheet-open");editing=null;soon()}
+const err=m=>{const e=$("perr");if(e)e.textContent=m};
+
+/* ---------- prices ---------- */
+// first index with day >= x (or -1)
+function idxOnOrAfter(p,x){const d=p.d;let lo=0,hi=d.length;while(lo<hi){const m=(lo+hi)>>1;if(d[m]<x)lo=m+1;else hi=m}return lo<d.length?lo:-1}
+function idxOnOrBefore(p,x){const d=p.d;let lo=0,hi=d.length;while(lo<hi){const m=(lo+hi)>>1;if(d[m]<=x)lo=m+1;else hi=m}return lo-1}
+const px=s=>{const p=PX[pid(symOf(s))];return p&&Array.isArray(p.d)&&p.d.length?p:null};
+// Return from a start day to the latest close (or to an end day). Null when prices don't cover it.
+function retFrom(sym,from,to){const p=px(sym);if(!p||!isDay(from))return null;if(from<p.d[0])return null;
+  const i=idxOnOrAfter(p,from);if(i<0)return null;const j=to?idxOnOrBefore(p,to):p.d.length-1;if(j<i)return null;return p.c[j]/p.c[i]-1}
+const qEnd=q=>{const m=/^(\d{4})-Q([1-4])$/.exec(q);if(!m)return null;const y=+m[1],e=+m[2]*3;return y+"-"+pad(e)+"-"+pad(new Date(y,e,0).getDate())};
+const qPrevEnd=q=>{const m=/^(\d{4})-Q([1-4])$/.exec(q);if(!m)return null;const y=+m[1],s=(+m[2]-1)*3;return s===0?(y-1)+"-12-31":y+"-"+pad(s)+"-"+pad(new Date(y,s,0).getDate())};
+function qRet(sym,q){const p=px(sym);if(!p)return null;const a=qPrevEnd(q),b=qEnd(q);if(!a||!b||a<p.d[0]||b>p.d[p.d.length-1])return null;
+  const i=idxOnOrBefore(p,a),j=idxOnOrBefore(p,b);if(i<0||j<=i)return null;return p.c[j]/p.c[i]-1}
+const qLabel=q=>{const m=/^(\d{4})-Q([1-4])$/.exec(q);return m?"Q"+m[2]+" "+m[1]:q};
+const lastQ=()=>{const d=new Date();let y=d.getFullYear(),q=Math.floor(d.getMonth()/3);if(q===0){y--;q=4}return y+"-Q"+q};
+
+/* ---------- the numbers ---------- */
+const mgrOf=id=>mgrs.find(m=>m.id===id);
+const accOf=sid=>accts.filter(a=>a.strategyId===sid);
+const aumOf=sid=>accOf(sid).reduce((t,a)=>t+(num(a.aum)||0),0);
+const gapLimit=()=>{const g=num(sets.flagGap);return g==null?0:g/100};
+// Track one strategy. Returns {state:"bad"|"ok"|"wait", r, b, gap, since, basis, why, rows}
+function track(s){
+  const bm=symOf(s.benchmark),tk=symOf(s.ticker),A=accOf(s.id),bmName=s.benchmarkName||bm;
+  const out={state:"wait",r:null,b:null,gap:null,since:"",basis:"",why:"",rows:[],bm,bmName,tk};
+  if(!bm){out.why=tk?"Pick a benchmark to compare it with.":"Pick a benchmark, then add a ticker (fund or ETF) or quarterly returns (model).";return out}
+  if(!SYMRX.test(bm)){out.why="The benchmark should be a ticker, like the ones under Benchmark.";return out}
+  const failed=pstat&&pstat.failed||{};
+  if(tk){
+    if(failed[tk]){out.why="Couldn't find prices for "+tk+". Check the ticker.";return out}
+    if(failed[bm]){out.why="Couldn't find prices for "+bm+". Check the benchmark ticker.";return out}
+    if(!px(tk)||!px(bm)){out.why="Waiting for prices. They load within a minute of saving.";return out}
+    let wR=0,wB=0,W=0,first="";
+    for(const a of A){const st=isDay(a.buyDate)?a.buyDate:isDay(s.since)?s.since:"";if(!st)continue;
+      const r=retFrom(tk,st),b=retFrom(bm,st);const amt=num(a.buyAmount),w=amt||num(a.aum)||1;
+      out.rows.push({a,st,r,b,val:amt&&r!=null?amt*(1+r):null});
+      if(r==null||b==null)continue;wR+=w*r;wB+=w*b;W+=w;if(!first||st<first)first=st}
+    if(!A.length&&isDay(s.since)){const r=retFrom(tk,s.since),b=retFrom(bm,s.since);if(r!=null&&b!=null){wR=r;wB=b;W=1;first=s.since}}
+    if(W){out.r=wR/W;out.b=wB/W;out.since=first;out.basis=A.filter(a=>isDay(a.buyDate)).length>1?"buy-in, weighted by amount":"buy-in"}
+    else{const yr=new Date();yr.setFullYear(yr.getFullYear()-1);const f=iso(yr),r=retFrom(tk,f),b=retFrom(bm,f);
+      if(r==null||b==null){out.why="Add a buy-in date to start tracking.";return out}
+      out.r=r;out.b=b;out.since=f;out.basis="past year (no buy-in date yet)"}
+  }else{
+    const Q=Object.keys(s.returns||{}).filter(q=>/^\d{4}-Q[1-4]$/.test(q)).sort();
+    if(!Q.length){out.why="Add its quarterly return from the manager's report to start tracking.";return out}
+    let cr=1,cb=1,n=0,first="",miss=[];
+    for(const q of Q){const e=s.returns[q]||{},r=num(e.r);if(r==null)continue;let b=num(e.b);b=b!=null?b/100:qRet(bm,q);
+      out.rows.push({q,r:r/100,b});if(b==null){miss.push(qLabel(q));continue}cr*=1+r/100;cb*=1+b;n++;if(!first)first=q}
+    if(!n){out.why=miss.length?"No benchmark return for "+miss.join(", ")+" yet. Type it in, or wait for prices.":"Add a quarterly return to start tracking.";return out}
+    out.r=cr-1;out.b=cb-1;out.since=first;out.basis=n+(n===1?" quarter":" quarters")+(miss.length?" ("+miss.join(", ")+" left out, no benchmark yet)":"")}
+  out.gap=out.r-out.b;out.state=out.gap< -gapLimit()-1e-9?"bad":"ok";return out}
+const sinceText=t=>t.since?(/Q/.test(t.since)?"since "+qLabel(t.since):"since "+fmtDay(t.since)):"";
+function pill(t){if(t.state==="bad")return`<span class="pill bad">Trailing by ${pts(t.gap)}</span>`;
+  if(t.state==="ok")return`<span class="pill ok">${t.gap>=0?"Ahead by "+pts(t.gap):"Within "+pts(t.gap)}</span>`;return`<span class="pill wait">Not tracked yet</span>`}
+function trLine(t){if(t.state==="wait")return`<div class="tr"><span class="pill wait">Not tracked yet</span><span class="mute">${esc(t.why)}</span></div>`;
+  return`<div class="tr">${pill(t)}<span class="n">${pct(t.r)} vs ${esc(t.bmName)} ${pct(t.b)}</span><span class="mute">${esc(sinceText(t))}${t.basis&&/past year/.test(t.basis)?", past year":""}</span></div>`}
+
+/* ---------- render ---------- */
+function totals(){const tot=accts.reduce((t,a)=>t+(num(a.aum)||0),0);
+  const bym=mgrs.map(m=>({m,aum:strats.filter(s=>s.managerId===m.id).reduce((t,s)=>t+aumOf(s.id),0)})).sort((a,b)=>b.aum-a.aum);
+  return{tot,bym,top:bym[0]}}
+function render(){
+  if(!got.s||!got.a||!got.m)return;
+  const T=totals();const tracks=new Map(strats.map(s=>[s.id,track(s)]));
+  const bad=strats.filter(s=>tracks.get(s.id).state==="bad"),okc=strats.filter(s=>tracks.get(s.id).state==="ok").length,wait=strats.length-bad.length-okc;
+  let h=`<div class="stats"><div><b class="n">${money(T.tot)}</b><small>AUM in ${accts.length} accounts</small></div><div><b class="n">${strats.length}</b><small>strategies</small></div><div><b class="n">${T.top&&T.tot?Math.round(T.top.aum/T.tot*100)+"%":"–"}</b><small>${T.top?esc(T.top.m.name):"top manager"}</small></div></div>`;
+  h+=`<p class="src">Totals from this tracker. Your AUM card on OCI stays as it is.</p>`;
+  if(bad.length)h+=`<section class="flags badc"><h3>${bad.length} ${bad.length===1?"strategy is":"strategies are"} trailing ${bad.length===1?"its":"their"} benchmark</h3><ul>${bad.map(s=>{const t=tracks.get(s.id);return`<li><button type="button" data-a="open" data-id="${esc(s.id)}"><span>${esc(s.name)}</span><span class="bd n">−${pts(-t.gap)}</span></button></li>`}).join("")}</ul></section>`;
+  else if(okc)h+=`<section class="flags"><h3>Nothing is trailing</h3><p>${okc} tracked ${okc===1?"strategy is":"strategies are"} at or ahead of ${okc===1?"its":"their"} benchmark. ${wait} not tracked yet.</p></section>`;
+  else h+=`<section class="flags"><h3>Nothing is tracked yet</h3><p>Open a strategy to pick its benchmark, and add buy-in dates on its accounts. Funds and ETFs need their ticker; models get a quarterly return from the manager's report.</p></section>`;
+  h+=`<div class="seg" role="group" aria-label="View">${[["strategies","Strategies"],["managers","Managers"],["accounts","Accounts"]].map(([k,l])=>`<button type="button" data-v="${k}" aria-pressed="${view===k}">${l}</button>`).join("")}</div>`;
+  $("head").innerHTML=h;
+  let v="";
+  if(view==="strategies"){
+    v+=`<div class="chips" role="group" aria-label="Show">${[["all","All "+strats.length],["bad","Trailing "+bad.length],["ok","On track "+okc],["wait","Not tracked "+wait]].map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${filt===k}">${l}</button>`).join("")}</div>`;
+    const list=strats.filter(s=>filt==="all"||tracks.get(s.id).state===filt);
+    if(!list.length)v+=`<p class="empty">${filt==="bad"?"Nothing is trailing.":filt==="ok"?"No strategy is tracked yet.":"Every strategy is tracked."}</p>`;
+    for(const g of T.bym){const L=list.filter(s=>s.managerId===g.m.id).sort((a,b)=>aumOf(b.id)-aumOf(a.id));if(!L.length)continue;
+      v+=`<section class="grp"><h2>${esc(g.m.name)}<span class="n">${money(g.aum)}</span></h2>${L.map(s=>{const A=accOf(s.id);return`<button type="button" class="card" data-a="open" data-id="${esc(s.id)}"><div class="t"><b>${esc(s.name)}<span class="st ${esc(s.status||"Keep")}">${esc(s.status||"Keep")}</span></b><span class="n">${money(aumOf(s.id))}</span></div><div class="s">${A.length} ${A.length===1?"account":"accounts"}${s.ticker?" · "+esc(symOf(s.ticker)):" · no ticker"}</div>${trLine(tracks.get(s.id))}</button>`}).join("")}</section>`}
+    const orphan=list.filter(s=>!mgrOf(s.managerId));if(orphan.length)v+=`<section class="grp"><h2>No manager</h2>${orphan.map(s=>`<button type="button" class="card" data-a="open" data-id="${esc(s.id)}"><div class="t"><b>${esc(s.name)}</b><span>${money(aumOf(s.id))}</span></div>${trLine(tracks.get(s.id))}</button>`).join("")}</section>`;
+  }else if(view==="managers"){
+    v+=`<section class="grp">${T.bym.map(({m,aum})=>{const sh=T.tot?aum/T.tot:0,S=strats.filter(s=>s.managerId===m.id),n=S.reduce((t,s)=>t+accOf(s.id).length,0),tier=sh>=.25?"Core":sh>=.1?"Growing":"Emerging",b=S.filter(s=>tracks.get(s.id).state==="bad").length;
+      return`<button type="button" class="card" data-a="mgr" data-id="${esc(m.id)}"><div class="t"><b>${esc(m.name)}</b><span class="n">${money(aum)}</span></div><div class="s">${Math.round(sh*1000)/10}% of the book · ${tier} · ${n} ${n===1?"account":"accounts"} · ${S.length} ${S.length===1?"strategy":"strategies"}${b?` · <span class="bd">${b} trailing</span>`:""}</div>${m.contact||m.lastContact?`<div class="s">${esc(m.contact||"")}${m.contact&&m.lastContact?" · ":""}${m.lastContact?"last contact "+esc(fmtDay(m.lastContact)):""}</div>`:""}<div class="bar"><i style="width:${(sh*100).toFixed(1)}%"></i></div></button>`}).join("")}</section>`;
+  }else{
+    const byS=[...strats].sort((a,b)=>aumOf(b.id)-aumOf(a.id));
+    for(const s of byS){const A=accOf(s.id).sort((a,b)=>(num(b.aum)||0)-(num(a.aum)||0));if(!A.length)continue;
+      v+=`<section class="grp"><h2>${esc(s.name)}<span class="n">${money(aumOf(s.id))}</span></h2><ul class="rows">${A.map(a=>acRow(a,s)).join("")}</ul></section>`}
+    const lost=accts.filter(a=>!strats.find(s=>s.id===a.strategyId));if(lost.length)v+=`<section class="grp"><h2>No strategy</h2><ul class="rows">${lost.map(a=>acRow(a,null)).join("")}</ul></section>`;
+    if(!accts.length)v+=`<p class="empty">No accounts yet. Tap + to add one.</p>`;
+  }
+  const ps=pstat;const failed=ps&&ps.failed?Object.keys(ps.failed):[];
+  v+=`<div class="foot"><span>${ps&&ps.at?"Prices from Yahoo Finance, updated "+esc(new Date(ps.at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))+". Weekdays after the close.":"Prices load from Yahoo Finance once a strategy has a ticker or benchmark."}${failed.length?` <span class="bd">Couldn't price ${esc(failed.join(", "))}.</span>`:""}</span><button type="button" class="ghost" data-a="refresh">Refresh prices</button></div>`;
+  $("view").innerHTML=v}
+function acRow(a,s){const st=isDay(a.buyDate)?a.buyDate:"";const amt=num(a.buyAmount);
+  return`<li><button type="button" data-a="acct" data-id="${esc(a.id)}"><span><b>${esc(a.type||"Account")}</b>${a.client?" · "+esc(a.client):""}${a.account?" · "+esc(a.account):""}<small>${st?"Bought in "+esc(fmtDay(st))+(amt?" with "+full(amt):""):"No buy-in date yet"}</small></span><span class="r n"><b>${full(a.aum)}</b></span></button></li>`}
+
+/* ---------- sheets ---------- */
+const opts=(L,cur)=>L.map(x=>`<option${x===cur?" selected":""}>${esc(x)}</option>`).join("");
+function stratSheet(id,keep){const s=strats.find(x=>x.id===id);if(!s)return;editing={k:"s",id};const t=track(s),A=accOf(s.id),m=mgrOf(s.managerId);
+  let h=`<h3>${esc(s.name)}</h3><p class="sub">${m?esc(m.name)+" · ":""}${money(aumOf(s.id))} in ${A.length} ${A.length===1?"account":"accounts"}<span class="st ${esc(s.status||"Keep")}">${esc(s.status||"Keep")}</span></p>`;
+  if(t.state!=="wait"){h+=`<div class="cmp"><div><b class="n ${t.state==="bad"?"bd":"okc"}">${pct(t.r)}</b><small>${esc(s.ticker?symOf(s.ticker):"This strategy")}</small></div><div><b class="n">${pct(t.b)}</b><small>${esc(t.bmName)}${t.bmName!==t.bm?" ("+esc(t.bm)+")":""}</small></div></div>
+    <p class="verdict">${pill(t)} <span class="mute">${esc(sinceText(t))}, ${esc(t.basis)}.</span></p>`}
+  else h+=`<p class="verdict"><span class="pill wait">Not tracked yet</span> <span class="mute">${esc(t.why)}</span></p>`;
+  h+=`<div class="acts"><button type="button" class="pri" data-a="editS" data-id="${esc(s.id)}">Edit strategy</button><button type="button" class="ghost" data-a="newA" data-id="${esc(s.id)}">Add account</button></div>`;
+  if(!s.ticker){h+=`<p class="sec">Quarterly returns</p><p class="sub">From the manager's quarterly report. The benchmark's quarter fills in from prices if you leave it blank.</p>`;
+    const Q=Object.keys(s.returns||{}).sort().reverse();
+    h+=Q.length?Q.map(q=>{const e=s.returns[q]||{},b=num(e.b)!=null?num(e.b)/100:qRet(t.bm,q);return`<div class="qrow"><span>${esc(qLabel(q))}</span><span class="n">${pct(num(e.r)/100)} vs ${b==null?"–":pct(b)}${num(e.b)==null&&b!=null?' <small class="mute">auto</small>':""}</span><button type="button" data-a="delQ" data-id="${esc(s.id)}" data-q="${esc(q)}" aria-label="Remove ${esc(qLabel(q))}">×</button></div>`}).join(""):`<p class="mute" style="margin-top:8px">None yet.</p>`;
+    h+=`<div class="two"><label class="fl">Quarter<select id="qQ">${qChoices(s)}</select></label><label class="fl">Its return, %<input id="qR" inputmode="decimal" placeholder="2.4"></label></div><label class="fl">Benchmark return, % (optional)<input id="qB" inputmode="decimal" placeholder="Leave blank to use prices"></label><div class="acts"><button type="button" data-a="addQ" data-id="${esc(s.id)}">Save quarter</button></div>`}
+  h+=`<p class="sec">Accounts</p>`;
+  if(!A.length)h+=`<p class="mute" style="margin-top:8px">No accounts in this strategy.</p>`;
+  else{const R=new Map(t.rows.filter(x=>x.a).map(x=>[x.a.id,x]));h+=`<ul class="rows">${A.map(a=>{const x=R.get(a.id);const st=isDay(a.buyDate)?a.buyDate:"";const amt=num(a.buyAmount);
+    let right=`<b>${full(a.aum)}</b>`;if(x&&x.r!=null&&x.b!=null){const gap=x.r-x.b;right+=`<small class="${gap< -gapLimit()-1e-9?"bd":"okc"}">${pct(x.r)} vs ${pct(x.b)}</small>`;if(x.val)right+=`<small>about ${full(x.val)} now</small>`}
+    return`<li><button type="button" data-a="acct" data-id="${esc(a.id)}"><span><b>${esc(a.type||"Account")}</b>${a.client?" · "+esc(a.client):""}${a.account?" · "+esc(a.account):""}<small>${st?"Bought in "+esc(fmtDay(st))+(amt?" with "+full(amt):""):isDay(s.since)?"Tracked from "+esc(fmtDay(s.since)):"No buy-in date yet"}</small></span><span class="r n">${right}</span></button></li>`}).join("")}</ul>`}
+  if(s.notes)h+=`<p class="sec">Notes</p><p class="sub">${esc(s.notes)}</p>`;
+  h+=`<div class="acts"><button type="button" class="ghost" data-a="close">Close</button></div>`;openSheet(h,keep)}
+function qChoices(s){const L=[];const d=new Date();let y=d.getFullYear(),q=Math.floor(d.getMonth()/3);for(let i=0;i<12;i++){if(q===0){y--;q=4}L.push(y+"-Q"+q);q--}
+  return L.map((k,i)=>`<option value="${k}"${i===0?" selected":""}>${qLabel(k)}${s.returns&&s.returns[k]?" (saved)":""}</option>`).join("")}
+function editStrat(id){const s=id?strats.find(x=>x.id===id):null;editing={k:"es",id};const d=s||{status:"Keep"};
+  openSheet(`<h3>${s?"Edit strategy":"New strategy"}</h3>
+  <label class="fl">Name<input id="fN" value="${esc(d.name||"")}" autocomplete="off"></label>
+  <label class="fl">Manager<select id="fM">${mgrs.map(m=>`<option value="${esc(m.id)}"${m.id===d.managerId?" selected":""}>${esc(m.name)}</option>`).join("")}</select></label>
+  <div class="fl">Status<div class="opt" id="fS">${STAT.map(x=>`<button type="button" data-st="${x}" aria-pressed="${(d.status||"Keep")===x}">${x}</button>`).join("")}</div></div>
+  <label class="fl">Fund or ETF ticker<input id="fT" value="${esc(d.ticker||"")}" autocomplete="off" autocapitalize="characters" placeholder="XLV"><span class="hint">Priced daily from each buy-in date. Leave blank for a model; you'll add its quarterly returns instead.</span></label>
+  <label class="fl">Benchmark it's trying to beat<input id="fB" value="${esc(d.benchmark||"")}" autocomplete="off" autocapitalize="characters" placeholder="Ticker"><span class="hint">Your pick, as a ticker. Ideas if one fits, nothing is set until you save:</span></label>
+  <div class="idea">${IDEAS.map(([k,l])=>`<button type="button" data-idea="${k}" data-l="${esc(l)}">${k} · ${esc(l)}</button>`).join("")}</div>
+  <label class="fl">Benchmark name (optional)<input id="fBN" value="${esc(d.benchmarkName||"")}" autocomplete="off" placeholder="S&amp;P 500"></label>
+  <label class="fl">Track from (optional)<input id="fSi" type="date" value="${esc(isDay(d.since)?d.since:"")}"><span class="hint">Used for accounts with no buy-in date of their own.</span></label>
+  <div class="two"><label class="fl">Risk<select id="fR"><option value="">–</option>${opts(RISK,d.risk)}</select></label><label class="fl">Manager fee<input id="fF" value="${esc(d.fee||"")}" placeholder="0.35%"></label></div>
+  <label class="fl">Asset class<input id="fA" value="${esc(d.assetClass||"")}"></label>
+  <label class="fl">Notes<textarea id="fNo">${esc(d.notes||"")}</textarea></label>
+  <p class="err" id="perr"></p>
+  <div class="acts"><button type="button" class="pri" data-a="saveS" data-id="${esc(id||"")}">Save</button><button type="button" class="ghost" data-a="${s?"open":"close"}" data-id="${esc(id||"")}">Cancel</button></div>
+  ${s?`<div class="acts"><button type="button" class="danger" data-a="delS" data-id="${esc(id)}">Remove strategy</button></div>`:""}`)}
+function editAcct(id,sid){const a=id?accts.find(x=>x.id===id):null;editing={k:"ea",id};const d=a||{strategyId:sid||"",type:"Rollover IRA"};
+  openSheet(`<h3>${a?"Edit account":"New account"}</h3><p class="sub">Clients by initials only.</p>
+  <label class="fl">Strategy<select id="aS">${[...strats].sort((x,y)=>String(x.name).localeCompare(y.name)).map(s=>`<option value="${esc(s.id)}"${s.id===d.strategyId?" selected":""}>${esc(s.name)}</option>`).join("")}</select></label>
+  <div class="two"><label class="fl">Account type<select id="aT">${opts(TYPES,d.type)}</select></label><label class="fl">AUM now<input id="aV" inputmode="decimal" value="${esc(num(d.aum)!=null?num(d.aum):"")}" placeholder="250000"></label></div>
+  <div class="two"><label class="fl">Client initials<input id="aC" value="${esc(d.client||"")}" autocapitalize="characters" maxlength="6" placeholder="JD"></label><label class="fl">Account label<input id="aL" value="${esc(d.account||"")}" placeholder="Optional"></label></div>
+  <div class="two"><label class="fl">Buy-in date<input id="aD" type="date" value="${esc(isDay(d.buyDate)?d.buyDate:"")}"></label><label class="fl">Buy-in amount<input id="aB" inputmode="decimal" value="${esc(num(d.buyAmount)!=null?num(d.buyAmount):"")}" placeholder="250000"></label></div>
+  <label class="fl">Notes<textarea id="aN">${esc(d.notes||"")}</textarea></label>
+  <p class="err" id="perr"></p>
+  <div class="acts"><button type="button" class="pri" data-a="saveA" data-id="${esc(id||"")}">Save</button><button type="button" class="ghost" data-a="close">Cancel</button></div>
+  ${a?`<div class="acts"><button type="button" class="danger" data-a="delA" data-id="${esc(id)}">Remove account</button></div>`:""}`)}
+function editMgr(id){const m=id?mgrOf(id):null;editing={k:"em",id};const d=m||{};const S=m?strats.filter(s=>s.managerId===m.id):[];
+  openSheet(`<h3>${m?esc(m.name):"New manager"}</h3>${m?`<p class="sub">${S.length} ${S.length===1?"strategy":"strategies"}: ${esc(S.map(s=>s.name).join(", ")||"none")}</p>`:""}
+  <label class="fl">Name<input id="mN" value="${esc(d.name||"")}" autocomplete="off"></label>
+  <label class="fl">Wholesaler or contact<input id="mC" value="${esc(d.contact||"")}" autocomplete="off"></label>
+  <label class="fl">Last contact<input id="mL" type="date" value="${esc(isDay(d.lastContact)?d.lastContact:"")}"></label>
+  <label class="fl">Notes<textarea id="mNo">${esc(d.notes||"")}</textarea></label>
+  <p class="err" id="perr"></p>
+  <div class="acts"><button type="button" class="pri" data-a="saveM" data-id="${esc(id||"")}">Save</button><button type="button" class="ghost" data-a="close">Cancel</button></div>
+  ${m&&!S.length?`<div class="acts"><button type="button" class="danger" data-a="delM" data-id="${esc(id)}">Remove manager</button></div>`:""}`)}
+function addMenu(){editing={k:"add"};openSheet(`<h3>Add</h3><div class="acts" style="flex-direction:column"><button type="button" class="pri" data-a="newA" data-id="">An account</button><button type="button" data-a="newS">A strategy</button><button type="button" data-a="newM">A money manager</button><button type="button" class="ghost" data-a="close">Cancel</button></div>`)}
+
+/* ---------- saving ---------- */
+let refT=0,refBusy=false;
+async function refreshPrices(quiet){const sb=window.__ascSupabase;
+  if(!sb||window.__ascDemo||!sb.functions){if(!quiet)toast("Prices refresh on their own each weekday.");return}
+  if(refBusy)return;refBusy=true;if(!quiet)toast("Getting prices…");
+  try{const{data,error}=await sb.functions.invoke("ascend-prices",{body:{action:"refresh"}});if(error)throw error;
+    if(!quiet){const f=data&&data.failed?Object.keys(data.failed):[];toast(f.length?"Prices updated, except "+f.join(", ")+".":"Prices updated.")}}
+  catch(e){if(!quiet)toast("Couldn't get prices just now. Try again later.")}finally{refBusy=false}}
+const soonPrices=()=>{clearTimeout(refT);refT=setTimeout(()=>refreshPrices(true),800)};
+async function saveStrat(id){const name=$("fN").value.trim();if(!name)return err("Give it a name.");
+  const tk=symOf($("fT").value),bm=symOf($("fB").value);
+  if(tk&&!SYMRX.test(tk))return err("The ticker should look like XLV.");if(bm&&!SYMRX.test(bm))return err("The benchmark should be a ticker, like SPY.");
+  const st=($("fS").querySelector("[aria-pressed=true]")||{}).dataset||{};
+  const d={name,managerId:$("fM").value,status:st.st||"Keep",ticker:tk,benchmark:bm,benchmarkName:$("fBN").value.trim(),since:$("fSi").value||"",risk:$("fR").value,fee:$("fF").value.trim(),assetClass:$("fA").value.trim(),notes:$("fNo").value.trim(),updatedAt:now()};
+  const old=id?strats.find(s=>s.id===id):null;
+  try{if(old)await db.doc("strategies/"+id).update(d);else{id="s"+Date.now().toString(36);await db.doc("strategies/"+id).set({...d,returns:{},order:strats.length+1,source:"app",at:now()})}
+    if((tk||bm)&&(!old||old.ticker!==tk||old.benchmark!==bm||old.since!==d.since))soonPrices();
+    toast("Saved.");showStrat(id)}catch(e){err("Couldn't save. Try again.")}}
+async function saveAcct(id){const sid=$("aS").value,aum=num($("aV").value),amt=num($("aB").value),dt=$("aD").value||"";
+  if(!sid)return err("Pick a strategy.");if(aum==null||aum<0)return err("Type the account's AUM, like 250000.");if($("aB").value.trim()&&(amt==null||amt<=0))return err("Type the buy-in amount, like 250000.");
+  if(dt&&dt>TODAY())return err("The buy-in date can't be in the future.");
+  const d={strategyId:sid,type:$("aT").value,aum,client:$("aC").value.trim().toUpperCase(),account:$("aL").value.trim(),buyDate:dt,buyAmount:amt,notes:$("aN").value.trim(),updatedAt:now()};
+  const old=id?accts.find(a=>a.id===id):null;
+  try{if(old)await db.doc("accounts/"+id).update(d);else{id="a"+Date.now().toString(36);await db.doc("accounts/"+id).set({...d,order:accts.length+1,source:"app",at:now()})}
+    if(dt&&(!old||old.buyDate!==dt||old.strategyId!==sid))soonPrices();
+    toast("Saved.");showStrat(sid)}catch(e){err("Couldn't save. Try again.")}}
+async function saveMgr(id){const name=$("mN").value.trim();if(!name)return err("Give it a name.");
+  const d={name,contact:$("mC").value.trim(),lastContact:$("mL").value||"",notes:$("mNo").value.trim(),updatedAt:now()};
+  try{if(id)await db.doc("managers/"+id).update(d);else await db.doc("managers/m"+Date.now().toString(36)).set({...d,order:mgrs.length+1,source:"app",at:now()});closeSheet();toast("Saved.")}catch(e){err("Couldn't save. Try again.")}}
+async function removeDoc(col,id,label,after){const L=col==="strategies"?strats:col==="accounts"?accts:mgrs;const x=L.find(y=>y.id===id);if(!x)return;const{id:_,...back}=x;
+  try{await db.doc(col+"/"+id).delete();if(after)after();else closeSheet();toast("Removed: "+String(label||"").slice(0,40),()=>db.doc(col+"/"+id).set(back).then(()=>toast("Put back.")).catch(()=>toast("Couldn't put it back.")))}catch(e){toast("Couldn't remove. Try again.")}}
+async function saveQ(id){const s=strats.find(x=>x.id===id);if(!s)return;const q=$("qQ").value,r=num($("qR").value),bTxt=$("qB").value.trim(),b=num(bTxt);
+  if(r==null)return toast("Type the strategy's return for "+qLabel(q)+", like 2.4.");if(bTxt&&b==null)return toast("Type the benchmark return as a number, like 3.1.");
+  const R={...(s.returns||{})};R[q]={r,b:bTxt?b:null};
+  try{await db.doc("strategies/"+id).update({returns:R,updatedAt:now()});if(s.benchmark)soonPrices();toast("Saved "+qLabel(q)+".");s.returns=R;stratSheet(id)}catch(e){toast("Couldn't save. Try again.")}}
+async function delQ(id,q){const s=strats.find(x=>x.id===id);if(!s)return;const R={...(s.returns||{})},was=R[q];delete R[q];
+  try{await db.doc("strategies/"+id).update({returns:R,updatedAt:now()});s.returns=R;stratSheet(id);toast("Removed "+qLabel(q)+".",async()=>{const B={...(s.returns||{}),[q]:was};await db.doc("strategies/"+id).update({returns:B});s.returns=B;if(editing&&editing.id===id)stratSheet(id);toast("Put back.")})}catch(e){toast("Couldn't remove. Try again.")}}
+
+/* ---------- taps ---------- */
+document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.id==="undo"){const f=undoFn;undoFn=null;$("toast").classList.remove("on");if(f)f();return}
+  if(b.id==="addB"){addMenu();return}
+  if(b.dataset.v){view=b.dataset.v;try{localStorage.setItem("view",view)}catch(x){}render();return}
+  if(b.dataset.f){filt=b.dataset.f;try{localStorage.setItem("filt",filt)}catch(x){}render();return}
+  if(b.dataset.st){b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));return}
+  if(b.dataset.idea){$("fB").value=b.dataset.idea;if(!$("fBN").value.trim())$("fBN").value=b.dataset.l;return}
+  const A=b.dataset.a,id=b.dataset.id;if(!A)return;
+  if(A==="open")return stratSheet(id);if(A==="mgr")return editMgr(id);if(A==="acct")return editAcct(id);
+  if(A==="close")return closeSheet();if(A==="editS")return editStrat(id);if(A==="newS")return editStrat(null);if(A==="newA")return editAcct(null,id);if(A==="newM")return editMgr(null);
+  if(A==="refresh")return refreshPrices(false);
+  if(busy)return;busy=true;try{
+    if(A==="saveS")await saveStrat(id||null);else if(A==="saveA")await saveAcct(id||null);else if(A==="saveM")await saveMgr(id||null);
+    else if(A==="addQ")await saveQ(id);else if(A==="delQ")await delQ(id,b.dataset.q);
+    else if(A==="delS"){const n=accOf(id).length;if(n){err("Move or remove its "+n+" "+(n===1?"account":"accounts")+" first.");return}await removeDoc("strategies",id,(strats.find(s=>s.id===id)||{}).name)}
+    else if(A==="delA"){const a=accts.find(x=>x.id===id);await removeDoc("accounts",id,(a&&a.type)||"account",a&&strats.find(s=>s.id===a.strategyId)?()=>showStrat(a.strategyId):null)}
+    else if(A==="delM")await removeDoc("managers",id,(mgrOf(id)||{}).name)
+  }finally{busy=false}});
+$("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("sheet").classList.contains("on"))closeSheet()});
+window.__ascPartnersAdd=()=>addMenu();
+
+/* ---------- load ---------- */
+let rT=0;const soon=()=>{clearTimeout(rT);rT=setTimeout(()=>{if(!$("sheet").classList.contains("on"))render();else if(editing&&editing.k==="s"){const P=$("pane");if(!P.querySelector("input:focus,select:focus,textarea:focus")&&!($("qR")&&$("qR").value)&&!($("qB")&&$("qB").value))stratSheet(editing.id,true)}},60)};
+const docs=s=>s.docs.map(d=>({id:d.id,...d.data()}));
+const byOrder=(a,b)=>(+a.order||0)-(+b.order||0);
+(async()=>{try{db=await claude.use("db")}catch(e){}
+  if(!db){$("view").innerHTML='<p class="empty">Couldn\'t reach HQ. Close and reopen it.</p>';return}
+  const fail=()=>{$("view").innerHTML='<p class="empty">Couldn\'t load your partners. Close and reopen HQ.</p>'};
+  db.collection("managers").onSnapshot(s=>{mgrs=docs(s).sort(byOrder);got.m=true;soon()},fail);
+  db.collection("strategies").onSnapshot(s=>{strats=docs(s).sort(byOrder);got.s=true;soon()},fail);
+  db.collection("accounts").onSnapshot(s=>{accts=docs(s).sort(byOrder);got.a=true;soon()},fail);
+  db.collection("prices").onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());PX=m;soon()},()=>{});
+  db.doc("settings/main").onSnapshot(x=>{sets=x&&x.exists?x.data()||{}:{};soon()},()=>{});
+  db.doc("settings/prices").onSnapshot(x=>{pstat=x&&x.exists?x.data():null;soon()},()=>{});
+})();
+};</script>
 <script id="asc-merge-js">
 {
-const IDS={"XM5hCMDCp1Pq6cfgRSPTgE": "hq", "1PnZxarwJWehkjtJSPjrPn": "ascend", "WMWYsmTK35HiiuTDKGKGKb": "oci", "7GCTB5ribgU46pamAdn1Z3": "pod", "JV1tsUWJYZeRhVzEJehR64": "linkedin", "HGSs2xPwwGFBZu62zCjryJ": "seminars", "QUqs66wSf5akfxuS2oQFCL": "fundraising", "T63wpUyKfVbUZhgsX5biFZ": "health", "URWYVs45RLaYRM9ejEhgV9": "training"}, LABELS=[["hq", "HQ"], ["roadmap", "Roadmap"], ["cal", "Cal"], ["ascend", "Ascend"], ["oci", "OCI"], ["pod", "Pod"], ["linkedin", "LinkedIn"], ["seminars", "Seminar"], ["fundraising", "Fundraise"], ["health", "Health"], ["goals", "Goals"]], ICONS={"goals": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6\"/>", "roadmap": "<path d=\"M6 21V4\"/><path d=\"M6 4.5h11.5l-2.5 4 2.5 4H6\"/>", "cal": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12l3 2\"/>", "hq": "<rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"4\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/>", "ascend": "<path d=\"M2.5 19.5 9 8.5l4 6.5 2.5-3.5 6 8z\"/><path d=\"M7.4 11.2 9 12.5l1.6-1.3\"/>", "oci": "<rect x=\"3.5\" y=\"7.5\" width=\"17\" height=\"12\" rx=\"2\"/><path d=\"M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17\"/>", "pod": "<circle cx=\"9\" cy=\"8.5\" r=\"3\"/><circle cx=\"16.5\" cy=\"9.5\" r=\"2.4\"/><path d=\"M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14.5 14.3c.6-.2 1.3-.3 2-.3 2.2 0 4 1.4 4.5 4\"/>", "linkedin": "<path d=\"M4 20l1-4.5L15.5 5a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19z\"/><path d=\"M13.5 7l3.5 3.5\"/>", "seminars": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15\" rx=\"2\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4\"/><path d=\"M8 13.5h3M8 16.5h6\"/>", "fundraising": "<path d=\"M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z\"/>", "health": "<path d=\"M2.5 12.5h4l2-5 3.5 10 2.5-7 1.5 2h5.5\"/>"};
+const IDS={"XM5hCMDCp1Pq6cfgRSPTgE": "hq", "1PnZxarwJWehkjtJSPjrPn": "ascend", "WMWYsmTK35HiiuTDKGKGKb": "oci", "7GCTB5ribgU46pamAdn1Z3": "pod", "JV1tsUWJYZeRhVzEJehR64": "linkedin", "HGSs2xPwwGFBZu62zCjryJ": "seminars", "QUqs66wSf5akfxuS2oQFCL": "fundraising", "T63wpUyKfVbUZhgsX5biFZ": "health", "URWYVs45RLaYRM9ejEhgV9": "training"}, LABELS=[["hq", "HQ"], ["roadmap", "Roadmap"], ["cal", "Cal"], ["ascend", "Ascend"], ["oci", "OCI"], ["partners", "Partners"], ["pod", "Pod"], ["linkedin", "LinkedIn"], ["seminars", "Seminar"], ["fundraising", "Fundraise"], ["health", "Health"], ["goals", "Goals"]], ICONS={"partners": "<path d=\"M12 3v9h9\"/><path d=\"M20.5 15.5A9 9 0 1 1 8.5 3.7\"/>", "goals": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6\"/>", "roadmap": "<path d=\"M6 21V4\"/><path d=\"M6 4.5h11.5l-2.5 4 2.5 4H6\"/>", "cal": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12l3 2\"/>", "hq": "<rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"4\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/>", "ascend": "<path d=\"M2.5 19.5 9 8.5l4 6.5 2.5-3.5 6 8z\"/><path d=\"M7.4 11.2 9 12.5l1.6-1.3\"/>", "oci": "<rect x=\"3.5\" y=\"7.5\" width=\"17\" height=\"12\" rx=\"2\"/><path d=\"M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17\"/>", "pod": "<circle cx=\"9\" cy=\"8.5\" r=\"3\"/><circle cx=\"16.5\" cy=\"9.5\" r=\"2.4\"/><path d=\"M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14.5 14.3c.6-.2 1.3-.3 2-.3 2.2 0 4 1.4 4.5 4\"/>", "linkedin": "<path d=\"M4 20l1-4.5L15.5 5a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19z\"/><path d=\"M13.5 7l3.5 3.5\"/>", "seminars": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15\" rx=\"2\"/><path d=\"M3.5 9.5h17M8 3v4M16 3v4\"/><path d=\"M8 13.5h3M8 16.5h6\"/>", "fundraising": "<path d=\"M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z\"/>", "health": "<path d=\"M2.5 12.5h4l2-5 3.5 10 2.5-7 1.5 2h5.5\"/>"};
 const KEYS=LABELS.map(x=>x[0]);
 const realDoc=document, realWin=window, realLoc=location, realHist=history;
 const apps={}; let active="hq"; const scrollAt={};
@@ -8296,7 +8674,7 @@ function qlRecent(){const box=document.getElementById("qlr");if(!box)return;cons
   box.querySelector("ul").innerHTML=mine.map(d=>{const st=d.status==="queued"?["","Waiting to file"]:d.status==="question"?["q","Needs a look"]:["ok","Filed"];
     const t=String(d.text||"");return`<li><span class="st ${st[0]}">${st[1]}</span>${e(t.startsWith(pre)?t.slice(pre.length):t)}${d.status!=="queued"&&d.result?`<span class="rs">${e(String(d.result).slice(0,160))}</span>`:""}</li>`}).join("")}
 const DUMP_HINT="Type anything on your mind, as many things as you like. HQ splits it up and files each part where it fits: Training, OCI, Pod, COIs, Seminars, Fundraising, Calendar. Thoughts with no home are saved below.";
-function qlOpen(want){const k=typeof want==="string"?want:active;if(k==="cal"&&typeof realWin.__ascCalTell==="function"){realWin.__ascCalTell();return}if(k==="goals"&&typeof realWin.__ascGoalsAdd==="function"){realWin.__ascGoalsAdd();return}qlFor=k;qlRecent();qlNotes();document.getElementById("qlh").textContent=k==="hq"?"Brain dump":"Quick log · "+appName(qlFor);document.getElementById("qlp").textContent=k==="hq"?DUMP_HINT:(QLH[qlFor]||"");qlx.placeholder=k==="hq"?"Leg day felt strong. BK wants to meet Thursday. Idea: seminar on first-time buyer myths.":"";
+function qlOpen(want){const k=typeof want==="string"?want:active;if(k==="cal"&&typeof realWin.__ascCalTell==="function"){realWin.__ascCalTell();return}if(k==="goals"&&typeof realWin.__ascGoalsAdd==="function"){realWin.__ascGoalsAdd();return}if(k==="partners"&&typeof realWin.__ascPartnersAdd==="function"){realWin.__ascPartnersAdd();return}qlFor=k;qlRecent();qlNotes();document.getElementById("qlh").textContent=k==="hq"?"Brain dump":"Quick log · "+appName(qlFor);document.getElementById("qlp").textContent=k==="hq"?DUMP_HINT:(QLH[qlFor]||"");qlx.placeholder=k==="hq"?"Leg day felt strong. BK wants to meet Thursday. Idea: seminar on first-time buyer myths.":"";
   ql.classList.add("on");document.body.classList.add("sheet-open");qls.disabled=!qlx.value.trim();setTimeout(()=>qlx.focus(),30)}
 function qlClose(){ql.classList.remove("on");if(realDict&&dOwner==="ql")realDict.stop().catch(()=>{});
   const A=apps[active];document.body.classList.toggle("sheet-open",!!(A&&A.body.classList.contains("sheet-open")));document.body.classList.remove("ab-typing")}
@@ -8327,7 +8705,7 @@ dictRouter().then(d=>{if(!d)return;const L=DL.ql={state:[],partial:[],final:[]};
     dOwner="ql";dAt=Date.now();const t=realDoc.getElementById("tellTxt");tellSnap=t?t.value:null;d.start().catch(err=>{if(err&&err.code==="not_granted")qlm.hidden=true})})}).catch(()=>{});
 
 // Home screen for the dark look: no data up front, a Quick look sheet on tap.
-{const H=id=>document.getElementById(id),SUB={roadmap:"2027 business plan",cal:"Meetings and plans",ascend:"COIs and intros",oci:"Cases, pipeline and AUM",pod:"Pod goals and numbers",linkedin:"Posts and ideas",seminars:"Groton and what's next",fundraising:"Boston Marathon fundraising",health:"Training and recovery",goals:"Wins, goals and your map"};
+{const H=id=>document.getElementById(id),SUB={roadmap:"2027 business plan",cal:"Meetings and plans",ascend:"COIs and intros",oci:"Cases, pipeline and AUM",partners:"Managers, strategies and benchmarks",pod:"Pod goals and numbers",linkedin:"Posts and ideas",seminars:"Groton and what's next",fundraising:"Boston Marathon fundraising",health:"Training and recovery",goals:"Wins, goals and your map"};
   let recovLast=null,calEv=[];
   Promise.resolve(realWin.claude&&realWin.claude.use?realWin.claude.use("db"):null).then(d=>{if(d&&d.collection)d.collection("apps/cal/events").onSnapshot(x=>{calEv=x.docs.map(y=>({id:y.id,...y.data()}))},()=>{})}).catch(()=>{});
   const greet=()=>{const h=new Date().getHours();H("hmHi").textContent=(h<5?"Late one":h<12?"Good morning":h<17?"Good afternoon":"Good evening");H("hmHi").innerHTML=esc(H("hmHi").textContent)+", <em>Shane</em>";

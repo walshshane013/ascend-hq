@@ -8044,7 +8044,7 @@ const gapLimit=()=>{const g=num(sets.flagGap);return g==null?0:g/100};
 function track(s){
   const bm=symOf(s.benchmark),tk=symOf(s.ticker),A=accOf(s.id),bmName=s.benchmarkName||bm;
   const out={state:"wait",r:null,b:null,gap:null,since:"",basis:"",why:"",rows:[],bm,bmName,tk};
-  if(!bm){out.why=tk?"Pick a benchmark to compare it with.":"Pick a benchmark, then add quarterly returns.";return out}
+  if(!bm){out.why=tk?"Pick a benchmark to compare it with.":"Pick a benchmark, then add a ticker (fund or ETF) or quarterly returns (model).";return out}
   if(!SYMRX.test(bm)){out.why="The benchmark should be a ticker, like the ones under Benchmark.";return out}
   const failed=pstat&&pstat.failed||{};
   if(tk){
@@ -8097,7 +8097,7 @@ function render(){
     const list=strats.filter(s=>filt==="all"||tracks.get(s.id).state===filt);
     if(!list.length)v+=`<p class="empty">${filt==="bad"?"Nothing is trailing.":filt==="ok"?"No strategy is tracked yet.":"Every strategy is tracked."}</p>`;
     for(const g of T.bym){const L=list.filter(s=>s.managerId===g.m.id).sort((a,b)=>aumOf(b.id)-aumOf(a.id));if(!L.length)continue;
-      v+=`<section class="grp"><h2>${esc(g.m.name)}<span class="n">${money(g.aum)}</span></h2>${L.map(s=>{const A=accOf(s.id);return`<button type="button" class="card" data-a="open" data-id="${esc(s.id)}"><div class="t"><b>${esc(s.name)}<span class="st ${esc(s.status||"Keep")}">${esc(s.status||"Keep")}</span></b><span class="n">${money(aumOf(s.id))}</span></div><div class="s">${A.length} ${A.length===1?"account":"accounts"}${s.ticker?" · "+esc(symOf(s.ticker)):" · model"}</div>${trLine(tracks.get(s.id))}</button>`}).join("")}</section>`}
+      v+=`<section class="grp"><h2>${esc(g.m.name)}<span class="n">${money(g.aum)}</span></h2>${L.map(s=>{const A=accOf(s.id);return`<button type="button" class="card" data-a="open" data-id="${esc(s.id)}"><div class="t"><b>${esc(s.name)}<span class="st ${esc(s.status||"Keep")}">${esc(s.status||"Keep")}</span></b><span class="n">${money(aumOf(s.id))}</span></div><div class="s">${A.length} ${A.length===1?"account":"accounts"}${s.ticker?" · "+esc(symOf(s.ticker)):" · no ticker"}</div>${trLine(tracks.get(s.id))}</button>`}).join("")}</section>`}
     const orphan=list.filter(s=>!mgrOf(s.managerId));if(orphan.length)v+=`<section class="grp"><h2>No manager</h2>${orphan.map(s=>`<button type="button" class="card" data-a="open" data-id="${esc(s.id)}"><div class="t"><b>${esc(s.name)}</b><span>${money(aumOf(s.id))}</span></div>${trLine(tracks.get(s.id))}</button>`).join("")}</section>`;
   }else if(view==="managers"){
     v+=`<section class="grp">${T.bym.map(({m,aum})=>{const sh=T.tot?aum/T.tot:0,S=strats.filter(s=>s.managerId===m.id),n=S.reduce((t,s)=>t+accOf(s.id).length,0),tier=sh>=.25?"Core":sh>=.1?"Growing":"Emerging",b=S.filter(s=>tracks.get(s.id).state==="bad").length;

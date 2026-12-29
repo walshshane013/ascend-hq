@@ -52,3 +52,14 @@ Opens from Goals in the home Areas list and the bottom bar (key `goals`, script 
 - Auto goals (read only): AUM from `apps/book`, Boston from `apps/fundraising`, races from `apps/health/races`, Garmin best efforts from `apps/training/meta/runRecords`, run miles from `apps/health/deep/acts` + `apps/training/logs`, roadmap counts from `apps/roadmap/items`.
 - Ticking a Roadmap item done shows "Add to wins" on its toast, which writes `apps/goals/wins/rm-<id>`. + Log on this tab opens Add a win.
 - The map is Natural Earth 110m (world-atlas 2, public domain), projected and embedded; microstates show as dots.
+
+## Partners tab (AUM partner tracker, v55)
+Key `partners`, script `asc-partners-js`, after OCI in the bar. Moved in from Shane's "AUM Partner Tracker" Claude Sheet on Dec 29, 2026 (9 managers, 19 strategies, 27 accounts). Totals are the tracker's own; the OCI AUM card is separate.
+- `apps/partners/managers/<id>` {name, contact, lastContact, notes, order}
+- `apps/partners/strategies/<id>` {name, managerId, status Keep|Watch|Replace, ticker, benchmark (ticker he picks), benchmarkName, since, risk, assetClass, fee, notes, returns: {"YYYY-Qn": {r, b}} in %, order}
+- `apps/partners/accounts/<id>` {strategyId, type, aum, buyDate, buyAmount, client (initials only), account, notes, order}
+- `apps/partners/prices/<SYM>` {sym, d: [days], c: [dividend-adjusted closes], src, name, lastDate, updatedAt}, written only by the edge function
+- `apps/partners/settings/main` {flagGap: points behind before it's flagged, 0 = any amount}; `apps/partners/settings/prices` {at, ok, failed, by}
+- **Tracking:** a strategy with a ticker is measured from each account's buy-in date (or the strategy's "Track from" date) to the latest close, against its benchmark over the same days, weighted by buy-in amount. No buy-in date yet: the past year, labeled as such. A model with no ticker uses quarterly returns he types in; the benchmark's quarter comes from prices unless he types it. Red "Trailing by X pts" when it's behind by more than flagGap.
+- **Prices:** edge function `ascend-prices` (Yahoo Finance chart data, no key; Stooq fallback without dividends). pg_cron job `ascend-prices` weekdays 22:15 UTC with the key in `public.prices_state`; the tab's Refresh prices button and any save of a ticker, benchmark or date call it as the owner.
+- Benchmarks are his pick. The ETF chips in the strategy form only fill the box when tapped.
