@@ -8103,9 +8103,10 @@ function series(s,fb){
   // a calendar year from its four quarters
   const yq={};for(const k of Object.keys(Q)){(yq[k.slice(0,4)]=yq[k.slice(0,4)]||[]).push(k)}
   for(const y in yq)if(yq[y].length===4&&Y[y]==null){Y[y]=chain(yq[y].sort().map(k=>Q[k]));if(yq[y].every(k=>bQ[k]!=null)&&bY[y]==null)bY[y]=chain(yq[y].sort().map(k=>bQ[k]))}
-  const tw=s.twin?monthR(s.twin):null;
+  const own=!kind&&s.ticker&&SYMRX.test(symOf(s.ticker))?monthR(s.ticker):null;
+  const tw=own||(s.twin?monthR(s.twin):null);
   const F={kind,Q,Y,M,bQ,bY,bM,c,tw,bName:"",bSrc:"",asOf:c&&c.asOf||"",pY:{}};
-  if(!kind&&tw){const R=rollM(tw.M);Object.assign(F,{kind:"standin",M:tw.M,Q:R.Q,Y:R.Y,pY:R.pY,bQ:{},bY:{},bM:{}});const L=Object.keys(tw.M).sort().pop();F.asOf=L?mEnd(L):""}
+  if(!kind&&tw){const R=rollM(tw.M);Object.assign(F,{kind:"standin",fund:!!own,M:tw.M,Q:R.Q,Y:R.Y,pY:R.pY,bQ:{},bY:{},bM:{}});const L=Object.keys(tw.M).sort().pop();F.asOf=L?mEnd(L):""}
   if(kind&&!F.asOf){const L=Object.keys(Q).sort().pop()||"";F.asOf=L?qEnd(L):(Object.keys(Y).sort().pop()||"")+"-12-31"}
   const bt=s.benchmark&&SYMRX.test(symOf(s.benchmark))?monthR(s.benchmark):null;
   if(bt){const R=rollM(bt.M);F.bM=bt.M;F.bQ=R.Q;F.bY=R.Y;F.bpY=R.pY;F.bName=s.benchmarkName||bt.sym;F.bSrc="pick";F.bt=bt}
@@ -8173,7 +8174,7 @@ function stats(s){const F=series(s);if(!F.kind)return{F,none:true};const bst=bes
 // Pair two strategies on the finest step both have.
 function pairCorr(A,B){for(const[f,min]of[["M",24],["Q",8],["Y",4]]){const a=A[f],b=B[f],K=Object.keys(a).filter(k=>b[k]!=null);if(K.length>=min)return{c:corr(K.map(k=>a[k]),K.map(k=>b[k])),n:K.length,f}}return null}
 const SRC={composite:"Composite",upload:"Composite",manual:"Typed in",standin:"Stand-in"};
-const srcLine=(s,F)=>{const c=F.c;if(F.kind==="composite")return`${esc(poss(mgrName(s)))} ${c&&c.src==="gips"?"GIPS composite report":"fact sheet"}, figures to ${esc(fmtDay(F.asOf))}`;
+const srcLine=(s,F)=>{const c=F.c;if(F.fund)return`Fund prices for ${esc(symOf(s.ticker))} from Yahoo Finance, to ${esc(fmtDay(F.asOf))}`;if(F.kind==="composite")return`${esc(poss(mgrName(s)))} ${c&&c.src==="gips"?"GIPS composite report":"fact sheet"}, figures to ${esc(fmtDay(F.asOf))}`;
   if(F.kind==="upload")return`The fact sheet you added, figures to ${esc(fmtDay(F.asOf))}`;if(F.kind==="manual")return"Quarters you typed in";
   if(F.kind==="standin")return`Fund stand-in: ${esc(s.twinName||symOf(s.twin))} (${esc(symOf(s.twin))}), not the ${esc(/UMA/i.test(s.name)?"UMA":"SMA")} itself. ${esc(s.twinNote||"")}`.trim();return"No history yet"};
 const pctN=v=>v==null||!isFinite(v)?"–":(v>=0?"":"−")+Math.abs(v*100).toFixed(1)+"%";
@@ -8326,13 +8327,13 @@ function cmpView(){const ST=strats.map(s=>({s,o:stats(s)}));const have=ST.filter
   else{have.sort((a,b)=>((b.o.t3&&b.o.t3.r)??-9)-((a.o.t3&&a.o.t3.r)??-9));
     v+=`<p class="sec">Tap up to 4 to compare them below</p><div class="tbl" role="region" aria-label="Strategies compared" tabindex="0"><table><thead><tr><th scope="col">Strategy</th><th scope="col">1 yr</th><th scope="col">3 yr</th><th scope="col">5 yr</th><th scope="col">vs bmk, 3 yr</th><th scope="col">Volatility</th><th scope="col">Worst drop</th><th scope="col">Up / down</th><th scope="col">Fee</th>${YRS.map(y=>`<th scope="col">${y}</th>`).join("")}<th scope="col">${cy} so far</th></tr></thead><tbody>`;
     for(const{s,o}of have){const on=sel.includes(s.id),i=sel.indexOf(s.id);
-      v+=`<tr class="${on?"on":""}"><th scope="row"><button type="button" data-sel="${esc(s.id)}" aria-pressed="${on}">${on?`<i class="dot" style="background:${slots()[i]}"></i>`:`<i class="dot off"></i>`}<span><b>${esc(s.name)}</b><small>${esc(SRC[o.F.kind]||"")}${o.F.kind==="standin"?" · "+esc(symOf(s.twin)):""}</small></span></button></th>
+      v+=`<tr class="${on?"on":""}"><th scope="row"><button type="button" data-sel="${esc(s.id)}" aria-pressed="${on}">${on?`<i class="dot" style="background:${slots()[i]}"></i>`:`<i class="dot off"></i>`}<span><b>${esc(s.name)}</b><small>${o.F.fund?"Fund · "+esc(symOf(s.ticker)):esc(SRC[o.F.kind]||"")+(o.F.kind==="standin"?" · "+esc(symOf(s.twin)):"")}</small></span></button></th>
       <td>${pctN(o.t1&&o.t1.r)}</td><td>${pctN(o.t3&&o.t3.r)}</td><td>${pctN(o.t5&&o.t5.r)}</td><td class="${o.ex3==null?"":o.ex3<0?"bd":"okc"}">${o.ex3==null?"–":(o.ex3>=0?"+":"−")+Math.abs(o.ex3*100).toFixed(1)}</td>
       <td>${pctN(o.vol)}</td><td>${pctN(o.dd)}</td><td>${o.up==null?"–":capT(o.up)+" / "+capT(o.down)}</td><td>${esc(s.fee||"–")}</td>${YRS.map(y=>`<td>${o.years[y]?pctN(o.years[y].r):"–"}</td>`).join("")}<td>${o.ytd?pctN(o.ytd.r):"–"}</td></tr>`}
     v+=`</tbody></table></div><p class="src">1, 3 and 5 yr are yearly averages to the date each report covers. vs bmk is the 3-year gap to each strategy's benchmark, in points. Up / down: how much of the benchmark's gains and losses it caught (100 = all). Volatility and worst drop use the finest steps each record has, so yearly-only records look calmer than they were.</p>`;
     v+=selBlock(have)}
   if(none.length)v+=`<section class="grp"><h2>No history yet<span class="n">${none.length}</span></h2><p class="src" style="margin:0 2px 4px">Open one to add ${none.length===1?"its":"their"} manager's fact sheet (PDF), or a fund stand-in.</p>${none.map(({s})=>`<button type="button" class="card" data-a="open" data-id="${esc(s.id)}"><div class="t"><b>${esc(s.name)}</b><span class="n">${money(aumOf(s.id))}</span></div><div class="s">${esc((mgrOf(s.managerId)||{}).name||"")}${s.feed?" · report expected":""}</div></button>`).join("")}</section>`;
-  const p=pfs;v+=`<div class="foot"><span>${p&&p.at?"Reports and fund prices checked "+esc(new Date(p.at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))+". Weekly, Mondays.":"Reports are checked weekly."}</span></div>`;
+  const p=pfs;v+=`<div class="foot"><span>${p&&p.at?"Last checked "+esc(new Date(p.at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))+". Manager reports are checked Monday mornings, fund prices every weekday after the close.":"Manager reports are checked Monday mornings, fund prices every weekday after the close."}</span></div>`;
   return v}
 function selBlock(have){const L=sel.map(id=>have.find(x=>x.s.id===id)).filter(Boolean);if(!L.length)return"";const C=slots();
   // growth of $10,000 on the coarsest step they share, from the latest start
@@ -8367,7 +8368,7 @@ function histBlock(s,t){const F=t.F||series(s),c=F.c;let h=`<p class="sec">Histo
   if(s.twin&&F.kind!=="standin"){const ss=standSince(F);h+=`<p class="sub">Fund stand-in since the last report: ${esc(s.twinName||symOf(s.twin))} (${esc(symOf(s.twin))})${ss?`, ${pct(ss.r)} since ${esc(fmtDay(ss.from))}`:""}. ${esc(s.twinNote||"")}</p>`}
   const cy=new Date().getFullYear(),Y=[];for(let y=cy-6;y<cy;y++)if(F.Y[String(y)]!=null)Y.push(String(y));
   const o=F.kind?stats(s):null;
-  if(Y.length||o&&o.ytd){h+=`<div class="tbl"><table class="mini"><thead><tr><th></th>${Y.map(y=>`<th scope="col">${y}</th>`).join("")}${o&&o.ytd?`<th scope="col">${cy} so far</th>`:""}</tr></thead><tbody><tr><th scope="row">${F.kind==="standin"?"Stand-in":"Strategy"}</th>${Y.map(y=>`<td>${pctN(F.Y[y])}</td>`).join("")}${o&&o.ytd?`<td>${pctN(o.ytd.r)}</td>`:""}</tr>`;
+  if(Y.length||o&&o.ytd){h+=`<div class="tbl"><table class="mini"><thead><tr><th></th>${Y.map(y=>`<th scope="col">${y}</th>`).join("")}${o&&o.ytd?`<th scope="col">${cy} so far</th>`:""}</tr></thead><tbody><tr><th scope="row">${F.fund?"Fund":F.kind==="standin"?"Stand-in":"Strategy"}</th>${Y.map(y=>`<td>${pctN(F.Y[y])}</td>`).join("")}${o&&o.ytd?`<td>${pctN(o.ytd.r)}</td>`:""}</tr>`;
     if(F.bName)h+=`<tr><th scope="row">Benchmark</th>${Y.map(y=>`<td>${F.bY[y]!=null?pctN(F.bY[y]):"–"}</td>`).join("")}${o&&o.ytd?"<td>–</td>":""}</tr>`;h+=`</tbody></table></div>`}
   const Q=Object.keys(F.kind==="standin"?{}:F.Q).sort().slice(-4);
   if(Q.length)h+=`<div class="tbl"><table class="mini"><thead><tr><th></th>${Q.map(q=>`<th scope="col">${esc(qLabel(q))}</th>`).join("")}</tr></thead><tbody><tr><th scope="row">Strategy</th>${Q.map(q=>`<td>${pctN(F.Q[q])}</td>`).join("")}</tr>${F.bName?`<tr><th scope="row">Benchmark</th>${Q.map(q=>`<td>${F.bQ[q]!=null?pctN(F.bQ[q]):"–"}</td>`).join("")}</tr>`:""}</tbody></table></div>`;
