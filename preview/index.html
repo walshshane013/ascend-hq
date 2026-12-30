@@ -20,7 +20,7 @@ document.querySelectorAll('meta[name="apple-mobile-web-app-status-bar-style"]').
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="../vendor/supabase.js?v=2.120.1"></script>
-<script src="ascend-cloud.js?v=55"></script>
+<script src="ascend-cloud.js?v=56"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend HQ</title>
 <meta name="claude:search" content="A mission-control home screen for a personal operating system that also holds every one of its apps as tabs along the bottom. A personal mission statement sits on top, a one-line capture box queues spoken or typed updates for routing, a scoreboard of goals and countdowns below it, and a grid of tiles opens each system, grouped by area. Tiles can be shown, hidden, reordered, archived or duplicated as templates. Briefs from scheduled routines collect in a feed on home and at the top of each tab. Similar to a personal dashboard or launcher.">
@@ -5717,7 +5717,7 @@ html[data-asc-theme=paper] #htd .g{box-shadow:0 1px 2px rgba(0,0,0,.05)}
 <button type="button" class="opt" data-theme-opt="paper" role="radio"><span class="sw sw-p"></span>Paper <small>light, forest green</small></button>
 <p class="lmn">Your pick follows you to every device signed in to HQ.</p></div></div>
 <div id="fullbar"><button type="button" id="fbHome">‹ Home</button><span>Dashboard</span></div>
-<div id="bld">v Dec 29 · v55 preview</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
+<div id="bld">v Dec 30 · v56 preview</div><button type="button" id="upd" hidden>Update available · tap to reload</button>
 <div id="qlt" role="status" aria-live="polite"><span id="qltx"></span><button type="button" id="qlu" hidden>Undo</button></div>
 <script>(window.__asc=window.__asc||{}).training=function(document,window,location,history,localStorage,claude,addEventListener,removeEventListener){{
 {
@@ -7964,6 +7964,29 @@ main{padding-bottom:150px}
 .qrow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 2px;border-top:1px solid var(--line);font-size:15px}
 .qrow button{min-height:36px;min-width:36px;padding:0 8px;background:transparent;color:var(--mute);font-size:18px}
 .sec{margin-top:18px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.tbl{overflow-x:auto;margin-top:8px;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:var(--pn)}
+.tbl table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+.tbl thead th{font-size:12px;color:var(--mute);font-weight:600;position:sticky;top:0;background:var(--pn)}
+.tbl tbody tr:last-child>*{border-bottom:0}
+.tbl th[scope=row]{text-align:left;position:sticky;left:0;background:var(--pn);z-index:1;font-weight:500;max-width:46vw;white-space:normal}
+.tbl th[scope=row] button{all:unset;box-sizing:border-box;display:flex;gap:8px;align-items:flex-start;cursor:pointer;min-height:40px;width:100%}
+.tbl th[scope=row] button:focus-visible{outline:2px solid var(--ac);border-radius:8px}
+.tbl th[scope=row] b{display:block;font-weight:600;font-size:14px;line-height:1.25}.tbl th[scope=row] small{display:block;color:var(--mute);font-size:12px}
+.tbl tr.on>*{background:var(--pn2)}
+.tbl td small{display:block;color:var(--mute);font-size:11px}
+.tbl .mini td,.tbl .mini th{padding:6px 9px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;margin-top:5px}.dot.off{border:1.5px solid var(--mute);box-sizing:border-box}
+.tbl .cor th .dot{margin:0 4px 0 0;vertical-align:-1px}
+.cmpb{margin-top:6px}
+.chart{margin-top:8px;background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:10px 10px 8px;touch-action:pan-y}
+.chart svg{display:block;width:100%;height:auto}.chart .base{stroke:var(--line);stroke-width:1;stroke-dasharray:3 3}.chart .xh{stroke:var(--mute);stroke-width:1}
+.chart .ax{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-top:2px}
+.chart .rd{color:var(--mute);font-size:13px;margin-top:6px;min-height:2.6em}
+.lg{list-style:none;margin:8px 0 0;padding:0}.lg li{display:flex;gap:8px;align-items:flex-start;padding:6px 2px;border-top:1px solid var(--line);font-size:14px}.lg li span{flex:1}.lg .dot{margin-top:5px}
+details.man{margin-top:16px;border-top:1px solid var(--line);padding-top:8px}details.man summary{cursor:pointer;color:var(--mute);font-size:14px;font-weight:600;min-height:36px;display:flex;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;padding:0 14px;font-weight:600;cursor:pointer;flex:1 1 40%;text-align:center}
+.btn.ghost{border:1px solid var(--line)}
 .err{color:var(--bad);font-size:14px;margin-top:8px;min-height:1em}
 #toast{position:fixed;left:50%;bottom:calc(var(--abh,70px) + 26px);transform:translate(-50%,40px);opacity:0;pointer-events:none;transition:.2s;z-index:40;background:var(--pn2);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 28px);font-size:14px}
 #toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
@@ -7985,6 +8008,8 @@ main{padding-bottom:150px}
                                         since, risk, assetClass, fee, notes, returns:{"2027-Q1":{r,b}}, order}
          apps/partners/accounts/<id>   {strategyId, type, aum, buyDate, buyAmount, client (initials), account, notes, order}
          apps/partners/prices/<SYM>    {sym, d:[days], c:[closes, dividend-adjusted], src, name, lastDate, updatedAt}  (edge fn ascend-prices)
+         apps/partners/strategies/<id>.feed {url, extra:[urls], kind factsheet|gips, name, label}; .twin, .twinName, .twinNote (fund stand-in)
+         apps/partners/composites/<id>, apps/partners/monthly/<SYM>, apps/partners/settings/perf  (edge fn ascend-perf, see "history" below)
          apps/partners/settings/main   {flagGap}   apps/partners/settings/prices {at, ok, failed, by}
    A strategy with a ticker is priced daily from each account's buy-in date and compared with its benchmark
    over the same days. A model with no ticker gets quarterly returns typed in, compared with the benchmark's
@@ -8040,8 +8065,123 @@ const mgrOf=id=>mgrs.find(m=>m.id===id);
 const accOf=sid=>accts.filter(a=>a.strategyId===sid);
 const aumOf=sid=>accOf(sid).reduce((t,a)=>t+(num(a.aum)||0),0);
 const gapLimit=()=>{const g=num(sets.flagGap);return g==null?0:g/100};
+/* ---------- history (Dec 30, his ask): SMAs/UMAs have no ticker, so each strategy gets
+   1. the manager's composite returns, read on their own from the manager's public fact sheet or GIPS report
+      (edge fn ascend-perf, weekly) or from a PDF he adds: apps/partners/composites/<strategyId>
+      {q:{"YYYY-Qn":{g,n,b}}, y:{"YYYY":{g,n,b}}, m:{}, trail:{"1Y":{g,n,b}..}, trailAsOf, asOf, bmName, feeNote, inception, docName, src, docs, checkedAt}
+   2. a fund stand-in (strategy field twin), monthly total-return closes as far back as Yahoo goes:
+      apps/partners/monthly/<SYM> {sym, m:["YYYY-MM"], c:[month-end closes; the last one is month to date], name}
+   g = before fees, n = after the manager's maximum wrap fee, b = the benchmark, all in % as the manager prints them.
+   His benchmark pick (a ticker) wins over the manager's own benchmark when he has made one. */
+let COMP={},MOD={},pfs=null,basis="g",sel=[];
+try{basis=localStorage.getItem("basis")==="n"?"n":"g";sel=JSON.parse(localStorage.getItem("sel")||"[]");if(!Array.isArray(sel))sel=[]}catch(e){sel=[]}
+const ymNow=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)};
+const mEnd=k=>{const[y,m]=k.split("-").map(Number);return y+"-"+pad(m)+"-"+pad(new Date(y,m,0).getDate())};
+const prevMEnd=k=>{let[y,m]=k.split("-").map(Number);m--;if(!m){y--;m=12}return mEnd(y+"-"+pad(m))};
+const qOfM=k=>{const[y,m]=k.split("-").map(Number);return y+"-Q"+Math.ceil(m/3)};
+const chain=a=>a.reduce((p,r)=>p*(1+r),1)-1;
+const ann=(c,yrs)=>c==null?null:Math.pow(1+c,1/yrs)-1;
+const mon=sym=>{const x=MOD[pid(symOf(sym))];return x&&Array.isArray(x.m)&&x.m.length>2?x:null};
+// Monthly returns from month-end closes. The current month is "to date" and kept apart.
+function monthR(sym){const x=mon(sym);if(!x)return null;const M={},cur=ymNow();let mtd=null;
+  for(let i=1;i<x.m.length;i++){const r=x.c[i]/x.c[i-1]-1;if(x.m[i]===cur)mtd={r,from:mEnd(x.m[i-1])};else M[x.m[i]]=r}
+  return{M,mtd,name:x.name||"",sym:symOf(sym)}}
+function rollM(M){const Q={},Y={};for(const k of Object.keys(M).sort()){(Q[qOfM(k)]=Q[qOfM(k)]||[]).push(M[k]);(Y[k.slice(0,4)]=Y[k.slice(0,4)]||[]).push(M[k])}
+  const oQ={},oY={},pY={};for(const q in Q)if(Q[q].length===3)oQ[q]=chain(Q[q]);for(const y in Y){if(Y[y].length===12)oY[y]=chain(Y[y]);else pY[y]=chain(Y[y])}return{Q:oQ,Y:oY,pY}}
+const pick=(e,fb)=>{if(!e)return null;const v=num(e[fb||basis]);return v!=null?v/100:num(e.g)!=null?num(e.g)/100:num(e.n)!=null?num(e.n)/100:null};
+const mgrName=s=>{const m=mgrOf(s.managerId);return m?m.name:"the manager"};
+const poss=n=>/s$/i.test(n)?n+"'":n+"'s";
+// Everything known about one strategy's returns, for the sheet, the flag and Compare.
+// fb forces a fee basis; the trailing flag always compares before fees, since a benchmark has none.
+function series(s,fb){
+  const c=COMP[s.id]||null,Q={},Y={},M={},bQ={},bY={},bM={};let kind=null;
+  if(c){for(const[k,e]of Object.entries(c.q||{})){const v=pick(e,fb);if(v==null)continue;Q[k]=v;if(num(e.b)!=null)bQ[k]=e.b/100}
+    for(const[k,e]of Object.entries(c.y||{})){const v=pick(e,fb);if(v==null)continue;Y[k]=v;if(num(e.b)!=null)bY[k]=e.b/100}
+    for(const[k,e]of Object.entries(c.m||{})){const v=pick(e,fb);if(v==null)continue;M[k]=v;if(num(e.b)!=null)bM[k]=e.b/100}}
+  for(const[k,e]of Object.entries(s.returns||{})){if(!/^\d{4}-Q[1-4]$/.test(k))continue;const v=num(e&&e.r);if(v==null)continue;Q[k]=v/100;if(num(e.b)!=null)bQ[k]=e.b/100}
+  if(Object.keys(Q).length||Object.keys(Y).length||Object.keys(M).length)kind=c&&(c.q||c.y)?(c.src==="upload"?"upload":"composite"):"manual";
+  // a calendar year from its four quarters
+  const yq={};for(const k of Object.keys(Q)){(yq[k.slice(0,4)]=yq[k.slice(0,4)]||[]).push(k)}
+  for(const y in yq)if(yq[y].length===4&&Y[y]==null){Y[y]=chain(yq[y].sort().map(k=>Q[k]));if(yq[y].every(k=>bQ[k]!=null)&&bY[y]==null)bY[y]=chain(yq[y].sort().map(k=>bQ[k]))}
+  const tw=s.twin?monthR(s.twin):null;
+  const F={kind,Q,Y,M,bQ,bY,bM,c,tw,bName:"",bSrc:"",asOf:c&&c.asOf||"",pY:{}};
+  if(!kind&&tw){const R=rollM(tw.M);Object.assign(F,{kind:"standin",M:tw.M,Q:R.Q,Y:R.Y,pY:R.pY,bQ:{},bY:{},bM:{}});const L=Object.keys(tw.M).sort().pop();F.asOf=L?mEnd(L):""}
+  if(kind&&!F.asOf){const L=Object.keys(Q).sort().pop()||"";F.asOf=L?qEnd(L):(Object.keys(Y).sort().pop()||"")+"-12-31"}
+  const bt=s.benchmark&&SYMRX.test(symOf(s.benchmark))?monthR(s.benchmark):null;
+  if(bt){const R=rollM(bt.M);F.bM=bt.M;F.bQ=R.Q;F.bY=R.Y;F.bpY=R.pY;F.bName=s.benchmarkName||bt.sym;F.bSrc="pick";F.bt=bt}
+  else if(kind&&c&&c.bmName&&(Object.keys(bQ).length||Object.keys(bY).length)){F.bName=c.bmName;F.bSrc="manager"}
+  else if(kind==="manual"&&Object.keys(bQ).length){F.bName=s.benchmarkName||"Benchmark";F.bSrc="manual"}
+  return F}
+// One run of back-to-back periods {start,end,r,b,lab}: quarters where the report has them, the rest of a year
+// as one stretch, then nothing after the last report (the stand-in shows that part separately).
+function periods(F){if(!F.kind)return[];const P=[];
+  if(F.kind==="standin"){for(const k of Object.keys(F.M).sort())P.push({start:prevMEnd(k),end:mEnd(k),r:F.M[k],b:F.bM[k]!=null?F.bM[k]:null,lab:k});return P}
+  const years=new Set([...Object.keys(F.Y),...Object.keys(F.Q).map(k=>k.slice(0,4))]);
+  for(const y of [...years].sort()){const qs=[1,2,3,4].map(n=>y+"-Q"+n).filter(k=>F.Q[k]!=null);
+    if(F.Y[y]!=null&&qs.length<4){const first=qs.length?+qs[0].slice(-1):5;const tail=qs.length&&qs.every((k,i)=>+k.slice(-1)===first+i)&&+qs[qs.length-1].slice(-1)===4;
+      if(qs.length&&!tail){P.push({start:(y-1)+"-12-31",end:y+"-12-31",r:F.Y[y],b:F.bY[y]!=null?F.bY[y]:null,lab:y});continue}
+      if(qs.length){const rq=chain(qs.map(k=>F.Q[k])),bq=qs.every(k=>F.bQ[k]!=null)?chain(qs.map(k=>F.bQ[k])):null;
+        P.push({start:(y-1)+"-12-31",end:qPrevEnd(qs[0]),r:(1+F.Y[y])/(1+rq)-1,b:F.bY[y]!=null&&bq!=null?(1+F.bY[y])/(1+bq)-1:null,lab:y+" to "+MON[(first-1)*3-1]})}
+      else{P.push({start:(y-1)+"-12-31",end:y+"-12-31",r:F.Y[y],b:F.bY[y]!=null?F.bY[y]:null,lab:y});continue}}
+    for(const k of qs)P.push({start:qPrevEnd(k),end:qEnd(k),r:F.Q[k],b:F.bQ[k]!=null?F.bQ[k]:null,lab:qLabel(k)})}
+  // drop anything that overlaps (a gap in the record ends the run there)
+  return P.sort((a,b)=>a.start<b.start?-1:1)}
+// Chain the back-to-back periods that start on or after a day.
+function runFrom(P,from){let r=1,b=1,bok=true,first="",last="",n=0;for(const p of P){if(p.start<from)continue;if(last&&p.start!==last)break;r*=1+p.r;if(p.b==null)bok=false;else b*=1+p.b;if(!first)first=p.start;last=p.end;n++}
+  return n?{r:r-1,b:bok?b-1:null,from:first,to:last,n}:null}
+const addYears=(d,n)=>{const[y,m,dd]=d.split("-").map(Number);const x=new Date(y+n,m-1,1);return x.getFullYear()+"-"+pad(x.getMonth()+1)+"-"+pad(Math.min(dd,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()))};
+// The stand-in fund's move since the last report date.
+function standSince(F){if(!F.tw||F.kind==="standin"||!F.asOf)return null;let r=1,n=0;
+  for(const k of Object.keys(F.tw.M).sort())if(prevMEnd(k)>=F.asOf){r*=1+F.tw.M[k];n++}
+  if(F.tw.mtd&&F.tw.mtd.from>=F.asOf){r*=1+F.tw.mtd.r;n++}return n?{r:r-1,from:F.asOf}:null}
+function trackHist(s,out){const F=series(s,"g"),A=accOf(s.id);out.F=F;
+  if(!F.kind){out.why=s.feed?"Waiting for "+poss(mgrName(s))+" report. It loads on its own each week.":s.twin?"Waiting for the stand-in's prices.":"No history yet. Add "+poss(mgrName(s))+" fact sheet (PDF).";return out}
+  const P=periods(F);out.P=P;if(!P.length){out.why="No full periods in the report yet.";return out}
+  if(!F.bName){out.why=F.kind==="standin"?"Pick a benchmark to compare the stand-in with.":"Pick a benchmark to compare it with.";return out}
+  out.bm=F.bt?F.bt.sym:"";out.bmName=F.bName;
+  let wR=0,wB=0,W=0,first="";
+  for(const a of A){const st=isDay(a.buyDate)?a.buyDate:isDay(s.since)?s.since:"";if(!st)continue;const x=runFrom(P,st);const amt=num(a.buyAmount),w=amt||num(a.aum)||1;
+    out.rows.push({a,st,r:x?x.r:null,b:x?x.b:null,from:x?x.from:"",val:amt&&x?amt*(1+x.r):null});if(!x||x.b==null)continue;wR+=w*x.r;wB+=w*x.b;W+=w;if(!first||x.from<first)first=x.from}
+  if(W){out.r=wR/W;out.b=wB/W;out.since=first;out.basis="before fees, from the first report date after buy-in"+(A.filter(a=>isDay(a.buyDate)).length>1?", weighted by amount":"")}
+  else{const end=P[P.length-1].end,x=runFrom(P,addYears(end,-1));if(!x||x.b==null){out.why="The report has no benchmark returns for the past year.";return out}
+    out.r=x.r;out.b=x.b;out.since=x.from;out.basis="before fees, past year of reports (no buy-in date yet)"}
+  out.to=P[P.length-1].end;out.gap=out.r-out.b;out.state=out.gap< -gapLimit()-1e-9?"bad":"ok";return out}
+/* ---------- the numbers for Compare ---------- */
+function best(F){const nM=Object.keys(F.M).length,nQ=Object.keys(F.Q).length,nY=Object.keys(F.Y).length;
+  if(nM>=36)return{f:"m",R:F.M,B:F.bM,per:12,word:"monthly"};if(nQ>=12)return{f:"q",R:F.Q,B:F.bQ,per:4,word:"quarterly"};
+  if(nY>=3)return{f:"y",R:F.Y,B:F.bY,per:1,word:"yearly"};if(nQ>=4)return{f:"q",R:F.Q,B:F.bQ,per:4,word:"quarterly"};return null}
+const sd=a=>{if(a.length<2)return null;const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/(a.length-1))};
+function corr(a,b){const n=a.length;if(n<3)return null;const ma=a.reduce((x,y)=>x+y,0)/n,mb=b.reduce((x,y)=>x+y,0)/n;let sab=0,sa=0,sb=0;for(let i=0;i<n;i++){sab+=(a[i]-ma)*(b[i]-mb);sa+=(a[i]-ma)**2;sb+=(b[i]-mb)**2}return sa&&sb?sab/Math.sqrt(sa*sb):null}
+function capture(R,B,keys,up){const k=keys.filter(x=>B[x]!=null&&(up?B[x]>0:B[x]<0));if(k.length<3)return null;
+  const g=a=>Math.pow(a.reduce((p,r)=>p*(1+r),1),1/a.length)-1;const bb=g(k.map(x=>B[x]));return bb?g(k.map(x=>R[x]))/bb:null}
+function stats(s){const F=series(s);if(!F.kind)return{F,none:true};const bst=best(F);if(!bst)return{F,none:true,thin:true};
+  const keys=Object.keys(bst.R).sort(),R=bst.R,B=bst.B||{},per=bst.per,o={F,f:bst.f,word:bst.word,n:keys.length,first:keys[0],last:keys[keys.length-1]};
+  const trail=(yrs)=>{const n=per*yrs;if(keys.length<n)return null;const K=keys.slice(-n);const r=ann(chain(K.map(k=>R[k])),yrs);const b=K.every(k=>B[k]!=null)?ann(chain(K.map(k=>B[k])),yrs):null;return{r,b}};
+  o.t1=trail(1);o.t3=trail(3);o.t5=trail(5);o.tAsOf=bst.f==="m"?mEnd(o.last):bst.f==="q"?qEnd(o.last):o.last+"-12-31";
+  // the manager's own trailing figures when they're newer than the run we can chain ourselves
+  const c=F.c;if(F.kind!=="standin"&&c&&c.trail&&c.trailAsOf&&c.trailAsOf>o.tAsOf){const g=(L)=>{const e=c.trail[L];if(!e)return null;const r=pick(e);return r==null?null:{r,b:num(e.b)!=null?e.b/100:null}};
+    const a=g("1Y"),b=g("3Y"),d=g("5Y");if(a||b||d){o.t1=a||o.t1;o.t3=b||o.t3;o.t5=d||o.t5;o.tAsOf=c.trailAsOf;o.tRep=true}}
+  const rs=keys.map(k=>R[k]);o.vol=sd(rs)!=null?sd(rs)*Math.sqrt(per):null;
+  let pk=1,v=1,dd=0;for(const r of rs){v*=1+r;pk=Math.max(pk,v);dd=Math.min(dd,v/pk-1)}o.dd=dd;
+  o.up=capture(R,B,keys,true);o.down=capture(R,B,keys,false);
+  o.ex3=o.t3&&o.t3.b!=null?o.t3.r-o.t3.b:null;
+  const cy=new Date().getFullYear();o.years={};for(let y=cy-5;y<cy;y++){const k=String(y);if(F.Y[k]!=null)o.years[k]={r:F.Y[k],b:F.bY[k]!=null?F.bY[k]:null}}
+  const ytdQ=[1,2,3,4].map(n=>cy+"-Q"+n).filter(k=>F.Q[k]!=null);
+  if(F.kind==="standin"){const p=F.pY[String(cy)];if(p!=null||F.tw.mtd)o.ytd={r:(1+(p||0))*(1+(F.tw.mtd?F.tw.mtd.r:0))-1,to:"today"}}
+  else if(ytdQ.length&&F.Y[String(cy)]==null)o.ytd={r:chain(ytdQ.map(k=>F.Q[k])),to:qLabel(ytdQ[ytdQ.length-1])};
+  return o}
+// Pair two strategies on the finest step both have.
+function pairCorr(A,B){for(const[f,min]of[["M",24],["Q",8],["Y",4]]){const a=A[f],b=B[f],K=Object.keys(a).filter(k=>b[k]!=null);if(K.length>=min)return{c:corr(K.map(k=>a[k]),K.map(k=>b[k])),n:K.length,f}}return null}
+const SRC={composite:"Composite",upload:"Composite",manual:"Typed in",standin:"Stand-in"};
+const srcLine=(s,F)=>{const c=F.c;if(F.kind==="composite")return`${esc(poss(mgrName(s)))} ${c&&c.src==="gips"?"GIPS composite report":"fact sheet"}, figures to ${esc(fmtDay(F.asOf))}`;
+  if(F.kind==="upload")return`The fact sheet you added, figures to ${esc(fmtDay(F.asOf))}`;if(F.kind==="manual")return"Quarters you typed in";
+  if(F.kind==="standin")return`Fund stand-in: ${esc(s.twinName||symOf(s.twin))} (${esc(symOf(s.twin))}), not the ${esc(/UMA/i.test(s.name)?"UMA":"SMA")} itself. ${esc(s.twinNote||"")}`.trim();return"No history yet"};
+const pctN=v=>v==null||!isFinite(v)?"–":(v>=0?"":"−")+Math.abs(v*100).toFixed(1)+"%";
+const capT=v=>v==null?"–":Math.round(v*100);
+
 // Track one strategy. Returns {state:"bad"|"ok"|"wait", r, b, gap, since, basis, why, rows}
 function track(s){
+  if(!symOf(s.ticker))return trackHist(s,{state:"wait",r:null,b:null,gap:null,since:"",basis:"",why:"",rows:[],bm:"",bmName:"",tk:""});
   const bm=symOf(s.benchmark),tk=symOf(s.ticker),A=accOf(s.id),bmName=s.benchmarkName||bm;
   const out={state:"wait",r:null,b:null,gap:null,since:"",basis:"",why:"",rows:[],bm,bmName,tk};
   if(!bm){out.why=tk?"Pick a benchmark to compare it with.":"Pick a benchmark, then add a ticker (fund or ETF) or quarterly returns (model).";return out}
@@ -8089,15 +8229,16 @@ function render(){
   if(bad.length)h+=`<section class="flags badc"><h3>${bad.length} ${bad.length===1?"strategy is":"strategies are"} trailing ${bad.length===1?"its":"their"} benchmark</h3><ul>${bad.map(s=>{const t=tracks.get(s.id);return`<li><button type="button" data-a="open" data-id="${esc(s.id)}"><span>${esc(s.name)}</span><span class="bd n">−${pts(-t.gap)}</span></button></li>`}).join("")}</ul></section>`;
   else if(okc)h+=`<section class="flags"><h3>Nothing is trailing</h3><p>${okc} tracked ${okc===1?"strategy is":"strategies are"} at or ahead of ${okc===1?"its":"their"} benchmark. ${wait} not tracked yet.</p></section>`;
   else h+=`<section class="flags"><h3>Nothing is tracked yet</h3><p>Open a strategy to pick its benchmark, and add buy-in dates on its accounts. Funds and ETFs need their ticker; models get a quarterly return from the manager's report.</p></section>`;
-  h+=`<div class="seg" role="group" aria-label="View">${[["strategies","Strategies"],["managers","Managers"],["accounts","Accounts"]].map(([k,l])=>`<button type="button" data-v="${k}" aria-pressed="${view===k}">${l}</button>`).join("")}</div>`;
+  h+=`<div class="seg" role="group" aria-label="View">${[["strategies","Strategies"],["managers","Managers"],["accounts","Accounts"],["compare","Compare"]].map(([k,l])=>`<button type="button" data-v="${k}" aria-pressed="${view===k}">${l}</button>`).join("")}</div>`;
   $("head").innerHTML=h;
   let v="";
+  if(view==="compare"){$("view").innerHTML=cmpView();return}
   if(view==="strategies"){
     v+=`<div class="chips" role="group" aria-label="Show">${[["all","All "+strats.length],["bad","Trailing "+bad.length],["ok","On track "+okc],["wait","Not tracked "+wait]].map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${filt===k}">${l}</button>`).join("")}</div>`;
     const list=strats.filter(s=>filt==="all"||tracks.get(s.id).state===filt);
     if(!list.length)v+=`<p class="empty">${filt==="bad"?"Nothing is trailing.":filt==="ok"?"No strategy is tracked yet.":"Every strategy is tracked."}</p>`;
     for(const g of T.bym){const L=list.filter(s=>s.managerId===g.m.id).sort((a,b)=>aumOf(b.id)-aumOf(a.id));if(!L.length)continue;
-      v+=`<section class="grp"><h2>${esc(g.m.name)}<span class="n">${money(g.aum)}</span></h2>${L.map(s=>{const A=accOf(s.id);return`<button type="button" class="card" data-a="open" data-id="${esc(s.id)}"><div class="t"><b>${esc(s.name)}<span class="st ${esc(s.status||"Keep")}">${esc(s.status||"Keep")}</span></b><span class="n">${money(aumOf(s.id))}</span></div><div class="s">${A.length} ${A.length===1?"account":"accounts"}${s.ticker?" · "+esc(symOf(s.ticker)):" · no ticker"}</div>${trLine(tracks.get(s.id))}</button>`}).join("")}</section>`}
+      v+=`<section class="grp"><h2>${esc(g.m.name)}<span class="n">${money(g.aum)}</span></h2>${L.map(s=>{const A=accOf(s.id);return`<button type="button" class="card" data-a="open" data-id="${esc(s.id)}"><div class="t"><b>${esc(s.name)}<span class="st ${esc(s.status||"Keep")}">${esc(s.status||"Keep")}</span></b><span class="n">${money(aumOf(s.id))}</span></div><div class="s">${A.length} ${A.length===1?"account":"accounts"}${s.ticker?" · "+esc(symOf(s.ticker)):" · "+esc(({composite:"manager's record",upload:"manager's record",manual:"typed in",standin:"fund stand-in"})[series(s).kind]||"no history yet")}</div>${trLine(tracks.get(s.id))}</button>`}).join("")}</section>`}
     const orphan=list.filter(s=>!mgrOf(s.managerId));if(orphan.length)v+=`<section class="grp"><h2>No manager</h2>${orphan.map(s=>`<button type="button" class="card" data-a="open" data-id="${esc(s.id)}"><div class="t"><b>${esc(s.name)}</b><span>${money(aumOf(s.id))}</span></div>${trLine(tracks.get(s.id))}</button>`).join("")}</section>`;
   }else if(view==="managers"){
     v+=`<section class="grp">${T.bym.map(({m,aum})=>{const sh=T.tot?aum/T.tot:0,S=strats.filter(s=>s.managerId===m.id),n=S.reduce((t,s)=>t+accOf(s.id).length,0),tier=sh>=.25?"Core":sh>=.1?"Growing":"Emerging",b=S.filter(s=>tracks.get(s.id).state==="bad").length;
@@ -8119,14 +8260,14 @@ function acRow(a,s){const st=isDay(a.buyDate)?a.buyDate:"";const amt=num(a.buyAm
 const opts=(L,cur)=>L.map(x=>`<option${x===cur?" selected":""}>${esc(x)}</option>`).join("");
 function stratSheet(id,keep){const s=strats.find(x=>x.id===id);if(!s)return;editing={k:"s",id};const t=track(s),A=accOf(s.id),m=mgrOf(s.managerId);
   let h=`<h3>${esc(s.name)}</h3><p class="sub">${m?esc(m.name)+" · ":""}${money(aumOf(s.id))} in ${A.length} ${A.length===1?"account":"accounts"}<span class="st ${esc(s.status||"Keep")}">${esc(s.status||"Keep")}</span></p>`;
-  if(t.state!=="wait"){h+=`<div class="cmp"><div><b class="n ${t.state==="bad"?"bd":"okc"}">${pct(t.r)}</b><small>${esc(s.ticker?symOf(s.ticker):"This strategy")}</small></div><div><b class="n">${pct(t.b)}</b><small>${esc(t.bmName)}${t.bmName!==t.bm?" ("+esc(t.bm)+")":""}</small></div></div>
+  if(t.state!=="wait"){h+=`<div class="cmp"><div><b class="n ${t.state==="bad"?"bd":"okc"}">${pct(t.r)}</b><small>${esc(s.ticker?symOf(s.ticker):"This strategy")}</small></div><div><b class="n">${pct(t.b)}</b><small>${esc(t.bmName)}${t.bm&&t.bmName!==t.bm?" ("+esc(t.bm)+")":""}</small></div></div>
     <p class="verdict">${pill(t)} <span class="mute">${esc(sinceText(t))}, ${esc(t.basis)}.</span></p>`}
   else h+=`<p class="verdict"><span class="pill wait">Not tracked yet</span> <span class="mute">${esc(t.why)}</span></p>`;
   h+=`<div class="acts"><button type="button" class="pri" data-a="editS" data-id="${esc(s.id)}">Edit strategy</button><button type="button" class="ghost" data-a="newA" data-id="${esc(s.id)}">Add account</button></div>`;
-  if(!s.ticker){h+=`<p class="sec">Quarterly returns</p><p class="sub">From the manager's quarterly report. The benchmark's quarter fills in from prices if you leave it blank.</p>`;
+  if(!s.ticker){h+=histBlock(s,t)+`<details class="man"><summary>Type a quarter yourself</summary><p class="sub">From the manager's quarterly report. What you type replaces that quarter from the report. The benchmark's quarter fills in from prices if you leave it blank.</p>`;
     const Q=Object.keys(s.returns||{}).sort().reverse();
     h+=Q.length?Q.map(q=>{const e=s.returns[q]||{},b=num(e.b)!=null?num(e.b)/100:qRet(t.bm,q);return`<div class="qrow"><span>${esc(qLabel(q))}</span><span class="n">${pct(num(e.r)/100)} vs ${b==null?"–":pct(b)}${num(e.b)==null&&b!=null?' <small class="mute">auto</small>':""}</span><button type="button" data-a="delQ" data-id="${esc(s.id)}" data-q="${esc(q)}" aria-label="Remove ${esc(qLabel(q))}">×</button></div>`}).join(""):`<p class="mute" style="margin-top:8px">None yet.</p>`;
-    h+=`<div class="two"><label class="fl">Quarter<select id="qQ">${qChoices(s)}</select></label><label class="fl">Its return, %<input id="qR" inputmode="decimal" placeholder="2.4"></label></div><label class="fl">Benchmark return, % (optional)<input id="qB" inputmode="decimal" placeholder="Leave blank to use prices"></label><div class="acts"><button type="button" data-a="addQ" data-id="${esc(s.id)}">Save quarter</button></div>`}
+    h+=`<div class="two"><label class="fl">Quarter<select id="qQ">${qChoices(s)}</select></label><label class="fl">Its return, %<input id="qR" inputmode="decimal" placeholder="2.4"></label></div><label class="fl">Benchmark return, % (optional)<input id="qB" inputmode="decimal" placeholder="Leave blank to use prices"></label><div class="acts"><button type="button" data-a="addQ" data-id="${esc(s.id)}">Save quarter</button></div></details>`}
   h+=`<p class="sec">Accounts</p>`;
   if(!A.length)h+=`<p class="mute" style="margin-top:8px">No accounts in this strategy.</p>`;
   else{const R=new Map(t.rows.filter(x=>x.a).map(x=>[x.a.id,x]));h+=`<ul class="rows">${A.map(a=>{const x=R.get(a.id);const st=isDay(a.buyDate)?a.buyDate:"";const amt=num(a.buyAmount);
@@ -8173,6 +8314,80 @@ function editMgr(id){const m=id?mgrOf(id):null;editing={k:"em",id};const d=m||{}
   ${m&&!S.length?`<div class="acts"><button type="button" class="danger" data-a="delM" data-id="${esc(id)}">Remove manager</button></div>`:""}`)}
 function addMenu(){editing={k:"add"};openSheet(`<h3>Add</h3><div class="acts" style="flex-direction:column"><button type="button" class="pri" data-a="newA" data-id="">An account</button><button type="button" data-a="newS">A strategy</button><button type="button" data-a="newM">A money manager</button><button type="button" class="ghost" data-a="close">Cancel</button></div>`)}
 
+/* ---------- Compare (Dec 30) ---------- */
+const SLOT_D=["#338ced","#e76624","#00a888","#d28e05"],SLOT_L=["#257de0","#f47230","#00b894","#f2a600"];
+const slots=()=>{let cs="";try{cs=getComputedStyle($("view")).getPropertyValue("color-scheme")||""}catch(e){}return/light/.test(cs)&&!/dark/.test(cs)?SLOT_L:SLOT_D};
+function cmpView(){const ST=strats.map(s=>({s,o:stats(s)}));const have=ST.filter(x=>!x.o.none),none=ST.filter(x=>x.o.none);
+  sel=sel.filter(id=>have.find(x=>x.s.id===id)).slice(0,4);
+  const cy=new Date().getFullYear(),YRS=[];for(let y=cy-5;y<cy;y++)YRS.push(String(y));
+  let v=`<div class="chips" role="group" aria-label="Fees">${[["g","Before fees"],["n","After the max fee"]].map(([k,l])=>`<button type="button" data-basis="${k}" aria-pressed="${basis===k}">${l}</button>`).join("")}</div>`;
+  v+=`<p class="src">${basis==="g"?"Gross returns, before any fee, as the managers print them.":"Net of each manager's maximum wrap fee (usually 3% a year), as they print it. Your clients pay less, so this is the low end."} Composites are the manager's own record; a stand-in is the closest fund, not the account.</p>`;
+  if(!have.length){v+=`<p class="empty">No history has loaded yet.</p>`}
+  else{have.sort((a,b)=>((b.o.t3&&b.o.t3.r)??-9)-((a.o.t3&&a.o.t3.r)??-9));
+    v+=`<p class="sec">Tap up to 4 to compare them below</p><div class="tbl" role="region" aria-label="Strategies compared" tabindex="0"><table><thead><tr><th scope="col">Strategy</th><th scope="col">1 yr</th><th scope="col">3 yr</th><th scope="col">5 yr</th><th scope="col">vs bmk, 3 yr</th><th scope="col">Volatility</th><th scope="col">Worst drop</th><th scope="col">Up / down</th><th scope="col">Fee</th>${YRS.map(y=>`<th scope="col">${y}</th>`).join("")}<th scope="col">${cy} so far</th></tr></thead><tbody>`;
+    for(const{s,o}of have){const on=sel.includes(s.id),i=sel.indexOf(s.id);
+      v+=`<tr class="${on?"on":""}"><th scope="row"><button type="button" data-sel="${esc(s.id)}" aria-pressed="${on}">${on?`<i class="dot" style="background:${slots()[i]}"></i>`:`<i class="dot off"></i>`}<span><b>${esc(s.name)}</b><small>${esc(SRC[o.F.kind]||"")}${o.F.kind==="standin"?" · "+esc(symOf(s.twin)):""}</small></span></button></th>
+      <td>${pctN(o.t1&&o.t1.r)}</td><td>${pctN(o.t3&&o.t3.r)}</td><td>${pctN(o.t5&&o.t5.r)}</td><td class="${o.ex3==null?"":o.ex3<0?"bd":"okc"}">${o.ex3==null?"–":(o.ex3>=0?"+":"−")+Math.abs(o.ex3*100).toFixed(1)}</td>
+      <td>${pctN(o.vol)}</td><td>${pctN(o.dd)}</td><td>${o.up==null?"–":capT(o.up)+" / "+capT(o.down)}</td><td>${esc(s.fee||"–")}</td>${YRS.map(y=>`<td>${o.years[y]?pctN(o.years[y].r):"–"}</td>`).join("")}<td>${o.ytd?pctN(o.ytd.r):"–"}</td></tr>`}
+    v+=`</tbody></table></div><p class="src">1, 3 and 5 yr are yearly averages to the date each report covers. vs bmk is the 3-year gap to each strategy's benchmark, in points. Up / down: how much of the benchmark's gains and losses it caught (100 = all). Volatility and worst drop use the finest steps each record has, so yearly-only records look calmer than they were.</p>`;
+    v+=selBlock(have)}
+  if(none.length)v+=`<section class="grp"><h2>No history yet<span class="n">${none.length}</span></h2><p class="src" style="margin:0 2px 4px">Open one to add ${none.length===1?"its":"their"} manager's fact sheet (PDF), or a fund stand-in.</p>${none.map(({s})=>`<button type="button" class="card" data-a="open" data-id="${esc(s.id)}"><div class="t"><b>${esc(s.name)}</b><span class="n">${money(aumOf(s.id))}</span></div><div class="s">${esc((mgrOf(s.managerId)||{}).name||"")}${s.feed?" · report expected":""}</div></button>`).join("")}</section>`;
+  const p=pfs;v+=`<div class="foot"><span>${p&&p.at?"Reports and fund prices checked "+esc(new Date(p.at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))+". Weekly, Mondays.":"Reports are checked weekly."}</span></div>`;
+  return v}
+function selBlock(have){const L=sel.map(id=>have.find(x=>x.s.id===id)).filter(Boolean);if(!L.length)return"";const C=slots();
+  // growth of $10,000 on the coarsest step they share, from the latest start
+  const step=L.every(x=>x.o.f==="m")?"M":L.every(x=>x.o.f!=="y")?"Q":"Y";
+  const ser=L.map(x=>x.o.F[step]),K=Object.keys(ser[0]).filter(k=>ser.every(S=>S[k]!=null)).sort();
+  let h=`<section class="cmpb"><p class="sec">Compared</p>`;
+  if(K.length>=2){const pts=ser.map(S=>{let v=1e4;return[v,...K.map(k=>(v*=1+S[k]))]});const all=pts.flat(),lo=Math.min(...all),hi=Math.max(...all);
+    const W=340,H=170,pl=4,pr=4,pt=10,pb=18,x=i=>pl+(W-pl-pr)*i/K.length,y=v=>pt+(H-pt-pb)*(1-(v-lo)/((hi-lo)||1));
+    const startLab=step==="M"?MON[+K[0].slice(5)-1]+" "+K[0].slice(0,4):step==="Q"?"start of "+qLabel(K[0]):K[0];
+    h+=`<div class="chart" data-k="${esc(K.join(","))}" data-step="${step}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Growth of $10,000 from ${esc(startLab)}">
+      <line x1="${pl}" x2="${W-pr}" y1="${y(1e4)}" y2="${y(1e4)}" class="base"/>${pts.map((P,i)=>`<polyline fill="none" stroke="${C[i]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${P.map((v,j)=>x(j).toFixed(1)+","+y(v).toFixed(1)).join(" ")}"/>`).join("")}
+      <line class="xh" x1="0" x2="0" y1="${pt}" y2="${H-pb}" visibility="hidden"/><rect class="hit" x="0" y="0" width="${W}" height="${H}" fill="transparent"/></svg>
+      <div class="ax"><span>${esc(startLab)}</span><span>${esc(step==="M"?MON[+K[K.length-1].slice(5)-1]+" "+K[K.length-1].slice(0,4):step==="Q"?qLabel(K[K.length-1]):K[K.length-1])}</span></div>
+      <p class="rd" aria-live="polite">Growth of $10,000, ${step==="M"?"monthly":step==="Q"?"quarterly":"yearly"} steps. Touch the chart to read a date.</p></div>`;
+    h+=`<ul class="lg">${L.map((x,i)=>`<li><i class="dot" style="background:${C[i]}"></i><span>${esc(x.s.name)}</span><b class="n">${full(pts[i][pts[i].length-1])}</b></li>`).join("")}</ul>`}
+  else h+=`<p class="src">These records don't share enough dates for a chart.</p>`;
+  if(L.length>1){h+=`<p class="sec">How closely they move together</p><div class="tbl"><table class="cor"><thead><tr><th></th>${L.map((x,i)=>`<th scope="col"><i class="dot" style="background:${C[i]}"></i>${i+1}</th>`).join("")}</tr></thead><tbody>`;
+    for(let i=0;i<L.length;i++){h+=`<tr><th scope="row"><i class="dot" style="background:${C[i]}"></i>${i+1}. ${esc(L[i].s.name)}</th>`;for(let j=0;j<L.length;j++){if(i===j){h+=`<td>–</td>`;continue}const p=pairCorr(L[i].o.F,L[j].o.F);h+=`<td>${p&&p.c!=null?p.c.toFixed(2):"–"}${p?`<small>${p.n} ${p.f==="M"?"mo":p.f==="Q"?"qtr":"yr"}</small>`:""}</td>`}h+="</tr>"}
+    h+=`</tbody></table></div><p class="src">1.00 moves in step, 0 unrelated. Under 0.80 adds real diversification.</p>`}
+  h+=`<div class="acts"><button type="button" class="ghost" data-a="clearSel">Clear the picks</button></div></section>`;return h}
+function chartRead(el,ev){const box=el.querySelector("svg").getBoundingClientRect(),K=el.dataset.k.split(","),step=el.dataset.step;
+  const px=(ev.touches?ev.touches[0].clientX:ev.clientX)-box.left;const j=Math.max(0,Math.min(K.length,Math.round(px/box.width*K.length)));
+  const L=sel.map(id=>strats.find(s=>s.id===id)).filter(Boolean).map(s=>series(s));
+  const vals=L.map(F=>{let v=1e4;for(let i=0;i<j;i++)v*=1+F[step][K[i]];return v});
+  const lab=j===0?"Start":step==="M"?MON[+K[j-1].slice(5)-1]+" "+K[j-1].slice(0,4):step==="Q"?qLabel(K[j-1]):K[j-1];
+  const xh=el.querySelector(".xh"),W=340;xh.setAttribute("x1",4+(W-8)*j/K.length);xh.setAttribute("x2",4+(W-8)*j/K.length);xh.setAttribute("visibility","visible");
+  el.querySelector(".rd").textContent=lab+": "+vals.map((v,i)=>(i+1)+". "+full(v)).join(" · ")}
+/* ---------- the strategy sheet's history ---------- */
+function histBlock(s,t){const F=t.F||series(s),c=F.c;let h=`<p class="sec">History</p>`;
+  h+=`<p class="sub">${srcLine(s,F).replace(/\.$/,"")}.${F.kind&&F.kind!=="standin"?" "+(basis==="g"?"Before fees.":"After "+(c&&c.feeNote?esc(c.feeNote.replace(/^net of /i,"")):"the manager's max fee")+"."):""}${c&&c.checkedAt?" Checked "+esc(fmtDay(c.checkedAt.slice(0,10)))+".":""}</p>`;
+  if(F.kind&&F.kind!=="standin"&&F.bName)h+=`<p class="sub">Benchmark: ${esc(F.bName)}${F.bSrc==="manager"?" (the manager's own; pick yours in Edit strategy)":""}.</p>`;
+  if(s.twin&&F.kind!=="standin"){const ss=standSince(F);h+=`<p class="sub">Fund stand-in since the last report: ${esc(s.twinName||symOf(s.twin))} (${esc(symOf(s.twin))})${ss?`, ${pct(ss.r)} since ${esc(fmtDay(ss.from))}`:""}. ${esc(s.twinNote||"")}</p>`}
+  const cy=new Date().getFullYear(),Y=[];for(let y=cy-6;y<cy;y++)if(F.Y[String(y)]!=null)Y.push(String(y));
+  const o=F.kind?stats(s):null;
+  if(Y.length||o&&o.ytd){h+=`<div class="tbl"><table class="mini"><thead><tr><th></th>${Y.map(y=>`<th scope="col">${y}</th>`).join("")}${o&&o.ytd?`<th scope="col">${cy} so far</th>`:""}</tr></thead><tbody><tr><th scope="row">${F.kind==="standin"?"Stand-in":"Strategy"}</th>${Y.map(y=>`<td>${pctN(F.Y[y])}</td>`).join("")}${o&&o.ytd?`<td>${pctN(o.ytd.r)}</td>`:""}</tr>`;
+    if(F.bName)h+=`<tr><th scope="row">Benchmark</th>${Y.map(y=>`<td>${F.bY[y]!=null?pctN(F.bY[y]):"–"}</td>`).join("")}${o&&o.ytd?"<td>–</td>":""}</tr>`;h+=`</tbody></table></div>`}
+  const Q=Object.keys(F.kind==="standin"?{}:F.Q).sort().slice(-4);
+  if(Q.length)h+=`<div class="tbl"><table class="mini"><thead><tr><th></th>${Q.map(q=>`<th scope="col">${esc(qLabel(q))}</th>`).join("")}</tr></thead><tbody><tr><th scope="row">Strategy</th>${Q.map(q=>`<td>${pctN(F.Q[q])}</td>`).join("")}</tr>${F.bName?`<tr><th scope="row">Benchmark</th>${Q.map(q=>`<td>${F.bQ[q]!=null?pctN(F.bQ[q]):"–"}</td>`).join("")}</tr>`:""}</tbody></table></div>`;
+  if(o&&!o.none)h+=`<p class="sub">${o.t3?"3 yr "+pctN(o.t3.r)+" a year · ":""}${o.t5?"5 yr "+pctN(o.t5.r)+" a year · ":""}volatility ${pctN(o.vol)} · worst drop ${pctN(o.dd)} (${esc(o.word)} record since ${esc(o.f==="y"?o.first:o.f==="q"?qLabel(o.first):MON[+o.first.slice(5)-1]+" "+o.first.slice(0,4))})</p>`;
+  h+=`<div class="acts"><label class="btn ghost" for="upPdf">Add a fact sheet (PDF)</label><input type="file" id="upPdf" accept="application/pdf,.pdf" data-id="${esc(s.id)}" hidden>${s.feed?`<button type="button" class="ghost" data-a="checkNow" data-id="${esc(s.id)}">Check for a new report</button>`:""}${o&&!o.none?`<button type="button" class="ghost" data-a="toCmp" data-id="${esc(s.id)}">Compare</button>`:""}</div>`;
+  if(!s.feed)h+=`<p class="sub">${esc(mgrName(s))} doesn't post this report where HQ can fetch it, so add the PDF each quarter. HQ reads the returns and keeps the history.</p>`;
+  return h}
+async function uploadPdf(inp){const f=inp.files&&inp.files[0],id=inp.dataset.id;inp.value="";if(!f)return;
+  if(f.size>12e6)return toast("That file is too big. Try the fact sheet PDF only.");
+  const sb=window.__ascSupabase;if(!sb||window.__ascDemo||!sb.functions)return toast("Fact sheets can be added in the live app.");
+  toast("Reading the fact sheet…");
+  try{const buf=await f.arrayBuffer();const u=new Uint8Array(buf);let bin="";for(let i=0;i<u.length;i+=32768)bin+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
+    const{data,error}=await sb.functions.invoke("ascend-perf",{body:{action:"upload",id,pdf:btoa(bin),name:f.name}});if(error)throw error;
+    if(!data||!data.found)return toast("Couldn't find this strategy's returns in that file.");
+    toast("Added returns to "+fmtDay(data.asOf)+(data.added?" ("+data.added+" new)":"")+".")}
+  catch(e){toast("Couldn't read that file. Try again.")}}
+async function checkNow(id){const sb=window.__ascSupabase;if(!sb||window.__ascDemo||!sb.functions)return toast("Reports are checked weekly.");toast("Checking for a new report…");
+  try{const{data,error}=await sb.functions.invoke("ascend-perf",{body:{action:"sheets",ids:[id]}});if(error)throw error;const r=(data&&data.sheets||[])[0]||{};
+    toast(r.read?"New report read.":r.same?"No new report yet.":r.missing?"The manager's report wasn't there. HQ tries again next week.":"Checked.")}catch(e){toast("Couldn't check just now. Try again later.")}}
+
 /* ---------- saving ---------- */
 let refT=0,refBusy=false;
 async function refreshPrices(quiet){const sb=window.__ascSupabase;
@@ -8218,11 +8433,16 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   if(b.dataset.v){view=b.dataset.v;try{localStorage.setItem("view",view)}catch(x){}render();return}
   if(b.dataset.f){filt=b.dataset.f;try{localStorage.setItem("filt",filt)}catch(x){}render();return}
   if(b.dataset.st){b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));return}
+  if(b.dataset.basis){basis=b.dataset.basis;try{localStorage.setItem("basis",basis)}catch(x){}render();return}
+  if(b.dataset.sel){const i=sel.indexOf(b.dataset.sel);if(i>=0)sel.splice(i,1);else{if(sel.length>=4){toast("Compare up to 4 at a time.");return}sel.push(b.dataset.sel)}try{localStorage.setItem("sel",JSON.stringify(sel))}catch(x){}render();return}
   if(b.dataset.idea){$("fB").value=b.dataset.idea;if(!$("fBN").value.trim())$("fBN").value=b.dataset.l;return}
   const A=b.dataset.a,id=b.dataset.id;if(!A)return;
   if(A==="open")return stratSheet(id);if(A==="mgr")return editMgr(id);if(A==="acct")return editAcct(id);
   if(A==="close")return closeSheet();if(A==="editS")return editStrat(id);if(A==="newS")return editStrat(null);if(A==="newA")return editAcct(null,id);if(A==="newM")return editMgr(null);
   if(A==="refresh")return refreshPrices(false);
+  if(A==="clearSel"){sel=[];try{localStorage.setItem("sel","[]")}catch(x){}render();return}
+  if(A==="toCmp"){if(!sel.includes(id)){if(sel.length>=4)sel.shift();sel.push(id)}try{localStorage.setItem("sel",JSON.stringify(sel));localStorage.setItem("view","compare")}catch(x){}view="compare";closeSheet();render();return}
+  if(A==="checkNow")return checkNow(id);
   if(busy)return;busy=true;try{
     if(A==="saveS")await saveStrat(id||null);else if(A==="saveA")await saveAcct(id||null);else if(A==="saveM")await saveMgr(id||null);
     else if(A==="addQ")await saveQ(id);else if(A==="delQ")await delQ(id,b.dataset.q);
@@ -8230,6 +8450,9 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
     else if(A==="delA"){const a=accts.find(x=>x.id===id);await removeDoc("accounts",id,(a&&a.type)||"account",a&&strats.find(s=>s.id===a.strategyId)?()=>showStrat(a.strategyId):null)}
     else if(A==="delM")await removeDoc("managers",id,(mgrOf(id)||{}).name)
   }finally{busy=false}});
+document.addEventListener("change",e=>{if(e.target&&e.target.id==="upPdf")uploadPdf(e.target)});
+const chartEv=e=>{const el=e.target.closest&&e.target.closest(".chart");if(el&&el.dataset.k)chartRead(el,e)};
+document.addEventListener("pointerdown",chartEv);document.addEventListener("pointermove",e=>{if(e.buttons||e.pointerType==="mouse")chartEv(e)});
 $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))closeSheet()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("sheet").classList.contains("on"))closeSheet()});
 window.__ascPartnersAdd=()=>addMenu();
@@ -8247,6 +8470,9 @@ const byOrder=(a,b)=>(+a.order||0)-(+b.order||0);
   db.collection("prices").onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());PX=m;soon()},()=>{});
   db.doc("settings/main").onSnapshot(x=>{sets=x&&x.exists?x.data()||{}:{};soon()},()=>{});
   db.doc("settings/prices").onSnapshot(x=>{pstat=x&&x.exists?x.data():null;soon()},()=>{});
+  db.collection("composites").onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());COMP=m;soon()},()=>{});
+  db.collection("monthly").onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());MOD=m;soon()},()=>{});
+  db.doc("settings/perf").onSnapshot(x=>{pfs=x&&x.exists?x.data():null;soon()},()=>{});
 })();
 };</script>
 <script id="asc-merge-js">
